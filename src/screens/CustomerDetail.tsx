@@ -47,6 +47,7 @@ import { whatsAppPhone } from '../utils/reminders';
 import { daysSinceBackup } from '../utils/backupHelper';
 import { buildStatementPdfFileName, statementWhatsAppLink } from '../utils/statementShare';
 import { getAvatarPalette, getInitials } from '../utils/avatar';
+import { getActiveShop } from '../utils/shops';
 
 export function CustomerDetail() {
   const { customerId } = useParams();
@@ -103,6 +104,10 @@ export function CustomerDetail() {
 
   if (!customer) return <MissingCustomer />;
 
+  const customerShop =
+    (ledger.shops ?? []).find(s => s.id === customer.shopId) || getActiveShop(ledger);
+  const activeProfile = customerShop?.profile || ledger.settings.profile;
+
   const initials = getInitials(customer.name);
   const waCustomer = customer.whatsappPhone
     ? { ...customer, phone: customer.whatsappPhone }
@@ -114,7 +119,7 @@ export function CustomerDetail() {
     prefs.reminderTemplate,
     prefs.numberFormat,
     t('currencyLabel'),
-    ledger.settings.profile
+    activeProfile
   );
   const chronologicalHistory = runningHistoryFor(ledger, customer.id);
   const statementWaHref = statementWhatsAppLink(
@@ -124,7 +129,7 @@ export function CustomerDetail() {
     t('currencyLabel'),
     prefs.numberFormat,
     language,
-    ledger.settings.profile
+    activeProfile
   );
 
   const categoryLabels: Record<string, string> = {
@@ -205,7 +210,7 @@ export function CustomerDetail() {
     setReminderLang(initLang);
     const formatted = formatMoney(balance, t('currencyLabel'), prefs.numberFormat);
     setReminderDraft(
-      buildReminderByLanguage(initLang, customer!.name, formatted, ledger.settings.profile)
+      buildReminderByLanguage(initLang, customer!.name, formatted, activeProfile)
     );
     setShowReminderSheet(true);
   }
@@ -715,7 +720,7 @@ export function CustomerDetail() {
                       setReminderLang(opt.id);
                       const formatted = formatMoney(balance, t('currencyLabel'), prefs.numberFormat);
                       setReminderDraft(
-                        buildReminderByLanguage(opt.id, customer.name, formatted, ledger.settings.profile)
+                        buildReminderByLanguage(opt.id, customer.name, formatted, activeProfile)
                       );
                     }}
                   >
@@ -758,7 +763,7 @@ export function CustomerDetail() {
                       currencyLabel: t('currencyLabel'),
                       numberFormat: prefs.numberFormat,
                       language,
-                      profile: ledger.settings.profile,
+                      profile: activeProfile,
                     });
                     const fileName = buildStatementPdfFileName(customer);
                     const file = new File([blob], fileName, { type: 'application/pdf' });

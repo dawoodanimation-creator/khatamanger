@@ -9,12 +9,14 @@ export function Header({
   backTo,
   home = false,
   actions,
+  titleExtra,
 }: {
   title?: string;
   caption?: string;
   backTo?: string;
   home?: boolean;
   actions?: ReactNode;
+  titleExtra?: ReactNode;
 }) {
   const { t } = useI18n();
 
@@ -29,11 +31,14 @@ export function Header({
         {(caption || title) && (
           <div className="v3-header-titles min-w-0">
             {caption && <span className="v3-header-caption">{caption}</span>}
-            {title && (
-              <h1 className="header-title min-w-0 truncate" title={title}>
-                {title}
-              </h1>
-            )}
+            <div className="flex items-center gap-2 min-w-0">
+              {title && (
+                <h1 className="header-title min-w-0 truncate" title={title}>
+                  {title}
+                </h1>
+              )}
+              {titleExtra}
+            </div>
           </div>
         )}
       </div>

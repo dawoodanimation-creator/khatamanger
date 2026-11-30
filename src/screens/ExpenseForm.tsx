@@ -26,7 +26,7 @@ const EXPENSE_PAYMENT_METHODS: Array<{ value: string; labelKey: TranslationKey }
 export function ExpenseForm() {
   const { expenseId } = useParams();
   const [searchParams] = useSearchParams();
-  const { ledger, saveExpense, deleteExpense, writeError } = useLedger();
+  const { ledger, saveExpense, deleteExpense, saveRecurringRule, writeError } = useLedger();
   const { t, language } = useI18n();
   const navigate = useNavigate();
 
@@ -64,6 +64,8 @@ export function ExpenseForm() {
   const [showCustomDate, setShowCustomDate] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState(existing?.paymentMethod ?? 'Cash');
   const [note, setNote] = useState(existing?.note ?? '');
+  const [repeat, setRepeat] = useState<'none' | 'daily' | 'weekly' | 'monthly'>('none');
+  const [endDate, setEndDate] = useState('');
   const [showMoreCats, setShowMoreCats] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [savedBanner, setSavedBanner] = useState(false);
@@ -123,6 +125,13 @@ export function ExpenseForm() {
     saving.current = true;
     setBusy(true);
     try {
+      const ruleId =
+        repeat !== 'none'
+          ? typeof crypto !== 'undefined' && crypto.randomUUID
+            ? crypto.randomUUID()
+            : `rule_${Date.now()}`
+          : undefined;
+
       const ok = await saveExpense({
         id: existing?.id ?? newId(),
         kind,
@@ -132,10 +141,27 @@ export function ExpenseForm() {
         createdAt: existing?.createdAt ?? new Date().toISOString(),
         paymentMethod,
         note: note.trim(),
+        ...(ruleId ? { ruleId } : {}),
       });
       if (!ok) {
         setError(t(writeError()));
         return;
+      }
+      if (ruleId && repeat !== 'none') {
+        await saveRecurringRule({
+          id: ruleId,
+          title: note.trim() || undefined,
+          amountPaisa: paisa!,
+          categoryId,
+          kind,
+          frequency: repeat,
+          startDate: date,
+          endDate: endDate.trim() ? endDate.trim() : undefined,
+          paymentMethod,
+          note: note.trim(),
+          paused: false,
+          createdAt: new Date().toISOString(),
+        });
       }
       if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
         try {
@@ -420,6 +446,48 @@ export function ExpenseForm() {
             placeholder={t('note')}
           />
         </div>
+
+        {/* Repeat / Recurring Section */}
+        {!existing && (
+          <div className="form-field">
+            <label className="field-label">{t('repeat')}</label>
+            <div className="v3-pill-chips-row flex flex-wrap gap-2" role="group" aria-label={t('repeat')}>
+              {(['none', 'daily', 'weekly', 'monthly'] as const).map(freq => (
+                <button
+                  key={freq}
+                  type="button"
+                  className={`v3-filter-chip ${repeat === freq ? 'is-active v3-pill-bounce' : ''}`}
+                  aria-pressed={repeat === freq}
+                  onClick={() => setRepeat(freq)}
+                  style={{ minHeight: '44px' }}
+                >
+                  {freq === 'none'
+                    ? t('repeatNone')
+                    : freq === 'daily'
+                    ? t('repeatDaily')
+                    : freq === 'weekly'
+                    ? t('repeatWeekly')
+                    : t('repeatMonthly')}
+                </button>
+              ))}
+            </div>
+            {repeat !== 'none' && (
+              <div style={{ marginTop: '10px' }}>
+                <label className="field-label" htmlFor="repeat-end-date">
+                  {t('endDate')}
+                </label>
+                <input
+                  id="repeat-end-date"
+                  type="date"
+                  value={endDate}
+                  onChange={e => setEndDate(e.target.value)}
+                  className="form-control-input"
+                  style={{ minHeight: '44px' }}
+                />
+              </div>
+            )}
+          </div>
+        )}
 
         {error && (
           <p className="field-error form-global-error" role="alert">

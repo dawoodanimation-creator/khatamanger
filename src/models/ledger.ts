@@ -20,6 +20,44 @@ export interface CustomerCategoryConfig {
   hidden?: boolean;
 }
 
+export interface Shop {
+  id: string;
+  name: string;
+  profile?: ProfileSettings;
+  createdAt: string;
+}
+
+export type RecurringFrequency = 'daily' | 'weekly' | 'monthly';
+
+export interface RecurringExpenseRule {
+  id: string;
+  title?: string;
+  amountPaisa: number;
+  categoryId: string;
+  kind: 'expense' | 'income';
+  frequency: RecurringFrequency;
+  startDate: string; // YYYY-MM-DD
+  endDate?: string;   // YYYY-MM-DD
+  paymentMethod?: string;
+  note?: string;
+  paused?: boolean;
+  createdAt: string;
+}
+
+export type BillRepeat = 'monthly' | 'once';
+
+export interface BillReminder {
+  id: string;
+  title: string;
+  amountPaisa?: number;
+  dueDayOrDate: string; // e.g. "15" (day of month) or "2026-12-05" (ISO date)
+  repeat: BillRepeat;
+  categoryId: string;
+  paymentMethod?: string;
+  lastPaidDate?: string; // YYYY-MM-DD
+  createdAt: string;
+}
+
 export interface AppSettings {
   language: Language;
   darkMode: boolean;
@@ -40,15 +78,20 @@ export interface Ledger {
   expenseCategories?: ExpenseCategory[];
   customerCategories?: CustomerCategoryConfig[];
   budgets?: CategoryBudget[];
+  shops?: Shop[];
+  activeShopId?: string;
+  recurringRules?: RecurringExpenseRule[];
+  bills?: BillReminder[];
 }
 
 export interface LedgerBackup extends Ledger {
-  schemaVersion: 2;
+  schemaVersion: 3;
   exportedAt: string;
 }
 
 export const maxAmountPaisa = 999999999999;
 export const maxBackupBytes = 20 * 1024 * 1024;
+export const DEFAULT_SHOP_ID = 'shop_default';
 
 export const emptyLedger = (): Ledger => ({
   customers: [],
@@ -57,4 +100,14 @@ export const emptyLedger = (): Ledger => ({
   expenses: [],
   expenseCategories: [],
   budgets: [],
+  shops: [
+    {
+      id: DEFAULT_SHOP_ID,
+      name: 'My Shop',
+      createdAt: new Date().toISOString(),
+    },
+  ],
+  activeShopId: DEFAULT_SHOP_ID,
+  recurringRules: [],
+  bills: [],
 });

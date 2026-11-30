@@ -17,12 +17,17 @@ import {
   Database,
   Info,
   Hash,
+  Receipt,
+  RefreshCw,
 } from 'lucide-react';
 import { Link } from 'react-router';
 import { Backup } from './Backup';
 import { ReviewControls } from '../components/ReviewControls';
 import { BottomSheet } from '../components/BottomSheet';
 import { Modal } from '../components/Modal';
+import { ShopSwitcherModal } from '../components/ShopSwitcherModal';
+import { RecurringRulesModal } from '../components/RecurringRulesModal';
+import { BillsModal } from '../components/BillsModal';
 import { useI18n } from '../i18n';
 import { useLedger } from '../state/LedgerContext';
 import { useUiPrefs } from '../state/UiPrefsContext';
@@ -33,6 +38,7 @@ import { localDate } from '../utils/dates';
 import { daysSinceBackup, shouldShowBackupBanner } from '../utils/backupHelper';
 import { downloadBackup } from '../utils/files';
 import { resizeQrImageFile } from '../utils/imageResize';
+import { getActiveShop } from '../utils/shops';
 import type { UseMode } from '../models/ledger';
 
 declare const __COMMIT_HASH__: string;
@@ -56,7 +62,12 @@ export function Settings() {
   const [showModeSheet, setShowModeSheet] = useState(false);
   const [showLangSheet, setShowLangSheet] = useState(false);
   const [showTemplateSheet, setShowTemplateSheet] = useState(false);
+  const [showShopSwitcher, setShowShopSwitcher] = useState(false);
+  const [showRecurringModal, setShowRecurringModal] = useState(false);
+  const [showBillsModal, setShowBillsModal] = useState(false);
   const [devOpen, setDevOpen] = useState(false);
+
+  const activeShop = getActiveShop(ledger);
 
   function toggleShopType(id: string) {
     const next = shopTypes.includes(id)
@@ -145,13 +156,28 @@ export function Settings() {
             </span>
             <span className="v3-setting-meta">
               <strong className="v3-setting-title" dir="auto">
-                {settings.profile?.shopName?.trim() || t('shopName')}
+                {activeShop.name || settings.profile?.shopName?.trim() || t('shopName')}
               </strong>
               <span className="v3-setting-sub" dir="auto">
                 {[settings.profile?.ownerName, settings.profile?.phone].filter(Boolean).join(' · ') ||
                   t('onboardingProfileStep')}
               </span>
             </span>
+            <ChevronRight size={18} className="text-muted shrink-0" aria-hidden="true" />
+          </button>
+
+          {/* Multi-business Shops Management */}
+          <button type="button" className="v3-setting-row" onClick={() => setShowShopSwitcher(true)}>
+            <span className="v3-cat-circle-40 v3-tint-green">
+              <Store size={20} aria-hidden="true" />
+            </span>
+            <span className="v3-setting-meta">
+              <strong className="v3-setting-title">{t('shops')}</strong>
+              <span className="v3-setting-sub" dir="auto">
+                {activeShop.name} · {t('addAnotherShop')}
+              </span>
+            </span>
+            <span className="v3-setting-val">{ledger.shops?.length ?? 1}</span>
             <ChevronRight size={18} className="text-muted shrink-0" aria-hidden="true" />
           </button>
 
@@ -309,6 +335,30 @@ export function Settings() {
             </span>
             <ChevronRight size={18} className="text-muted shrink-0" aria-hidden="true" />
           </Link>
+
+          {/* Recurring Expenses Row */}
+          <button type="button" className="v3-setting-row" onClick={() => setShowRecurringModal(true)}>
+            <span className="v3-cat-circle-40 v3-tint-blue">
+              <RefreshCw size={20} aria-hidden="true" />
+            </span>
+            <span className="v3-setting-meta">
+              <strong className="v3-setting-title">{t('recurringExpenses')}</strong>
+            </span>
+            <span className="v3-setting-val">{ledger.recurringRules?.length ?? 0}</span>
+            <ChevronRight size={18} className="text-muted shrink-0" aria-hidden="true" />
+          </button>
+
+          {/* Bill Reminders Row */}
+          <button type="button" className="v3-setting-row" onClick={() => setShowBillsModal(true)}>
+            <span className="v3-cat-circle-40 v3-tint-amber">
+              <Receipt size={20} aria-hidden="true" />
+            </span>
+            <span className="v3-setting-meta">
+              <strong className="v3-setting-title">{t('bills')}</strong>
+            </span>
+            <span className="v3-setting-val">{ledger.bills?.length ?? 0}</span>
+            <ChevronRight size={18} className="text-muted shrink-0" aria-hidden="true" />
+          </button>
 
           {useMode !== 'expenses' && (
             <>
@@ -671,6 +721,24 @@ export function Settings() {
           </div>
         </Modal>
       )}
+
+      {/* Shop Switcher Modal */}
+      <ShopSwitcherModal
+        isOpen={showShopSwitcher}
+        onClose={() => setShowShopSwitcher(false)}
+      />
+
+      {/* Recurring Rules Modal */}
+      <RecurringRulesModal
+        isOpen={showRecurringModal}
+        onClose={() => setShowRecurringModal(false)}
+      />
+
+      {/* Bills Modal */}
+      <BillsModal
+        isOpen={showBillsModal}
+        onClose={() => setShowBillsModal(false)}
+      />
     </div>
   );
 }

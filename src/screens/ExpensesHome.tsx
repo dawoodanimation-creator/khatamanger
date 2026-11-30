@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { BarChart3, ChevronLeft, ChevronRight, Plus, SlidersHorizontal, X } from 'lucide-react';
+import { AlertTriangle, BarChart3, ChevronLeft, ChevronRight, Clock, Plus, SlidersHorizontal, X } from 'lucide-react';
 import { Header } from '../components/Header';
 import { BottomSheet } from '../components/BottomSheet';
 import { ExpenseCategoryIcon } from '../components/ExpenseCategoryIcon';
+import { BillsModal } from '../components/BillsModal';
 import { useI18n } from '../i18n';
 import { useLedger } from '../state/LedgerContext';
 import { useUiPrefs } from '../state/UiPrefsContext';
@@ -17,6 +18,7 @@ import {
 import { getCategoryLabel, resolveExpenseCategories } from '../utils/expenseCategories';
 import { formatCompactMoney, formatMoney } from '../utils/numberFormat';
 import { localDate, todayISO } from '../utils/dates';
+import { summarizeBills } from '../utils/bills';
 
 function formatMonthTitle(monthKey: string, language: 'en' | 'ur'): string {
   const [y, m] = monthKey.split('-').map(Number);
@@ -74,9 +76,15 @@ export function ExpensesHome() {
   const [catFilter, setCatFilter] = useState<string>('all');
   const [query, setQuery] = useState('');
   const [showFilterSheet, setShowFilterSheet] = useState(false);
+  const [showBillsModal, setShowBillsModal] = useState(false);
   const [dismissedSuggestionIds, setDismissedSuggestionIds] = useState<string[]>([]);
   const [deletedUndo, setDeletedUndo] = useState<import('../models/expense').Expense | null>(null);
   const [touchStartX, setTouchStartX] = useState<number | null>(null);
+
+  const billSummary = useMemo(
+    () => summarizeBills(ledger.bills ?? []),
+    [ledger.bills]
+  );
 
   const hidden = !!ledger.settings.hideBalances;
   const expenses = ledger.expenses ?? [];
@@ -175,6 +183,34 @@ export function ExpensesHome() {
       />
 
       <div className="page-content home-content v3-page-content">
+        {/* Bill Reminders Alert Chips */}
+        {billSummary.totalAttentionCount > 0 && (
+          <div className="flex flex-wrap gap-2 mb-3" role="region" aria-label={t('billsTitle')}>
+            {billSummary.overdue.length > 0 && (
+              <button
+                type="button"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-danger/10 text-danger border border-danger/30 hover:bg-danger/20 transition-colors"
+                style={{ minHeight: '44px' }}
+                onClick={() => setShowBillsModal(true)}
+              >
+                <AlertTriangle size={16} aria-hidden="true" />
+                <span>{t('billsOverdueChip', { count: String(billSummary.overdue.length) })}</span>
+              </button>
+            )}
+            {billSummary.dueSoon.length > 0 && (
+              <button
+                type="button"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-warning/10 text-warning border border-warning/30 hover:bg-warning/20 transition-colors"
+                style={{ minHeight: '44px' }}
+                onClick={() => setShowBillsModal(true)}
+              >
+                <Clock size={16} aria-hidden="true" />
+                <span>{t('billsDueSoonChip', { count: String(billSummary.dueSoon.length) })}</span>
+              </button>
+            )}
+          </div>
+        )}
+
         {/* Blue Gradient Hero Card with Month Switcher + 7-day Bars + Income/Today Chips */}
         <section
           className="v3-hero-card v3-hero-expenses v3-rise"
@@ -491,6 +527,11 @@ export function ExpensesHome() {
           </div>
         </div>
       )}
+      {/* Bills Modal */}
+      <BillsModal
+        isOpen={showBillsModal}
+        onClose={() => setShowBillsModal(false)}
+      />
     </>
   );
 }

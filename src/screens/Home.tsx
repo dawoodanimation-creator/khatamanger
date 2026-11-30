@@ -1,5 +1,19 @@
 import { useMemo, useState } from 'react';
-import { ArrowUpDown, BarChart3, Bell, MessageCircle, MessageSquare, Plus, Search, UserPlus, X } from 'lucide-react';
+import {
+  AlertTriangle,
+  ArrowUpDown,
+  BarChart3,
+  Bell,
+  ChevronDown,
+  Clock,
+  MessageCircle,
+  MessageSquare,
+  Plus,
+  Search,
+  Store,
+  UserPlus,
+  X,
+} from 'lucide-react';
 import { Link } from 'react-router';
 import { ReviewControls } from '../components/ReviewControls';
 import { Header } from '../components/Header';
@@ -7,6 +21,8 @@ import { BalanceSummary } from '../components/BalanceSummary';
 import { BottomSheet } from '../components/BottomSheet';
 import { FilterChips, type CustomerFilter } from '../components/FilterChips';
 import { CustomerCard } from '../components/CustomerCard';
+import { ShopSwitcherModal } from '../components/ShopSwitcherModal';
+import { BillsModal } from '../components/BillsModal';
 import { useLedger } from '../state/LedgerContext';
 import { useUiPrefs } from '../state/UiPrefsContext';
 import { useI18n } from '../i18n';
@@ -18,6 +34,8 @@ import { calculateCustomerOverdue } from '../utils/overdue';
 import { daysSinceBackup, localDayString, shouldShowBackupBanner } from '../utils/backupHelper';
 import { downloadBackup } from '../utils/files';
 import { buildReminderByLanguage, buildSmsUrl, buildWhatsAppUrl } from '../utils/reminderTemplates';
+import { getActiveShop, getShopCustomers, getShopTransactions } from '../utils/shops';
+import { summarizeBills } from '../utils/bills';
 import type { SortOrder } from '../utils/uiPrefs';
 
 export function Home() {
@@ -29,14 +47,40 @@ export function Home() {
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [udhaarCatFilter, setUdhaarCatFilter] = useState<string>('all');
   const [showBulkRemindSheet, setShowBulkRemindSheet] = useState(false);
+  const [showShopSwitcher, setShowShopSwitcher] = useState(false);
+  const [showBillsModal, setShowBillsModal] = useState(false);
 
-  const index = ledgerIndex(ledger);
+  const activeShop = useMemo(() => getActiveShop(ledger), [ledger]);
+  const shopCustomers = useMemo(
+    () => getShopCustomers(ledger, activeShop.id),
+    [ledger, activeShop.id]
+  );
+  const shopTransactions = useMemo(
+    () => getShopTransactions(ledger, activeShop.id),
+    [ledger, activeShop.id]
+  );
+
+  const shopLedger = useMemo(
+    () => ({
+      ...ledger,
+      customers: shopCustomers,
+      transactions: shopTransactions,
+    }),
+    [ledger, shopCustomers, shopTransactions]
+  );
+
+  const index = ledgerIndex(shopLedger);
   const hidden = !!ledger.settings.hideBalances;
   const todayStr = localDayString();
 
+  const billSummary = useMemo(
+    () => summarizeBills(ledger.bills ?? []),
+    [ledger.bills]
+  );
+
   const overdueByCustomer = useMemo(() => {
     const map = new Map<string, string | null>();
-    for (const c of ledger.customers) {
+    for (const c of shopCustomers) {
       const history = index.histories.get(c.id) ?? [];
       const res = calculateCustomerOverdue(
         history.map(h => h.transaction),
@@ -45,11 +89,11 @@ export function Home() {
       if (res.isOverdue) map.set(c.id, res.earliestDueDate);
     }
     return map;
-  }, [ledger.customers, index.histories, todayStr]);
+  }, [shopCustomers, index.histories, todayStr]);
 
   const sorted = useMemo(
-    () => sortCustomers(ledger.customers, index, prefs.sortOrder, prefs.pinnedCustomerIds),
-    [ledger.customers, index, prefs.sortOrder, prefs.pinnedCustomerIds]
+    () => sortCustomers(shopCustomers, index, prefs.sortOrder, prefs.pinnedCustomerIds),
+    [shopCustomers, index, prefs.sortOrder, prefs.pinnedCustomerIds]
   );
 
   const counts = useMemo(() => {
@@ -57,23 +101,23 @@ export function Home() {
     let pay = 0;
     let settled = 0;
     let overdue = 0;
-    for (const c of ledger.customers) {
+    for (const c of shopCustomers) {
       const bal = index.balances.get(c.id) ?? 0;
       if (bal > 0) receive++;
       else if (bal < 0) pay++;
       else settled++;
       if (overdueByCustomer.has(c.id)) overdue++;
     }
-    return { all: ledger.customers.length, receive, pay, settled, overdue };
-  }, [ledger.customers, index.balances, overdueByCustomer]);
+    return { all: shopCustomers.length, receive, pay, settled, overdue };
+  }, [shopCustomers, index.balances, overdueByCustomer]);
 
   const availableCategories = useMemo(() => {
     const set = new Set<string>();
-    for (const c of ledger.customers) {
+    for (const c of shopCustomers) {
       if (c.category?.trim()) set.add(c.category.trim());
     }
     return Array.from(set);
-  }, [ledger.customers]);
+  }, [shopCustomers]);
 
   const categoryLabels: Record<string, string> = {
     Regular: t('catRegular'),
@@ -86,11 +130,11 @@ export function Home() {
 
   const availableUdhaarCategories = useMemo(() => {
     const set = new Set<string>();
-    for (const tx of ledger.transactions) {
+    for (const tx of shopTransactions) {
       if (tx.kind === 'credit' && tx.category?.trim()) set.add(tx.category.trim());
     }
     return Array.from(set);
-  }, [ledger.transactions]);
+  }, [shopTransactions]);
 
   const matchingCustomers = useMemo(() => {
     const search = query.trim().toLowerCase();
@@ -124,7 +168,7 @@ export function Home() {
 
   const pinnedSet = useMemo(() => new Set(prefs.pinnedCustomerIds), [prefs.pinnedCustomerIds]);
   const showBackupBanner = shouldShowBackupBanner(
-    ledger.customers.length > 0 || ledger.transactions.length > 0,
+    shopCustomers.length > 0 || shopTransactions.length > 0,
     prefs.lastBackupAt,
     prefs.backupBannerDismissedDate
   );
@@ -147,13 +191,61 @@ export function Home() {
     categoryFilter !== 'all' ||
     udhaarCatFilter !== 'all';
 
-  const shopTitle = ledger.settings.profile?.shopName?.trim() || t('app');
+  const shopTitle = activeShop.name.trim() || t('app');
+  const hasMultipleShops = (ledger.shops?.length ?? 1) >= 2;
 
   return (
     <>
-      <Header caption={t('app')} title={shopTitle} home />
+      <Header
+        caption={t('app')}
+        title={shopTitle}
+        home
+        titleExtra={
+          hasMultipleShops ? (
+            <button
+              type="button"
+              data-testid="shop-switcher-chip"
+              className="v3-shop-switcher-chip flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-surface border border-border hover:border-primary text-text transition-colors"
+              style={{ minHeight: '44px', minWidth: '44px' }}
+              aria-label={t('switchShop')}
+              onClick={() => setShowShopSwitcher(true)}
+            >
+              <Store size={14} className="text-primary" aria-hidden="true" />
+              <ChevronDown size={14} className="text-muted" aria-hidden="true" />
+            </button>
+          ) : undefined
+        }
+      />
 
       <div className="page-content home-content v3-page-content">
+        {/* Bill Reminders Alert Chips */}
+        {billSummary.totalAttentionCount > 0 && (
+          <div className="flex flex-wrap gap-2 mb-3" role="region" aria-label={t('billsTitle')}>
+            {billSummary.overdue.length > 0 && (
+              <button
+                type="button"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-danger/10 text-danger border border-danger/30 hover:bg-danger/20 transition-colors"
+                style={{ minHeight: '44px' }}
+                onClick={() => setShowBillsModal(true)}
+              >
+                <AlertTriangle size={16} aria-hidden="true" />
+                <span>{t('billsOverdueChip', { count: String(billSummary.overdue.length) })}</span>
+              </button>
+            )}
+            {billSummary.dueSoon.length > 0 && (
+              <button
+                type="button"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-warning/10 text-warning border border-warning/30 hover:bg-warning/20 transition-colors"
+                style={{ minHeight: '44px' }}
+                onClick={() => setShowBillsModal(true)}
+              >
+                <Clock size={16} aria-hidden="true" />
+                <span>{t('billsDueSoonChip', { count: String(billSummary.dueSoon.length) })}</span>
+              </button>
+            )}
+          </div>
+        )}
+
         {/* Green Gradient Hero Card */}
         <BalanceSummary
           outstanding={index.outstanding}
@@ -237,7 +329,7 @@ export function Home() {
             )}
           </div>
 
-          {ledger.customers.length > 0 && (
+          {shopCustomers.length > 0 && (
             <div className="sort-control-wrapper" title={t('sortBy')}>
               <ArrowUpDown size={18} className="text-muted" aria-hidden="true" />
               <select
@@ -256,7 +348,7 @@ export function Home() {
         </div>
 
         {/* Filters: Simple underlined text tabs */}
-        {ledger.customers.length > 0 && (
+        {shopCustomers.length > 0 && (
           <FilterChips current={filter} onChange={setFilter} counts={counts} />
         )}
 
@@ -319,7 +411,7 @@ export function Home() {
         )}
 
         {/* Empty States */}
-        {ledger.customers.length === 0 ? (
+        {shopCustomers.length === 0 ? (
           <div className="empty-state-minimal text-center">
             <svg width="72" height="72" viewBox="0 0 72 72" fill="none" aria-hidden="true" style={{ margin: '0 auto 12px', color: 'var(--color-primary)' }}>
               <rect x="14" y="10" width="44" height="52" rx="8" stroke="currentColor" strokeWidth="2.5" opacity="0.3" />
@@ -462,6 +554,18 @@ export function Home() {
           })()}
         </BottomSheet>
       )}
+
+      {/* Shop Switcher Bottom Sheet */}
+      <ShopSwitcherModal
+        isOpen={showShopSwitcher}
+        onClose={() => setShowShopSwitcher(false)}
+      />
+
+      {/* Bills Modal */}
+      <BillsModal
+        isOpen={showBillsModal}
+        onClose={() => setShowBillsModal(false)}
+      />
     </>
   );
 }

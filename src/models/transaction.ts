@@ -20,4 +20,5 @@ export interface LedgerTransaction {
   dueDate?: string;
   category?: string;
   paymentMethod?: string;
+  shopId?: string;
 }

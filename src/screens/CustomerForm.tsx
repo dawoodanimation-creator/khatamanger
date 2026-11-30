@@ -232,7 +232,13 @@ export function CustomerForm() {
       return;
     }
 
-    const duplicateIds = likelyDuplicates(ledger.customers, {
+    const targetShopId =
+      existing?.shopId || ledger.activeShopId || ledger.shops?.[0]?.id || 'shop_default';
+    const activeShopCustomers = ledger.customers.filter(
+      c => (c.shopId || (ledger.shops?.[0]?.id || 'shop_default')) === targetShopId
+    );
+
+    const duplicateIds = likelyDuplicates(activeShopCustomers, {
       id: existing?.id ?? '',
       name,
       phone,
@@ -260,6 +266,7 @@ export function CustomerForm() {
         name: name.trim(),
         phone: phone.trim(),
         note: note.trim(),
+        shopId: targetShopId,
         ...(category.trim() ? { category: category.trim() } : {}),
         ...(address.trim() ? { address: address.trim() } : {}),
         ...(whatsappPhone.trim() ? { whatsappPhone: whatsappPhone.trim() } : {}),
@@ -284,6 +291,7 @@ export function CustomerForm() {
             date: openingDate,
             note: t('openingBalanceNote'),
             createdAt: new Date().toISOString(),
+            shopId: targetShopId,
           },
           customerPayload
         );

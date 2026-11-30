@@ -10,6 +10,7 @@ import { balanceFor, runningHistoryFor } from '../utils/balance';
 import { localDate } from '../utils/dates';
 import { formatMoney } from '../utils/numberFormat';
 import { customerPath } from '../utils/routes';
+import { getActiveShop } from '../utils/shops';
 
 export function StatementPrint() {
   const { customerId } = useParams();
@@ -26,7 +27,9 @@ export function StatementPrint() {
   if (!customer) return <MissingCustomer />;
 
   const balance = balanceFor(ledger, customer.id);
-  const profile = ledger.settings.profile;
+  const customerShop =
+    (ledger.shops ?? []).find(s => s.id === customer.shopId) || getActiveShop(ledger);
+  const profile = customerShop?.profile || ledger.settings.profile;
   const firstDate = history.length > 0 ? localDate(history[0].transaction.date, language) : '-';
   const lastDate = history.length > 0 ? localDate(history[history.length - 1].transaction.date, language) : '-';
 

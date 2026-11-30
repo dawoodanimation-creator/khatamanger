@@ -9,6 +9,7 @@ import { computeExpenseMonthSummary, monthKeyFromDate, shiftMonthKey } from '../
 import { getCategoryLabel, resolveExpenseCategories } from '../utils/expenseCategories';
 import { formatMoney } from '../utils/numberFormat';
 import { todayISO } from '../utils/dates';
+import { getShopTransactions } from '../utils/shops';
 
 function formatMonthTitle(monthKey: string, language: 'en' | 'ur'): string {
   const [y, m] = monthKey.split('-').map(Number);
@@ -41,13 +42,14 @@ export function ExpenseReports() {
   const khataMonth = useMemo(() => {
     let givenPaisa = 0;
     let receivedPaisa = 0;
-    for (const tx of ledger.transactions) {
+    const shopTxs = getShopTransactions(ledger);
+    for (const tx of shopTxs) {
       if (monthKeyFromDate(tx.date) !== monthKey) continue;
       if (tx.kind === 'credit') givenPaisa += tx.amountPaisa;
       else receivedPaisa += tx.amountPaisa;
     }
     return { givenPaisa, receivedPaisa };
-  }, [ledger.transactions, monthKey]);
+  }, [ledger, monthKey]);
 
   const budgets = ledger.budgets ?? [];
   const spentByCat = new Map(summary.byCategory.map(b => [b.categoryId, b.spentPaisa]));

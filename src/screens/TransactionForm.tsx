@@ -264,6 +264,7 @@ export function TransactionForm({ kind }: { kind: TransactionKind }) {
           date: `${date}T00:00:00.000`,
           createdAt: new Date().toISOString(),
           note: note.trim(),
+          shopId: customer?.shopId || ledger.activeShopId || 'shop_default',
           ...(validItems.length ? { items: validItems } : {}),
           ...(dueDate ? { dueDate } : {}),
           ...(credit && category ? { category } : {}),

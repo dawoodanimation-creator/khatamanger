@@ -50,6 +50,8 @@ export interface Expense {
   createdAt: string;
   paymentMethod?: string;
   note: string;
+  ruleId?: string;
+  billId?: string;
 }
 
 export interface CategoryBudget {

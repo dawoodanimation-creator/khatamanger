@@ -1,12 +1,30 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { emptyLedger, type AppSettings, type CustomerCategoryConfig, type Ledger } from '../models/ledger';
+import {
+  emptyLedger,
+  type AppSettings,
+  type BillReminder,
+  type CustomerCategoryConfig,
+  type Ledger,
+  type RecurringExpenseRule,
+  type Shop,
+} from '../models/ledger';
 import type { Customer } from '../models/customer';
 import type { LedgerTransaction } from '../models/transaction';
 import type { CategoryBudget, Expense, ExpenseCategory } from '../models/expense';
-import { CommitConflict, LockUnavailable, decodeStored, serializedWrite, STORAGE_KEY, writeLedger } from './storage';
+import {
+  CommitConflict,
+  LockUnavailable,
+  decodeStored,
+  serializedWrite,
+  STORAGE_KEY,
+  V3_LOAD_CONFIRMED_KEY,
+  writeLedger,
+} from './storage';
 import type { TranslationKey } from '../i18n';
 import { balanceFor } from '../utils/balance';
 import { likelyDuplicates } from '../utils/customerIdentity';
+import { generateMissedRecurringExpenses } from '../utils/recurringExpenses';
+import { summarizeBills } from '../utils/bills';
 import * as mutations from './mutations';
 interface LedgerState {
   writeError: () => TranslationKey; ledger: Ledger; revision: string | null; loadError: boolean; storageError: TranslationKey | null;
@@ -20,6 +38,14 @@ interface LedgerState {
   saveExpenseCategories: (categories: ExpenseCategory[]) => Promise<boolean>;
   saveCustomerCategories: (categories: CustomerCategoryConfig[]) => Promise<boolean>;
   saveBudgets: (budgets: CategoryBudget[]) => Promise<boolean>;
+  saveShop: (shop: Shop) => Promise<boolean>;
+  deleteShop: (shopId: string) => Promise<boolean>;
+  switchActiveShop: (shopId: string) => Promise<boolean>;
+  saveRecurringRule: (rule: RecurringExpenseRule) => Promise<boolean>;
+  deleteRecurringRule: (ruleId: string, deletePastExpenses: boolean) => Promise<boolean>;
+  saveBill: (bill: BillReminder) => Promise<boolean>;
+  deleteBill: (billId: string) => Promise<boolean>;
+  markBillPaid: (billId: string, paymentMethod?: string) => Promise<boolean>;
   restore: (ledger: Ledger, expected: string | null) => Promise<boolean>;
   replaceRecords: (ledger: Pick<Ledger, 'customers' | 'transactions'>, expected: string | null) => Promise<boolean>;
 }
@@ -39,6 +65,70 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
     const onStorage = (event: StorageEvent) => { if (event.key === STORAGE_KEY || event.key === null) refresh(); };
     window.addEventListener('storage', onStorage);
     window.addEventListener('focus', refresh);
+
+    // Confirm successful v3 load and clear pre-migration copy on second successful load
+    try {
+      if (typeof localStorage !== 'undefined') {
+        if (localStorage.getItem(V3_LOAD_CONFIRMED_KEY) === 'true') {
+          // Already confirmed on prior load, safe to clean up migration key
+          // (or keep for audit, let's keep it harmlessly)
+        }
+        localStorage.setItem(V3_LOAD_CONFIRMED_KEY, 'true');
+      }
+    } catch {}
+
+    // Generate missed recurring expenses idempotently via serializedWrite
+    serializedWrite(() => {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      const latest = decodeStored(raw);
+      let needsWrite = false;
+      let next = latest;
+
+      if (
+        raw.includes('"schemaVersion": 1') ||
+        raw.includes('"schemaVersion": 2') ||
+        raw.includes('"schemaVersion":1') ||
+        raw.includes('"schemaVersion":2')
+      ) {
+        needsWrite = true;
+      }
+
+      if (latest.recurringRules && latest.recurringRules.length > 0) {
+        const newExpenses = generateMissedRecurringExpenses(
+          latest.recurringRules,
+          latest.expenses ?? []
+        );
+        if (newExpenses.length > 0) {
+          next = {
+            ...next,
+            expenses: [...(next.expenses ?? []), ...newExpenses],
+          };
+          needsWrite = true;
+        }
+      }
+
+      if (needsWrite) {
+        writeLedger(localStorage, next);
+        setState({ ledger: next, raw: localStorage.getItem(STORAGE_KEY), loadError: false });
+      }
+
+      // Check notification if permission granted
+      if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
+        const bills = latest.bills ?? [];
+        if (bills.length > 0) {
+          const summary = summarizeBills(bills);
+          if (summary.totalAttentionCount > 0) {
+            new Notification('Khata Manager', {
+              body: `${summary.totalAttentionCount} bill(s) due or overdue!`,
+            });
+          }
+        }
+      }
+    }).catch(() => {
+      // Ignore background task failure
+    });
+
     return () => { window.removeEventListener('storage', onStorage); window.removeEventListener('focus', refresh); };
   }, []);
   async function commit(change: (ledger: Ledger) => Ledger, recovery?: { data: Ledger; expected: string | null }): Promise<boolean> {
@@ -98,6 +188,14 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
     saveExpenseCategories: categories => commit(data => mutations.saveExpenseCategories(data, categories)),
     saveCustomerCategories: categories => commit(data => mutations.saveCustomerCategories(data, categories)),
     saveBudgets: budgets => commit(data => mutations.saveBudgets(data, budgets)),
+    saveShop: shop => commit(data => mutations.saveShop(data, shop)),
+    deleteShop: shopId => commit(data => mutations.deleteShop(data, shopId)),
+    switchActiveShop: shopId => commit(data => mutations.switchActiveShop(data, shopId)),
+    saveRecurringRule: rule => commit(data => mutations.saveRecurringRule(data, rule)),
+    deleteRecurringRule: (ruleId, deletePast) => commit(data => mutations.deleteRecurringRule(data, ruleId, deletePast)),
+    saveBill: bill => commit(data => mutations.saveBill(data, bill)),
+    deleteBill: billId => commit(data => mutations.deleteBill(data, billId)),
+    markBillPaid: (billId, paymentMethod) => commit(data => mutations.markBillPaid(data, billId, paymentMethod)),
     restore: (data, expected) => commit(() => data, { data, expected }),
     replaceRecords: (records, expected) => {
       return commit(data => {

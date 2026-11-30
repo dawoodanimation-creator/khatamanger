@@ -1,12 +1,35 @@
 import { decodeLedger, encodeLedger } from '../utils/backup';
 import { emptyLedger, type Ledger } from '../models/ledger';
 import { ensureExactBalances } from './mutations';
+import { migrateLedgerToV3 } from '../utils/migrationV3';
 export const STORAGE_KEY = 'khata-preview.ledger.v1';
+export const MIGRATION_BACKUP_KEY_V2 = 'khata-preview.ledger.backup.v2_pre_v3';
+export const V3_LOAD_CONFIRMED_KEY = 'khata-preview.ledger.v3_confirmed';
+
 let cachedRaw: string | null | undefined;
 let cachedLedger: Ledger | undefined;
+
 export function decodeStored(raw: string | null): Ledger {
   if (cachedLedger && raw === cachedRaw) return cachedLedger;
-  const ledger = ensureExactBalances(raw === null ? emptyLedger() : decodeLedger(raw));
+  if (raw !== null && typeof localStorage !== 'undefined') {
+    try {
+      if (
+        raw.includes('"schemaVersion": 1') ||
+        raw.includes('"schemaVersion": 2') ||
+        raw.includes('"schemaVersion":1') ||
+        raw.includes('"schemaVersion":2')
+      ) {
+        if (localStorage.getItem(MIGRATION_BACKUP_KEY_V2) === null) {
+          localStorage.setItem(MIGRATION_BACKUP_KEY_V2, raw);
+        }
+      }
+    } catch {
+      // Ignore quota or access errors in sandbox
+    }
+  }
+  const decoded = raw === null ? emptyLedger() : decodeLedger(raw);
+  const migrated = migrateLedgerToV3(decoded);
+  const ledger = ensureExactBalances(migrated);
   cachedRaw = raw; cachedLedger = ledger;
   return ledger;
 }

@@ -6,6 +6,7 @@ import { useUiPrefs } from '../state/UiPrefsContext';
 import { computeMonthlySummary, type MonthTotals } from '../utils/monthlySummary';
 import { formatMoney } from '../utils/numberFormat';
 import { customerPath } from '../utils/routes';
+import { getActiveShop, getShopCustomers, getShopTransactions } from '../utils/shops';
 
 function formatMonthHeading(monthKey: string, language: 'en' | 'ur'): string {
   const [y, m] = monthKey.split('-').map(Number);
@@ -96,7 +97,11 @@ export function MonthlySummary() {
   const { prefs } = useUiPrefs();
   const { t, language } = useI18n();
   const hidden = !!ledger.settings.hideBalances;
-  const summary = computeMonthlySummary(ledger);
+  const activeShop = getActiveShop(ledger);
+  const shopCustomers = getShopCustomers(ledger, activeShop.id);
+  const shopTransactions = getShopTransactions(ledger, activeShop.id);
+  const shopLedger = { ...ledger, customers: shopCustomers, transactions: shopTransactions };
+  const summary = computeMonthlySummary(shopLedger);
 
   return (
     <>

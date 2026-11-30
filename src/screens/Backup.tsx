@@ -10,6 +10,7 @@ import { encodeLedger } from '../utils/backup';
 import { ledgerIndex } from '../utils/balance';
 import { customersToCsv, downloadCsvFile, expensesToCsv, transactionsToCsv } from '../utils/csvExport';
 import { resolveExpenseCategories } from '../utils/expenseCategories';
+import { getActiveShop, getShopCustomers, getShopTransactions } from '../utils/shops';
 import { localDate } from '../utils/dates';
 import { downloadBackup, readBackupFile } from '../utils/files';
 
@@ -65,8 +66,11 @@ export function Backup({ embedded = false }: { embedded?: boolean }) {
     setError('');
     setMessage('');
     try {
-      const index = ledgerIndex(ledger);
-      const csv = customersToCsv(ledger.customers, index);
+      const activeShop = getActiveShop(ledger);
+      const shopCusts = getShopCustomers(ledger, activeShop.id);
+      const shopTxs = getShopTransactions(ledger, activeShop.id);
+      const index = ledgerIndex({ ...ledger, customers: shopCusts, transactions: shopTxs });
+      const csv = customersToCsv(shopCusts, index);
       downloadCsvFile(`khata-customers-${new Date().toISOString().slice(0, 10)}.csv`, csv);
       setMessage(t('csvExported'));
     } catch {
@@ -78,7 +82,10 @@ export function Backup({ embedded = false }: { embedded?: boolean }) {
     setError('');
     setMessage('');
     try {
-      const csv = transactionsToCsv(ledger.customers, ledger.transactions);
+      const activeShop = getActiveShop(ledger);
+      const shopCusts = getShopCustomers(ledger, activeShop.id);
+      const shopTxs = getShopTransactions(ledger, activeShop.id);
+      const csv = transactionsToCsv(shopCusts, shopTxs);
       downloadCsvFile(`khata-transactions-${new Date().toISOString().slice(0, 10)}.csv`, csv);
       setMessage(t('csvExported'));
     } catch {

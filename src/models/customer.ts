@@ -10,4 +10,5 @@ export interface Customer {
   creditLimitPaisa?: number;
   defaultDueDays?: number;
   lastRemindedAt?: string;
+  shopId?: string;
 }
