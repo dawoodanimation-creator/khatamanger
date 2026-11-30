@@ -281,7 +281,7 @@ export function CustomerDetail() {
           </div>
 
           <div className="detail-balance-block">
-            <span className="detail-balance-label">{t('balance')}</span>
+            <span className="detail-balance-label">{t('balanceLabel')}</span>
             <Balance paisa={balance} customerName={customer.name} />
             {creditLimit && creditLimit > 0 && (
               <div className="credit-limit-wrap">
@@ -401,12 +401,6 @@ export function CustomerDetail() {
           return grid;
         })()}
 
-        {/* Transaction History Section */}
-        <div className="section-heading history-heading flex items-center justify-between">
-          <h2>{t('history')}</h2>
-          <span className="count-text">{history.length}</span>
-        </div>
-
         {/* Empty History State */}
         {history.length === 0 ? (
           <div className="empty-state text-center">
@@ -436,6 +430,7 @@ export function CustomerDetail() {
                       localDate(transaction.date, language),
                       transaction.category,
                       transaction.paymentMethod,
+                      transaction.note,
                     ]
                       .filter(Boolean)
                       .join(' · ');
@@ -498,7 +493,7 @@ export function CustomerDetail() {
                               {formatMoney(transaction.amountPaisa, t('currencyLabel'), prefs.numberFormat)}
                             </bdi>
                             <div className="running-balance-quiet">
-                              <span>{t('running')}:</span>{' '}
+                              <span>{t('balanceShort')}</span>{' '}
                               <bdi dir="ltr" className="running-amount">
                                 {formatMoney(balancePaisa, t('currencyLabel'), prefs.numberFormat)}
                               </bdi>
@@ -558,10 +553,6 @@ export function CustomerDetail() {
                               {t('dueDate')}: {transaction.dueDate}
                             </span>
                           </div>
-                        )}
-
-                        {transaction.note && (
-                          <p className="entry-note">{transaction.note}</p>
                         )}
                       </li>
                     );

@@ -202,18 +202,25 @@ export function ExpensesHome() {
           </div>
 
           <div className="v3-hero-expense-body">
-            <div>
+            <div style={{ minWidth: 0, flex: 1 }}>
               <span className="v3-hero-label">{t('spentThisMonth')}</span>
               <div>
-                <bdi
-                  dir="ltr"
-                  className="v3-hero-amount"
-                  style={{ fontSize: 'clamp(28px, 8vw, 34px)' }}
-                  aria-live="off"
-                  aria-label={moneyText(summary.spentPaisa)}
-                >
-                  {moneyText(animSpent)}
-                </bdi>
+                {(() => {
+                  const fullSpent = moneyText(summary.spentPaisa);
+                  const useCompact = !hidden && fullSpent.length > 12;
+                  const displaySpent = useCompact ? compactChipText(animSpent) : moneyText(animSpent);
+                  return (
+                    <bdi
+                      dir="ltr"
+                      className="v3-hero-amount"
+                      style={{ fontSize: 'clamp(26px, 7.5vw, 34px)' }}
+                      aria-live="off"
+                      aria-label={fullSpent}
+                    >
+                      {displaySpent}
+                    </bdi>
+                  );
+                })()}
               </div>
             </div>
 
@@ -375,10 +382,11 @@ export function ExpensesHome() {
                     >
                       <span
                         className="v3-cat-circle-40"
-                        style={{
-                          backgroundColor: `${cat?.color ?? '#475569'}1A`,
-                          color: cat?.color ?? '#475569',
-                        }}
+                        style={
+                          {
+                            '--cat-tint': cat?.color ?? '#0F766E',
+                          } as React.CSSProperties
+                        }
                       >
                         <ExpenseCategoryIcon name={cat?.icon ?? 'circle-dot'} size={18} />
                       </span>

@@ -181,8 +181,9 @@ export function Home() {
         {/* Slim Amber Backup Chip */}
         {showBackupBanner && (
           <div className="v3-amber-chip v3-rise" style={{ '--rise-idx': 2 } as React.CSSProperties} role="status">
-            <Link to="/settings/backup" className="backup-banner-link">
-              {t('backupBannerText')}
+            <span className="v3-amber-text">{t('noBackupText')}</span>
+            <Link to="/settings/backup" className="v3-amber-cta">
+              {t('saveBackupAction')}
             </Link>
             <button
               type="button"

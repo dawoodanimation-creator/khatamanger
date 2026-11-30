@@ -242,6 +242,7 @@ export function ExpenseForm() {
               id="expense-amount"
               data-entry-focus
               className="v3-centered-input"
+              style={{ width: `${Math.max(1.2, (amount || '0').length + 0.2)}ch` }}
               value={amount}
               onChange={e => {
                 setAmount(e.target.value);
