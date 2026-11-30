@@ -439,5 +439,11 @@
   "noBills": "No bills added yet.",
   "duplicateBillWarning": "A matching expense of Rs {amount} was already recorded today. Record anyway?",
   "enableNotifications": "Enable browser notifications",
-  "notificationsEnabled": "Browser notifications are enabled."
+  "notificationsEnabled": "Browser notifications are enabled.",
+  "idbUnavailableWarning": "IndexedDB unavailable. Running in fallback localStorage mode (5MB limit).",
+  "storageUsage": "Storage usage",
+  "storageType": "Storage engine",
+  "storagePersistent": "Persistent storage",
+  "storagePersistentYes": "Active",
+  "storagePersistentNo": "Standard"
 }

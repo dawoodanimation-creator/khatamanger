@@ -19,15 +19,31 @@ import {
   STORAGE_KEY,
   V3_LOAD_CONFIRMED_KEY,
   writeLedger,
+  getStorageAdapter,
+  LocalStorageStorageAdapter,
+  migrateLocalStorageToIndexedDB,
+  IDB_MIGRATED_KEY,
+  IDB_LOAD_CONFIRMED_KEY,
+  STORAGE_KEY_PRE_IDB,
 } from './storage';
+import { encodeLedger } from '../utils/backup';
 import type { TranslationKey } from '../i18n';
 import { balanceFor } from '../utils/balance';
 import { likelyDuplicates } from '../utils/customerIdentity';
 import { generateMissedRecurringExpenses } from '../utils/recurringExpenses';
 import { summarizeBills } from '../utils/bills';
 import * as mutations from './mutations';
-interface LedgerState {
-  writeError: () => TranslationKey; ledger: Ledger; revision: string | null; loadError: boolean; storageError: TranslationKey | null;
+
+export interface LedgerState {
+  writeError: () => TranslationKey;
+  ledger: Ledger;
+  revision: string | null;
+  loadError: boolean;
+  storageError: TranslationKey | null;
+  storageType: 'indexeddb' | 'localstorage' | 'memory';
+  storageFallbackWarning: boolean;
+  storageUsageBytes: number | null;
+  isPersistentStorage: boolean;
   updateSettings: (settings: Partial<AppSettings>) => Promise<boolean>;
   saveCustomer: (customer: Customer, expected?: Customer, duplicateIds?: string[]) => Promise<boolean>;
   deleteCustomer: (id: string, expected: Ledger) => Promise<boolean>;
@@ -49,37 +65,110 @@ interface LedgerState {
   restore: (ledger: Ledger, expected: string | null) => Promise<boolean>;
   replaceRecords: (ledger: Pick<Ledger, 'customers' | 'transactions'>, expected: string | null) => Promise<boolean>;
 }
+
 const LedgerContext = createContext<LedgerState | null>(null);
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
 function snapshot() {
   let raw: string | null = null;
-  try { raw = localStorage.getItem(STORAGE_KEY); return { ledger: decodeStored(raw), raw, loadError: false }; }
-  catch { return { ledger: emptyLedger(), raw, loadError: true }; }
+  try {
+    raw = typeof localStorage !== 'undefined' ? localStorage.getItem(STORAGE_KEY) : null;
+    return { ledger: decodeStored(raw), raw, loadError: false };
+  } catch {
+    return { ledger: emptyLedger(), raw, loadError: true };
+  }
 }
+
 export function LedgerProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState(snapshot);
   const errorRef = useRef<TranslationKey>('saveNotCompleted');
   const [storageError, setStorageError] = useState<TranslationKey | null>(null);
+
+  const [storageType, setStorageType] = useState<'indexeddb' | 'localstorage' | 'memory'>('indexeddb');
+  const [storageFallbackWarning, setStorageFallbackWarning] = useState(false);
+  const [storageUsageBytes, setStorageUsageBytes] = useState<number | null>(null);
+  const [isPersistentStorage, setIsPersistentStorage] = useState(false);
+
   useEffect(() => {
     const refresh = () => setState(snapshot());
-    const onStorage = (event: StorageEvent) => { if (event.key === STORAGE_KEY || event.key === null) refresh(); };
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === STORAGE_KEY || event.key === null) refresh();
+    };
     window.addEventListener('storage', onStorage);
     window.addEventListener('focus', refresh);
 
-    // Confirm successful v3 load and clear pre-migration copy on second successful load
+    const adapter = getStorageAdapter();
+
+    async function initStorage() {
+      try {
+        const available = await adapter.isAvailable();
+        if (!available) {
+          setStorageFallbackWarning(true);
+          setStorageType('localstorage');
+          return;
+        }
+        setStorageType(adapter.name);
+
+        if (typeof localStorage !== 'undefined') {
+          const rawLS = localStorage.getItem(STORAGE_KEY);
+          const alreadyMigrated = localStorage.getItem(IDB_MIGRATED_KEY) === 'true';
+          if (rawLS && !alreadyMigrated && adapter.name === 'indexeddb') {
+            const res = await migrateLocalStorageToIndexedDB(adapter, new LocalStorageStorageAdapter());
+            if (res.migrated && res.ledger) {
+              setState({ ledger: res.ledger, raw: await adapter.getItem(STORAGE_KEY), loadError: false });
+            } else if (res.error) {
+              setStorageFallbackWarning(true);
+            }
+          } else if (alreadyMigrated && adapter.name === 'indexeddb') {
+            if (localStorage.getItem(IDB_LOAD_CONFIRMED_KEY) === 'true') {
+              try {
+                localStorage.removeItem(STORAGE_KEY_PRE_IDB);
+              } catch {}
+            }
+            localStorage.setItem(IDB_LOAD_CONFIRMED_KEY, 'true');
+          }
+        }
+
+        const idbRaw = await adapter.getItem(STORAGE_KEY);
+        if (idbRaw) {
+          try {
+            const loaded = decodeStored(idbRaw);
+            setState({ ledger: loaded, raw: idbRaw, loadError: false });
+          } catch {}
+        }
+
+        if (typeof navigator !== 'undefined' && navigator.storage?.persist) {
+          try {
+            const persisted = await navigator.storage.persist();
+            setIsPersistentStorage(persisted);
+          } catch {}
+        }
+
+        if (typeof navigator !== 'undefined' && navigator.storage?.estimate) {
+          try {
+            const estimate = await navigator.storage.estimate();
+            setStorageUsageBytes(estimate.usage ?? null);
+          } catch {}
+        }
+      } catch (err) {
+        console.warn('Storage initialization fallback:', err);
+        setStorageFallbackWarning(true);
+      }
+    }
+
+    initStorage().catch(() => {
+      setStorageFallbackWarning(true);
+    });
+
     try {
       if (typeof localStorage !== 'undefined') {
-        if (localStorage.getItem(V3_LOAD_CONFIRMED_KEY) === 'true') {
-          // Already confirmed on prior load, safe to clean up migration key
-          // (or keep for audit, let's keep it harmlessly)
-        }
         localStorage.setItem(V3_LOAD_CONFIRMED_KEY, 'true');
       }
     } catch {}
 
     // Generate missed recurring expenses idempotently via serializedWrite
-    serializedWrite(() => {
-      const raw = localStorage.getItem(STORAGE_KEY);
+    serializedWrite(async () => {
+      const raw = (await adapter.getItem(STORAGE_KEY)) ?? (typeof localStorage !== 'undefined' ? localStorage.getItem(STORAGE_KEY) : null);
       if (!raw) return;
       const latest = decodeStored(raw);
       let needsWrite = false;
@@ -109,8 +198,12 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
       }
 
       if (needsWrite) {
-        writeLedger(localStorage, next);
-        setState({ ledger: next, raw: localStorage.getItem(STORAGE_KEY), loadError: false });
+        const encoded = encodeLedger(next);
+        await adapter.setItem(STORAGE_KEY, encoded);
+        if (typeof localStorage !== 'undefined') {
+          writeLedger(localStorage, next);
+        }
+        setState({ ledger: next, raw: encoded, loadError: false });
       }
 
       // Check notification if permission granted
@@ -129,60 +222,133 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
       // Ignore background task failure
     });
 
-    return () => { window.removeEventListener('storage', onStorage); window.removeEventListener('focus', refresh); };
+    return () => {
+      window.removeEventListener('storage', onStorage);
+      window.removeEventListener('focus', refresh);
+    };
   }, []);
-  async function commit(change: (ledger: Ledger) => Ledger, recovery?: { data: Ledger; expected: string | null }): Promise<boolean> {
+
+  async function commit(
+    change: (ledger: Ledger) => Ledger,
+    recovery?: { data: Ledger; expected: string | null }
+  ): Promise<boolean> {
+    const adapter = getStorageAdapter();
     try {
-      await serializedWrite(() => {
-        const raw = localStorage.getItem(STORAGE_KEY);
+      await serializedWrite(async () => {
+        let raw = await adapter.getItem(STORAGE_KEY);
+        if (raw === null && typeof localStorage !== 'undefined') {
+          raw = localStorage.getItem(STORAGE_KEY);
+        }
+
         let latest: Ledger;
-        try { latest = decodeStored(raw); }
-        catch {
+        try {
+          latest = decodeStored(raw);
+        } catch {
           if (!recovery || raw !== recovery.expected) throw new CommitConflict();
-          // Preserve the unreadable source before a confirmed recovery, including quota failures.
-          if (raw !== null) localStorage.setItem(`${STORAGE_KEY}.corrupt.${crypto.randomUUID()}`, raw);
+          if (raw !== null && typeof localStorage !== 'undefined') {
+            try {
+              localStorage.setItem(`${STORAGE_KEY}.corrupt.${crypto.randomUUID()}`, raw);
+            } catch {}
+          }
           latest = emptyLedger();
         }
         if (recovery && raw !== recovery.expected) throw new CommitConflict();
+
         const next = mutations.ensureExactBalances(change(latest));
-        writeLedger(localStorage, next);
-        const nextState = { ledger: next, raw: localStorage.getItem(STORAGE_KEY), loadError: false };
-        setState(nextState); setStorageError(null);
+        const encoded = encodeLedger(next);
+
+        await adapter.setItem(STORAGE_KEY, encoded);
+
+        if (adapter.name === 'localstorage' || typeof indexedDB === 'undefined') {
+          if (typeof localStorage !== 'undefined') {
+            localStorage.setItem(STORAGE_KEY, encoded);
+          }
+        }
+
+        const nextState = { ledger: next, raw: encoded, loadError: false };
+        setState(nextState);
+        setStorageError(null);
       });
       return true;
     } catch (error) {
-      errorRef.current = error instanceof CommitConflict ? 'conflictError' : error instanceof LockUnavailable ? 'lockUnavailable' : error instanceof RangeError ? 'balanceRangeError' : 'storageError';
+      errorRef.current =
+        error instanceof CommitConflict
+          ? 'conflictError'
+          : error instanceof LockUnavailable
+          ? 'lockUnavailable'
+          : error instanceof RangeError
+          ? 'balanceRangeError'
+          : 'storageError';
       setStorageError(errorRef.current);
-      // Keep form input mounted. Only refresh readable ledger state, never silently reset corruption.
-      const next = snapshot(); setState(next);
+      const next = snapshot();
+      setState(next);
       return false;
     }
   }
+
   const ledger = state.ledger;
   const value: LedgerState = {
-    writeError: () => errorRef.current, ledger, revision: state.raw, loadError: state.loadError, storageError,
-    updateSettings: settings => commit(data => ({ ...data, settings: { ...data.settings, ...settings } })),
+    writeError: () => errorRef.current,
+    ledger,
+    revision: state.raw,
+    loadError: state.loadError,
+    storageError,
+    storageType,
+    storageFallbackWarning,
+    storageUsageBytes,
+    isPersistentStorage,
+    updateSettings: settings =>
+      commit(data => {
+        const next = { ...data, settings: { ...data.settings, ...settings } };
+        if (settings.onboarded && typeof navigator !== 'undefined' && navigator.storage?.persist) {
+          navigator.storage.persist().then(persisted => setIsPersistentStorage(persisted)).catch(() => {});
+        }
+        return next;
+      }),
     saveCustomer: (customer, before, duplicateIds = []) => {
       return commit(data => {
         if (!same(before, data.customers.find(c => c.id === customer.id))) throw new CommitConflict();
-        if (!same(likelyDuplicates(data.customers, customer).map(c => c.id).sort(), [...duplicateIds].sort())) throw new CommitConflict();
+        if (
+          !same(
+            likelyDuplicates(data.customers, customer)
+              .map(c => c.id)
+              .sort(),
+            [...duplicateIds].sort()
+          )
+        )
+          throw new CommitConflict();
         return mutations.saveCustomer(data, customer);
       });
     },
-    deleteCustomer: (id, expected) => commit(data => {
-      if (!same(expected.customers.find(c => c.id === id), data.customers.find(c => c.id === id)) || !same(expected.transactions.filter(t => t.customerId === id), data.transactions.filter(t => t.customerId === id))) throw new CommitConflict();
-      return mutations.deleteCustomer(data, id);
-    }),
-    addTransaction: (transaction, expected) => commit(data => {
-      if (!same(expected, data.customers.find(c => c.id === transaction.customerId))) throw new CommitConflict();
-      if (balanceFor(data, transaction.customerId) !== balanceFor(ledger, transaction.customerId)) throw new CommitConflict();
-      return mutations.addTransaction(data, transaction);
-    }),
-    deleteTransaction: (id: string, customerId: string) => commit(data => {
-      if (!data.customers.some(c => c.id === customerId)) throw new CommitConflict();
-      if (balanceFor(data, customerId) !== balanceFor(ledger, customerId)) throw new CommitConflict();
-      return mutations.deleteTransaction(data, id);
-    }),
+    deleteCustomer: (id, expected) =>
+      commit(data => {
+        if (
+          !same(
+            expected.customers.find(c => c.id === id),
+            data.customers.find(c => c.id === id)
+          ) ||
+          !same(
+            expected.transactions.filter(t => t.customerId === id),
+            data.transactions.filter(t => t.customerId === id)
+          )
+        )
+          throw new CommitConflict();
+        return mutations.deleteCustomer(data, id);
+      }),
+    addTransaction: (transaction, expected) =>
+      commit(data => {
+        if (!same(expected, data.customers.find(c => c.id === transaction.customerId)))
+          throw new CommitConflict();
+        if (balanceFor(data, transaction.customerId) !== balanceFor(ledger, transaction.customerId))
+          throw new CommitConflict();
+        return mutations.addTransaction(data, transaction);
+      }),
+    deleteTransaction: (id: string, customerId: string) =>
+      commit(data => {
+        if (!data.customers.some(c => c.id === customerId)) throw new CommitConflict();
+        if (balanceFor(data, customerId) !== balanceFor(ledger, customerId)) throw new CommitConflict();
+        return mutations.deleteTransaction(data, id);
+      }),
     saveExpense: expense => commit(data => mutations.saveExpense(data, expense)),
     deleteExpense: id => commit(data => mutations.deleteExpense(data, id)),
     saveExpenseCategories: categories => commit(data => mutations.saveExpenseCategories(data, categories)),
@@ -192,20 +358,30 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
     deleteShop: shopId => commit(data => mutations.deleteShop(data, shopId)),
     switchActiveShop: shopId => commit(data => mutations.switchActiveShop(data, shopId)),
     saveRecurringRule: rule => commit(data => mutations.saveRecurringRule(data, rule)),
-    deleteRecurringRule: (ruleId, deletePast) => commit(data => mutations.deleteRecurringRule(data, ruleId, deletePast)),
+    deleteRecurringRule: (ruleId, deletePast) =>
+      commit(data => mutations.deleteRecurringRule(data, ruleId, deletePast)),
     saveBill: bill => commit(data => mutations.saveBill(data, bill)),
     deleteBill: billId => commit(data => mutations.deleteBill(data, billId)),
-    markBillPaid: (billId, paymentMethod) => commit(data => mutations.markBillPaid(data, billId, paymentMethod)),
+    markBillPaid: (billId, paymentMethod) =>
+      commit(data => mutations.markBillPaid(data, billId, paymentMethod)),
     restore: (data, expected) => commit(() => data, { data, expected }),
     replaceRecords: (records, expected) => {
       return commit(data => {
-        if (localStorage.getItem(STORAGE_KEY) !== expected) throw new CommitConflict();
+        if (
+          typeof localStorage !== 'undefined' &&
+          localStorage.getItem(STORAGE_KEY) !== null &&
+          localStorage.getItem(STORAGE_KEY) !== expected
+        ) {
+          throw new CommitConflict();
+        }
         return { ...data, ...records };
       });
     },
   };
+
   return <LedgerContext.Provider value={value}>{children}</LedgerContext.Provider>;
 }
+
 export function useLedger() {
   const context = useContext(LedgerContext);
   if (!context) throw new Error('LedgerProvider is required');

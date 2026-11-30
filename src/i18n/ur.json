@@ -439,5 +439,11 @@
   "noBills": "ابھی کوئی بل شامل نہیں ہے۔",
   "duplicateBillWarning": "آج پہلے ہی Rs {amount} کا ایسا خرچہ درج ہے۔ کیا پھر بھی درج کریں؟",
   "enableNotifications": "براؤزر اطلاعات فعال کریں",
-  "notificationsEnabled": "براؤزر اطلاعات فعال ہیں۔"
+  "notificationsEnabled": "براؤزر اطلاعات فعال ہیں۔",
+  "idbUnavailableWarning": "انڈیکسڈ ڈی بی دستیاب نہیں۔ فال بیک لوکل اسٹوریج موڈ فعال ہے (5MB حد)۔",
+  "storageUsage": "اسٹوریج استعمال",
+  "storageType": "اسٹوریج انجن",
+  "storagePersistent": "مستقل اسٹوریج",
+  "storagePersistentYes": "فعال",
+  "storagePersistentNo": "معیاری"
 }

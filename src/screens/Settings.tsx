@@ -15,6 +15,7 @@ import {
   BookOpen,
   Eye,
   Database,
+  HardDrive,
   Info,
   Hash,
   Receipt,
@@ -44,7 +45,14 @@ import type { UseMode } from '../models/ledger';
 declare const __COMMIT_HASH__: string;
 
 export function Settings() {
-  const { ledger, updateSettings } = useLedger();
+  const {
+    ledger,
+    updateSettings,
+    storageType,
+    storageFallbackWarning,
+    storageUsageBytes,
+    isPersistentStorage,
+  } = useLedger();
   const { prefs, setNumberFormat, setReminderTemplate, recordBackupNow } = useUiPrefs();
   const { t, language } = useI18n();
   const [backupNotice, setBackupNotice] = useState(false);
@@ -144,6 +152,12 @@ export function Settings() {
         <p className="text-sm" style={{ color: 'var(--color-primary)', marginBottom: '8px' }} role="status">
           {t('backupExported')}
         </p>
+      )}
+
+      {storageFallbackWarning && (
+        <div className="v3-amber-chip" role="alert" style={{ marginBottom: '12px' }}>
+          <span className="v3-amber-text">{t('idbUnavailableWarning')}</span>
+        </div>
       )}
 
       {/* PROFILE */}
@@ -325,6 +339,22 @@ export function Settings() {
             <span className="v3-setting-val">{lastBackupStr}</span>
             <ChevronRight size={18} className="text-muted shrink-0" aria-hidden="true" />
           </Link>
+
+          {/* Storage Usage Row */}
+          <div className="v3-setting-row">
+            <span className="v3-cat-circle-40 v3-tint-blue">
+              <HardDrive size={20} aria-hidden="true" />
+            </span>
+            <span className="v3-setting-meta">
+              <strong className="v3-setting-title">{t('storageUsage')}</strong>
+              <span className="v3-setting-sub">
+                {storageType.toUpperCase()} · {isPersistentStorage ? t('storagePersistentYes') : t('storagePersistentNo')}
+              </span>
+            </span>
+            <span className="v3-setting-val">
+              {storageUsageBytes !== null ? `${Math.round(storageUsageBytes / 1024)} KB` : 'IndexedDB'}
+            </span>
+          </div>
 
           <Link to="/settings/categories" className="v3-setting-row">
             <span className="v3-cat-circle-40 v3-tint-neutral">
