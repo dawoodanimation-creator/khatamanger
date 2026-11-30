@@ -4,6 +4,7 @@ import { evaluateAmountExpression } from './calculator';
 import { findCustomerDuplicateMatches, findRecentDuplicateTransaction } from './duplicateCheck';
 import { normaliseE164Phone, whatsAppPhone } from './reminders';
 import { buildReminderByLanguage } from './reminderTemplates';
+import { buildStatementPdfFileName } from './statementShare';
 import type { Ledger } from '../models/ledger';
 
 describe('Phase C: phone normalisation', () => {
@@ -135,5 +136,16 @@ describe('Phase C: profile persistence and v1/v2 migration', () => {
     expect(decoded.settings.profile?.paymentNumber).toBe('0312-7654321');
     expect(decoded.settings.profile?.paymentQrDataUrl).toBe(qr);
     expect(decoded.customers[0].lastRemindedAt).toBe('2026-11-30T10:00:00.000Z');
+  });
+});
+
+describe('Phase C cleanup: statement PDF file name', () => {
+  it('uses safe phone-date fallback when name has no latin letters', () => {
+    expect(buildStatementPdfFileName({ name: 'علی خان', phone: '0300-1234567' }, '2026-11-30')).toBe(
+      'statement-03001234567-2026-11-30.pdf'
+    );
+    expect(buildStatementPdfFileName({ name: 'Ali Khan', phone: '0300-1234567' }, '2026-11-30')).toBe(
+      'statement-ali-khan-2026-11-30.pdf'
+    );
   });
 });

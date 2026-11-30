@@ -37,15 +37,15 @@ import { calculateCustomerOverdue } from '../utils/overdue';
 import { localDate, monthYearLabel } from '../utils/dates';
 import { customerPath } from '../utils/routes';
 import {
-  buildCustomReminderLink,
   buildCustomReminderMessage,
   buildReminderByLanguage,
   buildSmsUrl,
   buildWhatsAppUrl,
   type ReminderLang,
 } from '../utils/reminderTemplates';
+import { whatsAppPhone } from '../utils/reminders';
 import { daysSinceBackup } from '../utils/backupHelper';
-import { statementWhatsAppLink } from '../utils/statementShare';
+import { buildStatementPdfFileName, statementWhatsAppLink } from '../utils/statementShare';
 import { getAvatarPalette, getInitials } from '../utils/avatar';
 
 export function CustomerDetail() {
@@ -107,24 +107,7 @@ export function CustomerDetail() {
   const waCustomer = customer.whatsappPhone
     ? { ...customer, phone: customer.whatsappPhone }
     : customer;
-  const whatsapp = buildCustomReminderLink(
-    waCustomer,
-    balance,
-    true,
-    prefs.reminderTemplate,
-    prefs.numberFormat,
-    t('currencyLabel'),
-    ledger.settings.profile
-  );
-  const sms = buildCustomReminderLink(
-    customer,
-    balance,
-    false,
-    prefs.reminderTemplate,
-    prefs.numberFormat,
-    t('currencyLabel'),
-    ledger.settings.profile
-  );
+  const waNumber = whatsAppPhone(waCustomer.phone);
   const customReminderText = buildCustomReminderMessage(
     customer,
     balance,
@@ -215,6 +198,16 @@ export function CustomerDetail() {
     deleteSnapshot.current = ledger;
     setError('');
     setDialog(value);
+  }
+
+  function openReminderSheet() {
+    const initLang: ReminderLang = language === 'ur' ? 'ur' : 'roman';
+    setReminderLang(initLang);
+    const formatted = formatMoney(balance, t('currencyLabel'), prefs.numberFormat);
+    setReminderDraft(
+      buildReminderByLanguage(initLang, customer!.name, formatted, ledger.settings.profile)
+    );
+    setShowReminderSheet(true);
   }
 
   const moreMenuItems = [
@@ -346,10 +339,22 @@ export function CustomerDetail() {
                 <span className="v3-circle-label">{t('call')}</span>
               </a>
 
-              {whatsapp ? (
+              {balance > 0 ? (
+                <button
+                  type="button"
+                  className="v3-circle-action"
+                  onClick={openReminderSheet}
+                  aria-label={t('whatsapp')}
+                >
+                  <span className="v3-circle-icon v3-tint-green">
+                    <MessageCircle size={20} aria-hidden="true" />
+                  </span>
+                  <span className="v3-circle-label">{t('whatsapp')}</span>
+                </button>
+              ) : waNumber ? (
                 <a
                   className="v3-circle-action"
-                  href={whatsapp}
+                  href={`https://wa.me/${waNumber}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={t('whatsapp')}
@@ -373,30 +378,36 @@ export function CustomerDetail() {
                 </button>
               )}
 
-              <a
-                className="v3-circle-action"
-                href={sms ?? `sms:${customer.phone}`}
-                aria-label={t('sms')}
-              >
-                <span className="v3-circle-icon v3-tint-blue">
-                  <MessageSquare size={20} aria-hidden="true" />
-                </span>
-                <span className="v3-circle-label">{t('sms')}</span>
-              </a>
+              {balance > 0 ? (
+                <button
+                  type="button"
+                  className="v3-circle-action"
+                  onClick={openReminderSheet}
+                  aria-label={t('sms')}
+                >
+                  <span className="v3-circle-icon v3-tint-blue">
+                    <MessageSquare size={20} aria-hidden="true" />
+                  </span>
+                  <span className="v3-circle-label">{t('sms')}</span>
+                </button>
+              ) : (
+                <a
+                  className="v3-circle-action"
+                  href={`sms:${customer.phone}`}
+                  aria-label={t('sms')}
+                >
+                  <span className="v3-circle-icon v3-tint-blue">
+                    <MessageSquare size={20} aria-hidden="true" />
+                  </span>
+                  <span className="v3-circle-label">{t('sms')}</span>
+                </a>
+              )}
 
               {balance > 0 ? (
                 <button
                   type="button"
                   className="v3-circle-action"
-                  onClick={() => {
-                    const initLang: ReminderLang = language === 'ur' ? 'ur' : 'roman';
-                    setReminderLang(initLang);
-                    const formatted = formatMoney(balance, t('currencyLabel'), prefs.numberFormat);
-                    setReminderDraft(
-                      buildReminderByLanguage(initLang, customer.name, formatted, ledger.settings.profile)
-                    );
-                    setShowReminderSheet(true);
-                  }}
+                  onClick={openReminderSheet}
                 >
                   <span className="v3-circle-icon v3-tint-amber">
                     <Send size={20} aria-hidden="true" />
@@ -749,7 +760,7 @@ export function CustomerDetail() {
                       language,
                       profile: ledger.settings.profile,
                     });
-                    const fileName = `statement-${customer.name.replace(/[^a-z0-9]/gi, '_').toLowerCase() || 'customer'}.pdf`;
+                    const fileName = buildStatementPdfFileName(customer);
                     const file = new File([blob], fileName, { type: 'application/pdf' });
                     if (typeof navigator !== 'undefined' && navigator.share && navigator.canShare?.({ files: [file] })) {
                       await navigator.share({ files: [file], title: `${customer.name} - ${t('statementTitle')}` });

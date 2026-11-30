@@ -122,11 +122,13 @@ test('backdated entries show newest first with chronological running balances', 
 });
 
 test('reminder dialog contains the exact message and functional share URLs', async () => {
+  const user = userEvent.setup();
   open('/customers/ali', seeded());
   const modal = screen.getByRole('region', { name: 'Send balance reminder' });
   expect(within(modal).getByText('Assalam o Alaikum Ali, aap ka Rs 100.10 baqaya hai. Meherbani farma kar ada kar dein. Shukriya.')).toBeTruthy();
-  expect(within(modal).getByRole('link', { name: 'WhatsApp' }).getAttribute('href')).toContain('https://wa.me/923001234567?text=');
-  expect(within(modal).getByRole('link', { name: 'SMS' }).getAttribute('href')).toContain('sms:03001234567?body=');
+  await user.click(within(modal).getByRole('button', { name: 'WhatsApp' }));
+  expect(screen.getByRole('link', { name: 'Send via WhatsApp' }).getAttribute('href')).toContain('https://wa.me/923001234567?text=');
+  expect(screen.getByRole('link', { name: 'Send via SMS' }).getAttribute('href')).toContain('sms:03001234567?body=');
 });
 
 test('demo load and reset ask before replacing records and preserve settings', async () => {

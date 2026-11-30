@@ -1,10 +1,24 @@
 import type { Customer } from '../models/customer';
 import type { Language, ProfileSettings } from '../models/ledger';
 import type { HistoryEntry } from './balance';
-import { localDate } from './dates';
+import { localDate, todayISO } from './dates';
 import { formatMoney } from './numberFormat';
+import { latinDigits } from './phone';
 import { whatsAppPhone } from './reminders';
 import type { NumberFormatMode } from './uiPrefs';
+
+export function buildStatementPdfFileName(
+  customer: Pick<Customer, 'name' | 'phone'>,
+  dateIso: string = todayISO()
+): string {
+  const slug = customer.name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  const phoneDigits = latinDigits(customer.phone).replace(/[^0-9]/g, '');
+  const fallback = phoneDigits || 'customer';
+  return `statement-${slug || fallback}-${dateIso}.pdf`;
+}
 
 export function buildStatementWhatsAppText(
   customer: Customer,
