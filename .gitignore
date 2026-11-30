@@ -13,6 +13,8 @@ playwright-report/
 .vercel/
 
 khata-preview-source.zip
+preview-*.zip
+.next/
 
 .github-upload/
 .vercel
