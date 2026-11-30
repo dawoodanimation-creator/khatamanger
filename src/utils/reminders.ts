@@ -12,6 +12,11 @@ export function whatsAppPhone(phone: string): string | null {
   if (/^03\d{9}$/.test(digits)) digits = `92${digits.slice(1)}`;
   return /^[1-9]\d{7,14}$/.test(digits) ? digits : null;
 }
+
+export function normaliseE164Phone(phone: string): string | null {
+  const digits = whatsAppPhone(phone);
+  return digits ? `+${digits}` : null;
+}
 export function reminderLink(customer: Customer, balance: number, whatsapp: boolean): string | null {
   if (balance <= 0) return null;
   const phone = whatsapp ? whatsAppPhone(customer.phone) : latinDigits(customer.phone).replace(/[^0-9+]/g, '');

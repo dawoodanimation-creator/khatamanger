@@ -9,4 +9,5 @@ export interface Customer {
   whatsappPhone?: string;
   creditLimitPaisa?: number;
   defaultDueDays?: number;
+  lastRemindedAt?: string;
 }

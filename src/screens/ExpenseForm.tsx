@@ -10,6 +10,7 @@ import { useLedger } from '../state/LedgerContext';
 import type { Expense, ExpenseKind } from '../models/expense';
 import { getCategoryLabel, getVisibleCategories, resolveExpenseCategories } from '../utils/expenseCategories';
 import { parseAmount } from '../utils/money';
+import { evaluateAmountExpression } from '../utils/calculator';
 import { todayISO, validEntryDate } from '../utils/dates';
 import { newId } from '../utils/ids';
 
@@ -109,7 +110,8 @@ export function ExpenseForm() {
     e.preventDefault();
     if (saving.current) return;
 
-    const paisa = parseAmount(amount);
+    const evaluated = evaluateAmountExpression(amount);
+    const paisa = evaluated !== null ? Math.round(evaluated * 100) : parseAmount(amount);
     const found: typeof errors = {};
     if (paisa === null) found.amount = 'amountInvalid';
     if (!validEntryDate(date)) found.date = 'dateInvalid';
@@ -248,13 +250,26 @@ export function ExpenseForm() {
                 setAmount(e.target.value);
                 if (errors.amount) setErrors(prev => ({ ...prev, amount: undefined }));
               }}
-              inputMode="decimal"
+              inputMode="text"
               dir="ltr"
               placeholder="0"
               autoFocus
               disabled={busy}
             />
           </div>
+          {(() => {
+            const calcVal = evaluateAmountExpression(amount);
+            if (calcVal === null) return null;
+            return (
+              <button
+                type="button"
+                className="calc-result-chip"
+                onClick={() => setAmount(String(calcVal))}
+              >
+                <span>= {t('currencyLabel')} {calcVal.toLocaleString()}</span>
+              </button>
+            );
+          })()}
           {errors.amount && (
             <p className="field-error" role="alert">
               {t(errors.amount)}

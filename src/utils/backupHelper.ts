@@ -7,6 +7,16 @@ export function localDayString(date: Date = new Date()): string {
   return `${y}-${m}-${d}`;
 }
 
+export function daysSinceBackup(
+  lastBackupAt: string | null,
+  now: Date = new Date()
+): number | null {
+  if (!lastBackupAt) return null;
+  const parsed = Date.parse(lastBackupAt);
+  if (Number.isNaN(parsed)) return null;
+  return Math.max(0, Math.floor((now.getTime() - parsed) / MS_PER_DAY));
+}
+
 export function shouldShowBackupBanner(
   hasData: boolean,
   lastBackupAt: string | null,

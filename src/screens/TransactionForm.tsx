@@ -22,6 +22,8 @@ import { useUiPrefs } from '../state/UiPrefsContext';
 import { newId } from '../utils/ids';
 import { customerPath } from '../utils/routes';
 import { parseAmount } from '../utils/money';
+import { evaluateAmountExpression } from '../utils/calculator';
+import { findRecentDuplicateTransaction } from '../utils/duplicateCheck';
 import { todayISO, validEntryDate } from '../utils/dates';
 import { getInitials } from '../utils/avatar';
 
@@ -77,6 +79,7 @@ export function TransactionForm({ kind }: { kind: TransactionKind }) {
     Partial<Record<'amount' | 'date' | 'note', TranslationKey>>
   >({});
   const [error, setError] = useState('');
+  const [duplicateConfirm, setDuplicateConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const expectedCustomer = useRef(customer);
@@ -108,7 +111,8 @@ export function TransactionForm({ kind }: { kind: TransactionKind }) {
   const initials = getInitials(customer.name);
 
   // Compute projected balance
-  const previewAmount = parseAmount(amount);
+  const calcValue = evaluateAmountExpression(amount);
+  const previewAmount = calcValue !== null ? Math.round(calcValue * 100) : parseAmount(amount);
   let projected: number | null = null;
   try {
     if (previewAmount !== null) {
@@ -211,11 +215,12 @@ export function TransactionForm({ kind }: { kind: TransactionKind }) {
     }
   }
 
-  async function submit(event: FormEvent) {
-    event.preventDefault();
+  async function submit(event?: FormEvent, bypassDuplicate = false) {
+    event?.preventDefault();
     if (saving.current) return;
 
-    const paisa = parseAmount(amount);
+    const evaluated = evaluateAmountExpression(amount);
+    const paisa = evaluated !== null ? Math.round(evaluated * 100) : parseAmount(amount);
     const found: typeof errors = {};
     if (paisa === null) found.amount = 'amountInvalid';
     if (!validEntryDate(date)) found.date = 'dateInvalid';
@@ -229,6 +234,12 @@ export function TransactionForm({ kind }: { kind: TransactionKind }) {
       document.getElementById(`transaction-${first}`)?.focus();
       return;
     }
+
+    if (!bypassDuplicate && findRecentDuplicateTransaction(ledger.transactions, customerId!, kind, paisa!)) {
+      setDuplicateConfirm(true);
+      return;
+    }
+    setDuplicateConfirm(false);
 
     saving.current = true;
     setBusy(true);
@@ -340,7 +351,7 @@ export function TransactionForm({ kind }: { kind: TransactionKind }) {
                 if (errors.amount) setErrors(prev => ({ ...prev, amount: undefined }));
               }}
               type="text"
-              inputMode="decimal"
+              inputMode="text"
               placeholder="0.00"
               dir="ltr"
               autoFocus
@@ -350,10 +361,46 @@ export function TransactionForm({ kind }: { kind: TransactionKind }) {
             />
           </div>
 
-          {previewAmount !== null && (
+          {calcValue !== null && (
+            <button
+              type="button"
+              className="calc-result-chip"
+              onClick={() => {
+                setAmount(String(calcValue));
+                setDuplicateConfirm(false);
+              }}
+            >
+              <span>= {formatMoney(Math.round(calcValue * 100), t('currencyLabel'), prefs.numberFormat)}</span>
+            </button>
+          )}
+          {calcValue === null && previewAmount !== null && (
             <div className="amount-live-preview">
               <span>=</span>
               <strong>{formatMoney(previewAmount, t('currencyLabel'), prefs.numberFormat)}</strong>
+            </div>
+          )}
+
+          {duplicateConfirm && (
+            <div className="warning-banner" role="alert" style={{ marginTop: '10px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
+              <span>{t('duplicateTxWarning')}</span>
+              <div style={{ display: 'flex', gap: '8px' }}>
+                <button
+                  type="button"
+                  className="button button-primary"
+                  style={{ minHeight: '44px', padding: '0 14px', width: 'auto' }}
+                  onClick={() => void submit(undefined, true)}
+                >
+                  {t('addAnyway')}
+                </button>
+                <button
+                  type="button"
+                  className="button button-secondary"
+                  style={{ minHeight: '44px', padding: '0 14px', width: 'auto' }}
+                  onClick={() => setDuplicateConfirm(false)}
+                >
+                  {t('cancel')}
+                </button>
+              </div>
             </div>
           )}
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Routes, Route, useLocation, Link, Navigate } from 'react-router';
 import { BookOpen, ShieldCheck, Lock } from 'lucide-react';
 import { useI18n } from './i18n';
@@ -18,6 +18,9 @@ import { ExpenseReports } from './screens/ExpenseReports';
 import { ExpenseCategoriesSettings } from './screens/ExpenseCategoriesSettings';
 import { BottomNav } from './components/BottomNav';
 import { Onboarding } from './components/Onboarding';
+const StatementPrint = lazy(() =>
+  import('./screens/StatementPrint').then(m => ({ default: m.StatementPrint }))
+);
 export default function App() {
   const { t, language, direction } = useI18n();
   const { ledger, loadError, storageError } = useLedger();
@@ -137,10 +140,26 @@ export default function App() {
             <Route path="/customer/:customerId/edit" element={<CustomerForm/>}/>
             <Route path="/customer/:customerId/credit" element={<TransactionForm kind="credit"/>}/>
             <Route path="/customer/:customerId/payment" element={<TransactionForm kind="payment"/>}/>
+            <Route
+              path="/customer/:customerId/statement"
+              element={
+                <Suspense fallback={<div className="page-content" />}>
+                  <StatementPrint />
+                </Suspense>
+              }
+            />
             <Route path="/customers/:customerId" element={<CustomerDetail/>}/>
             <Route path="/customers/:customerId/edit" element={<CustomerForm/>}/>
             <Route path="/customers/:customerId/credit" element={<TransactionForm kind="credit"/>}/>
             <Route path="/customers/:customerId/payment" element={<TransactionForm kind="payment"/>}/>
+            <Route
+              path="/customers/:customerId/statement"
+              element={
+                <Suspense fallback={<div className="page-content" />}>
+                  <StatementPrint />
+                </Suspense>
+              }
+            />
             <Route path="/settings/backup" element={<Backup/>}/>
             <Route path="/settings/categories" element={<ExpenseCategoriesSettings/>}/>
             <Route path="/expenses" element={useMode === 'khata' ? <Navigate to="/" replace/> : <ExpensesHome/>}/>

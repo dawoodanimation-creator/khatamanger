@@ -36,13 +36,21 @@ import { formatMoney } from '../utils/numberFormat';
 import { calculateCustomerOverdue } from '../utils/overdue';
 import { localDate, monthYearLabel } from '../utils/dates';
 import { customerPath } from '../utils/routes';
-import { buildCustomReminderLink, buildCustomReminderMessage } from '../utils/reminderTemplates';
+import {
+  buildCustomReminderLink,
+  buildCustomReminderMessage,
+  buildReminderByLanguage,
+  buildSmsUrl,
+  buildWhatsAppUrl,
+  type ReminderLang,
+} from '../utils/reminderTemplates';
+import { daysSinceBackup } from '../utils/backupHelper';
 import { statementWhatsAppLink } from '../utils/statementShare';
 import { getAvatarPalette, getInitials } from '../utils/avatar';
 
 export function CustomerDetail() {
   const { customerId } = useParams();
-  const { ledger, deleteCustomer, deleteTransaction, addTransaction, writeError } = useLedger();
+  const { ledger, deleteCustomer, deleteTransaction, addTransaction, saveCustomer, writeError } = useLedger();
   const { prefs, togglePinCustomer } = useUiPrefs();
   const customer = ledger.customers.find(c => c.id === customerId);
   const { t, language, direction } = useI18n();
@@ -52,7 +60,10 @@ export function CustomerDetail() {
   const [txToDelete, setTxToDelete] = useState<LedgerTransaction | null>(null);
   const [deletedUndoTx, setDeletedUndoTx] = useState<LedgerTransaction | null>(null);
   const [showReminderSheet, setShowReminderSheet] = useState(false);
+  const [reminderLang, setReminderLang] = useState<ReminderLang>(language === 'ur' ? 'ur' : 'roman');
+  const [reminderDraft, setReminderDraft] = useState('');
   const [showStatementSheet, setShowStatementSheet] = useState(false);
+  const [pdfBusy, setPdfBusy] = useState(false);
   const deleteSnapshot = useRef<Ledger>(ledger);
   const removing = useRef(false);
   const [busy, setBusy] = useState(false);
@@ -309,6 +320,15 @@ export function CustomerDetail() {
               {customer.note}
             </p>
           )}
+          {(() => {
+            const remindedDays = daysSinceBackup(customer.lastRemindedAt ?? null);
+            if (remindedDays === null) return null;
+            return (
+              <p className="text-xs text-muted" style={{ margin: '4px 0 0' }}>
+                {remindedDays === 0 ? t('lastRemindedToday') : t('lastRemindedDays', { days: String(remindedDays) })}
+              </p>
+            );
+          })()}
         </section>
 
         {/* 4 Circular Action Buttons: Call, WhatsApp, SMS, Remind */}
@@ -368,7 +388,15 @@ export function CustomerDetail() {
                 <button
                   type="button"
                   className="v3-circle-action"
-                  onClick={() => setShowReminderSheet(true)}
+                  onClick={() => {
+                    const initLang: ReminderLang = language === 'ur' ? 'ur' : 'roman';
+                    setReminderLang(initLang);
+                    const formatted = formatMoney(balance, t('currencyLabel'), prefs.numberFormat);
+                    setReminderDraft(
+                      buildReminderByLanguage(initLang, customer.name, formatted, ledger.settings.profile)
+                    );
+                    setShowReminderSheet(true);
+                  }}
                 >
                   <span className="v3-circle-icon v3-tint-amber">
                     <Send size={20} aria-hidden="true" />
@@ -620,45 +648,82 @@ export function CustomerDetail() {
       )}
 
       {/* Reminder Message Bottom Sheet */}
-      {showReminderSheet && (
-        <BottomSheet
-          title={t('remind')}
-          onDismiss={() => setShowReminderSheet(false)}
-          actions={
-            <div className="reminder-sheet-actions">
-              {whatsapp && (
-                <a
-                  className="button button-primary"
-                  href={whatsapp}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => setShowReminderSheet(false)}
-                >
-                  <MessageCircle size={18} aria-hidden="true" />
-                  <span>{t('whatsapp')}</span>
-                </a>
-              )}
-              {sms && (
-                <a
-                  className="button button-secondary"
-                  href={sms}
-                  onClick={() => setShowReminderSheet(false)}
-                >
-                  <MessageSquare size={18} aria-hidden="true" />
-                  <span>{t('sms')}</span>
-                </a>
-              )}
+      {showReminderSheet && (() => {
+        const currentMsg = reminderDraft || customReminderText;
+        const waHref = buildWhatsAppUrl(waCustomer.phone, currentMsg);
+        const smsHref = buildSmsUrl(customer.phone, currentMsg);
+        const markReminded = () => {
+          void saveCustomer({ ...customer, lastRemindedAt: new Date().toISOString() }, customer);
+          setShowReminderSheet(false);
+        };
+        return (
+          <BottomSheet
+            title={t('remind')}
+            onDismiss={() => setShowReminderSheet(false)}
+            actions={
+              <div className="reminder-sheet-actions">
+                {waHref && (
+                  <a
+                    className="button button-primary"
+                    href={waHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={markReminded}
+                  >
+                    <MessageCircle size={18} aria-hidden="true" />
+                    <span>{t('sendWhatsApp')}</span>
+                  </a>
+                )}
+                {smsHref && (
+                  <a
+                    className="button button-secondary"
+                    href={smsHref}
+                    onClick={markReminded}
+                  >
+                    <MessageSquare size={18} aria-hidden="true" />
+                    <span>{t('sendSms')}</span>
+                  </a>
+                )}
+              </div>
+            }
+          >
+            <div className="reminder-sheet-content">
+              <div className="v3-segmented-track" role="group" aria-label={t('language')}>
+                {(
+                  [
+                    { id: 'roman', label: 'Roman Urdu' },
+                    { id: 'ur', label: 'اردو' },
+                    { id: 'en', label: 'English' },
+                  ] as const
+                ).map(opt => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    className={`v3-segmented-btn ${reminderLang === opt.id ? 'is-active' : ''}`}
+                    onClick={() => {
+                      setReminderLang(opt.id);
+                      const formatted = formatMoney(balance, t('currencyLabel'), prefs.numberFormat);
+                      setReminderDraft(
+                        buildReminderByLanguage(opt.id, customer.name, formatted, ledger.settings.profile)
+                      );
+                    }}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+              <textarea
+                className="form-control-textarea"
+                rows={4}
+                dir="auto"
+                aria-label={t('reminderHelp')}
+                value={currentMsg}
+                onChange={e => setReminderDraft(e.target.value)}
+              />
             </div>
-          }
-        >
-          <div className="reminder-sheet-content">
-            <p className="reminder-sheet-preview-label">{t('reminderHelp')}</p>
-            <div className="reminder-message-box" dir="auto">
-              {customReminderText}
-            </div>
-          </div>
-        </BottomSheet>
-      )}
+          </BottomSheet>
+        );
+      })()}
 
       {/* Statement Share / Print Bottom Sheet */}
       {showStatementSheet && (
@@ -667,8 +732,56 @@ export function CustomerDetail() {
           onDismiss={() => setShowStatementSheet(false)}
           actions={
             <div className="reminder-sheet-actions">
-              <a
+              <button
+                type="button"
                 className="button button-primary"
+                disabled={pdfBusy}
+                onClick={async () => {
+                  setPdfBusy(true);
+                  try {
+                    const { generateStatementPdfBlob } = await import('../utils/statementPdf');
+                    const blob = await generateStatementPdfBlob({
+                      customer,
+                      history: chronologicalHistory,
+                      currentBalance: balance,
+                      currencyLabel: t('currencyLabel'),
+                      numberFormat: prefs.numberFormat,
+                      language,
+                      profile: ledger.settings.profile,
+                    });
+                    const fileName = `statement-${customer.name.replace(/[^a-z0-9]/gi, '_').toLowerCase() || 'customer'}.pdf`;
+                    const file = new File([blob], fileName, { type: 'application/pdf' });
+                    if (typeof navigator !== 'undefined' && navigator.share && navigator.canShare?.({ files: [file] })) {
+                      await navigator.share({ files: [file], title: `${customer.name} - ${t('statementTitle')}` });
+                    } else {
+                      const url = URL.createObjectURL(blob);
+                      const a = document.createElement('a');
+                      a.href = url;
+                      a.download = fileName;
+                      a.click();
+                      setTimeout(() => URL.revokeObjectURL(url), 1000);
+                    }
+                    setShowStatementSheet(false);
+                  } catch {
+                    // user cancelled share
+                  } finally {
+                    setPdfBusy(false);
+                  }
+                }}
+              >
+                <FileText size={18} aria-hidden="true" />
+                <span>{t('sharePdfStatement')}</span>
+              </button>
+              <Link
+                className="button button-secondary"
+                to={`/customer/${customer.id}/statement`}
+                onClick={() => setShowStatementSheet(false)}
+              >
+                <FileText size={18} aria-hidden="true" />
+                <span>{t('printStatement')}</span>
+              </Link>
+              <a
+                className="button button-secondary"
                 href={statementWaHref}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -677,17 +790,6 @@ export function CustomerDetail() {
                 <MessageCircle size={18} aria-hidden="true" />
                 <span>{t('shareWhatsApp')}</span>
               </a>
-              <button
-                type="button"
-                className="button button-secondary"
-                onClick={() => {
-                  setShowStatementSheet(false);
-                  setTimeout(() => window.print(), 100);
-                }}
-              >
-                <FileText size={18} aria-hidden="true" />
-                <span>{t('savePdf')}</span>
-              </button>
             </div>
           }
         >

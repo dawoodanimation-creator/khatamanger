@@ -1,29 +1,34 @@
 import { useMemo, useState } from 'react';
-import { ArrowUpDown, BarChart3, Bell, Plus, Search, UserPlus, X } from 'lucide-react';
+import { ArrowUpDown, BarChart3, Bell, MessageCircle, MessageSquare, Plus, Search, UserPlus, X } from 'lucide-react';
 import { Link } from 'react-router';
 import { ReviewControls } from '../components/ReviewControls';
 import { Header } from '../components/Header';
 import { BalanceSummary } from '../components/BalanceSummary';
+import { BottomSheet } from '../components/BottomSheet';
 import { FilterChips, type CustomerFilter } from '../components/FilterChips';
 import { CustomerCard } from '../components/CustomerCard';
 import { useLedger } from '../state/LedgerContext';
 import { useUiPrefs } from '../state/UiPrefsContext';
 import { useI18n } from '../i18n';
 import { ledgerIndex } from '../utils/balance';
+import { formatMoney } from '../utils/numberFormat';
 import { phoneMatches } from '../utils/phone';
 import { sortCustomers } from '../utils/customerSort';
 import { calculateCustomerOverdue } from '../utils/overdue';
-import { localDayString, shouldShowBackupBanner } from '../utils/backupHelper';
+import { daysSinceBackup, localDayString, shouldShowBackupBanner } from '../utils/backupHelper';
+import { downloadBackup } from '../utils/files';
+import { buildReminderByLanguage, buildSmsUrl, buildWhatsAppUrl } from '../utils/reminderTemplates';
 import type { SortOrder } from '../utils/uiPrefs';
 
 export function Home() {
-  const { ledger, updateSettings } = useLedger();
-  const { prefs, setSortOrder, dismissBackupBannerToday } = useUiPrefs();
-  const { t } = useI18n();
+  const { ledger, updateSettings, saveCustomer } = useLedger();
+  const { prefs, setSortOrder, dismissBackupBannerToday, recordBackupNow } = useUiPrefs();
+  const { t, language } = useI18n();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<CustomerFilter>('all');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [udhaarCatFilter, setUdhaarCatFilter] = useState<string>('all');
+  const [showBulkRemindSheet, setShowBulkRemindSheet] = useState(false);
 
   const index = ledgerIndex(ledger);
   const hidden = !!ledger.settings.hideBalances;
@@ -167,7 +172,7 @@ export function Home() {
           <button
             type="button"
             className="v3-quick-tile"
-            onClick={() => setFilter(filter === 'overdue' ? 'all' : 'overdue')}
+            onClick={() => setShowBulkRemindSheet(true)}
           >
             <Bell size={20} aria-hidden="true" />
             <span>{t('remindersTile')}</span>
@@ -181,10 +186,22 @@ export function Home() {
         {/* Slim Amber Backup Chip */}
         {showBackupBanner && (
           <div className="v3-amber-chip v3-rise" style={{ '--rise-idx': 2 } as React.CSSProperties} role="status">
-            <span className="v3-amber-text">{t('noBackupText')}</span>
-            <Link to="/settings/backup" className="v3-amber-cta">
+            <span className="v3-amber-text">
+              {(() => {
+                const days = daysSinceBackup(prefs.lastBackupAt);
+                return days !== null ? t('lastBackupDaysAgo', { days: String(days) }) : t('noBackupYet');
+              })()}
+            </span>
+            <button
+              type="button"
+              className="v3-amber-cta-btn"
+              onClick={() => {
+                downloadBackup(ledger);
+                recordBackupNow();
+              }}
+            >
               {t('saveBackupAction')}
-            </Link>
+            </button>
             <button
               type="button"
               className="backup-banner-dismiss"
@@ -375,6 +392,76 @@ export function Home() {
       >
         <Plus size={24} aria-hidden="true" />
       </Link>
+
+      {/* Bulk Overdue Reminders Checklist Sheet */}
+      {showBulkRemindSheet && (
+        <BottomSheet title={t('remindAllOverdue')} onDismiss={() => setShowBulkRemindSheet(false)}>
+          {(() => {
+            const overdueList = sorted.filter(c => overdueByCustomer.has(c.id) && (index.balances.get(c.id) ?? 0) > 0);
+            if (overdueList.length === 0) {
+              return <p className="text-sm text-muted" style={{ paddingBottom: '12px' }}>{t('noOverdueCustomers')}</p>;
+            }
+            return (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', paddingBottom: '12px' }}>
+                {overdueList.map(c => {
+                  const bal = index.balances.get(c.id) ?? 0;
+                  const formatted = formatMoney(bal, t('currencyLabel'), prefs.numberFormat);
+                  const msg = buildReminderByLanguage(
+                    language === 'ur' ? 'ur' : 'roman',
+                    c.name,
+                    formatted,
+                    ledger.settings.profile
+                  );
+                  const wa = buildWhatsAppUrl(c.whatsappPhone || c.phone, msg);
+                  const sms = buildSmsUrl(c.phone, msg);
+                  const remindedDays = daysSinceBackup(c.lastRemindedAt ?? null);
+                  return (
+                    <div key={c.id} className="bulk-remind-row">
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <strong dir="auto" style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {c.name}
+                        </strong>
+                        <span className="text-xs text-muted" dir="ltr">
+                          {formatted}
+                          {remindedDays !== null
+                            ? ` · ${remindedDays === 0 ? t('lastRemindedToday') : t('lastRemindedDays', { days: String(remindedDays) })}`
+                            : ''}
+                        </span>
+                      </div>
+                      <div style={{ display: 'flex', gap: '6px', flexShrink: 0 }}>
+                        {wa && (
+                          <a
+                            href={wa}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="button button-primary"
+                            style={{ minHeight: '44px', padding: '0 12px', width: 'auto' }}
+                            onClick={() => void saveCustomer({ ...c, lastRemindedAt: new Date().toISOString() }, c)}
+                          >
+                            <MessageCircle size={16} aria-hidden="true" />
+                            <span>{t('whatsapp')}</span>
+                          </a>
+                        )}
+                        {!wa && sms && (
+                          <a
+                            href={sms}
+                            className="button button-secondary"
+                            style={{ minHeight: '44px', padding: '0 12px', width: 'auto' }}
+                            onClick={() => void saveCustomer({ ...c, lastRemindedAt: new Date().toISOString() }, c)}
+                          >
+                            <MessageSquare size={16} aria-hidden="true" />
+                            <span>{t('sms')}</span>
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          })()}
+        </BottomSheet>
+      )}
     </>
   );
 }

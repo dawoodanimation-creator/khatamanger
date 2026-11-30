@@ -13,6 +13,7 @@ import { newId } from '../utils/ids';
 import { customerPath } from '../utils/routes';
 import { validateCustomer, type CustomerErrors } from '../utils/validation';
 import { likelyDuplicates } from '../utils/customerIdentity';
+import { findCustomerDuplicateMatches } from '../utils/duplicateCheck';
 import { formatPakistaniPhoneInput, validPhone } from '../utils/phone';
 import { getAvatarPalette, getInitials } from '../utils/avatar';
 import { parseAmount } from '../utils/money';
@@ -97,7 +98,7 @@ export function CustomerForm() {
     if (existing) return [];
     const digits = phone.replace(/\D/g, '');
     if (name.trim().length < 2 && digits.length < 7) return [];
-    return likelyDuplicates(ledger.customers, { id: '', name, phone });
+    return findCustomerDuplicateMatches(ledger.customers, { id: '', name, phone });
   }, [existing, ledger.customers, name, phone]);
 
   if (customerId && !existing) return <MissingCustomer />;

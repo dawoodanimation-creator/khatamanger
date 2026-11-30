@@ -30,14 +30,18 @@ import { REMINDER_PRESETS } from '../utils/reminderTemplates';
 import { formatPakistaniPhoneInput } from '../utils/phone';
 import { SHOP_TYPE_PRESETS } from '../utils/shopPresets';
 import { localDate } from '../utils/dates';
+import { daysSinceBackup, shouldShowBackupBanner } from '../utils/backupHelper';
+import { downloadBackup } from '../utils/files';
+import { resizeQrImageFile } from '../utils/imageResize';
 import type { UseMode } from '../models/ledger';
 
 declare const __COMMIT_HASH__: string;
 
 export function Settings() {
   const { ledger, updateSettings } = useLedger();
-  const { prefs, setNumberFormat, setReminderTemplate } = useUiPrefs();
+  const { prefs, setNumberFormat, setReminderTemplate, recordBackupNow } = useUiPrefs();
   const { t, language } = useI18n();
+  const [backupNotice, setBackupNotice] = useState(false);
   const settings = ledger.settings;
   const useMode = settings.useMode ?? 'both';
   const shopTypes = settings.shopTypes ?? [];
@@ -95,12 +99,41 @@ export function Settings() {
   const lastBackupStr = prefs.lastBackupAt
     ? localDate(prefs.lastBackupAt.slice(0, 10), language)
     : t('never');
+  const backupDays = daysSinceBackup(prefs.lastBackupAt);
+  const showBackupChip = shouldShowBackupBanner(
+    ledger.customers.length > 0 || ledger.transactions.length > 0 || (ledger.expenses?.length ?? 0) > 0,
+    prefs.lastBackupAt,
+    null
+  );
+
+  function handleQuickBackup() {
+    downloadBackup(ledger);
+    recordBackupNow();
+    setBackupNotice(true);
+    window.setTimeout(() => setBackupNotice(false), 3000);
+  }
 
   return (
     <div className="page-content settings-content settings-with-nav v3-page-content" style={{ paddingTop: '20px' }}>
       <h1 className="v3-settings-screen-title v3-rise" style={{ '--rise-idx': 0 } as React.CSSProperties}>
         {t('settings')}
       </h1>
+
+      {showBackupChip && (
+        <div className="v3-amber-chip" style={{ marginBottom: '12px' }} role="status">
+          <span className="v3-amber-text">
+            {backupDays !== null ? t('lastBackupDaysAgo', { days: String(backupDays) }) : t('noBackupYet')}
+          </span>
+          <button type="button" className="v3-amber-cta-btn" onClick={handleQuickBackup}>
+            {t('saveBackupAction')}
+          </button>
+        </div>
+      )}
+      {backupNotice && (
+        <p className="text-sm" style={{ color: 'var(--color-primary)', marginBottom: '8px' }} role="status">
+          {t('backupExported')}
+        </p>
+      )}
 
       {/* PROFILE */}
       <section className="settings-group v3-rise" style={{ '--rise-idx': 1 } as React.CSSProperties}>
@@ -397,6 +430,65 @@ export function Settings() {
                 }
                 placeholder="03XX-XXXXXXX"
               />
+            </div>
+            <div className="form-field">
+              <label htmlFor="profile-payment">{t('paymentNumber')}</label>
+              <input
+                id="profile-payment"
+                className="form-control-input"
+                type="tel"
+                inputMode="tel"
+                dir="ltr"
+                value={settings.profile?.paymentNumber ?? ''}
+                onChange={e =>
+                  updateSettings({
+                    profile: { ...settings.profile, paymentNumber: formatPakistaniPhoneInput(e.target.value) },
+                  })
+                }
+                placeholder="03XX-XXXXXXX"
+              />
+            </div>
+            <div className="form-field">
+              <label htmlFor="profile-qr">{t('paymentQr')}</label>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                {settings.profile?.paymentQrDataUrl && (
+                  <img
+                    src={settings.profile.paymentQrDataUrl}
+                    alt={t('paymentQr')}
+                    style={{ width: '64px', height: '64px', borderRadius: '8px', objectFit: 'cover', border: '1px solid var(--v3-border-subtle)' }}
+                  />
+                )}
+                <label className="button button-secondary" style={{ cursor: 'pointer', minHeight: '44px', display: 'inline-flex', alignItems: 'center' }}>
+                  <span>{t('uploadQr')}</span>
+                  <input
+                    id="profile-qr"
+                    type="file"
+                    accept="image/*"
+                    style={{ display: 'none' }}
+                    onChange={async e => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      try {
+                        const dataUrl = await resizeQrImageFile(file);
+                        void updateSettings({ profile: { ...settings.profile, paymentQrDataUrl: dataUrl } });
+                      } catch {
+                        // ignore invalid image
+                      }
+                    }}
+                  />
+                </label>
+                {settings.profile?.paymentQrDataUrl && (
+                  <button
+                    type="button"
+                    className="button button-secondary text-danger"
+                    style={{ minHeight: '44px' }}
+                    onClick={() => updateSettings({ profile: { ...settings.profile, paymentQrDataUrl: undefined } })}
+                  >
+                    {t('removeQr')}
+                  </button>
+                )}
+              </div>
+              <p className="field-hint">{t('qrHint')}</p>
             </div>
             <button type="button" className="button button-primary v3-btn-52" onClick={() => setShowProfileSheet(false)}>
               {t('finish')}

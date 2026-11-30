@@ -67,6 +67,7 @@ export function decodeLedger(source: string): Ledger {
       }
       defaultDueDays = c.defaultDueDays;
     }
+    const lastRemindedAt = typeof c.lastRemindedAt === 'string' && c.lastRemindedAt.trim() ? date(c.lastRemindedAt) : undefined;
     return {
       id: text(c, 'id', 100),
       name: text(c, 'name', 100),
@@ -77,6 +78,7 @@ export function decodeLedger(source: string): Ledger {
       ...(whatsappPhone ? { whatsappPhone } : {}),
       ...(creditLimitPaisa !== undefined ? { creditLimitPaisa } : {}),
       ...(defaultDueDays !== undefined ? { defaultDueDays } : {}),
+      ...(lastRemindedAt ? { lastRemindedAt } : {}),
     };
   });
   const transactions: LedgerTransaction[] = j.transactions.map(raw => {
@@ -136,6 +138,17 @@ export function decodeLedger(source: string): Ledger {
     if (typeof p.phone === 'string' && p.phone.trim()) {
       const ph = text(p, 'phone', 30);
       if (validPhone(ph)) profile.phone = ph;
+    }
+    if (typeof p.paymentNumber === 'string' && p.paymentNumber.trim()) {
+      const pay = text(p, 'paymentNumber', 30);
+      if (validPhone(pay)) profile.paymentNumber = pay;
+    }
+    if (
+      typeof p.paymentQrDataUrl === 'string' &&
+      p.paymentQrDataUrl.length <= 280000 &&
+      /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(p.paymentQrDataUrl)
+    ) {
+      profile.paymentQrDataUrl = p.paymentQrDataUrl;
     }
     if (Object.keys(profile).length > 0) appSettings.profile = profile;
   }

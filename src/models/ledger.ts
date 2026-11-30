@@ -9,6 +9,8 @@ export interface ProfileSettings {
   shopName?: string;
   ownerName?: string;
   phone?: string;
+  paymentNumber?: string;
+  paymentQrDataUrl?: string;
 }
 
 export interface CustomerCategoryConfig {
