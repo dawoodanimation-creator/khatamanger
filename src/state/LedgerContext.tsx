@@ -27,7 +27,7 @@ import {
   STORAGE_KEY_PRE_IDB,
 } from './storage';
 import { encodeLedger } from '../utils/backup';
-import { migrateLedgerToV4 } from '../utils/migrationV4';
+import { migrateLedgerToV5 } from '../utils/migrationV5';
 import type { TranslationKey } from '../i18n';
 import { balanceFor } from '../utils/balance';
 import { likelyDuplicates } from '../utils/customerIdentity';
@@ -79,6 +79,8 @@ export interface LedgerState {
   getProductPhoto: (photoId: string) => Promise<Blob | null>;
   deleteProductPhoto: (photoId: string) => Promise<void>;
   getAllProductPhotos: () => Promise<Record<string, Blob>>;
+  completeSale: (input: mutations.CompleteSaleInput) => Promise<boolean>;
+  voidSale: (saleId: string, voidReason?: string) => Promise<boolean>;
   restore: (ledger: Ledger, expected: string | null) => Promise<boolean>;
   replaceRecords: (ledger: Pick<Ledger, 'customers' | 'transactions'>, expected: string | null) => Promise<boolean>;
 }
@@ -412,7 +414,9 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
       }
       return {};
     },
-    restore: (data, expected) => commit(() => migrateLedgerToV4(data), { data, expected }),
+    completeSale: input => commit(data => mutations.completeSale(data, input)),
+    voidSale: (saleId, voidReason) => commit(data => mutations.voidSale(data, saleId, voidReason)),
+    restore: (data, expected) => commit(() => migrateLedgerToV5(data), { data, expected }),
     replaceRecords: (records, expected) => {
       return commit(data => {
         if (

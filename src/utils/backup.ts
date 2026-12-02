@@ -13,6 +13,7 @@ import {
 } from '../models/ledger';
 import type { Product, ProductUnit } from '../models/product';
 import type { StockMovement, StockMovementReason } from '../models/stockMovement';
+import type { Sale, SaleLine, SalePaymentMethod } from '../models/sale';
 import { validPhone } from './phone';
 import { validBackupDate } from './dates';
 import type { Customer } from '../models/customer';
@@ -40,7 +41,7 @@ function date(value: unknown): string {
 }
 export function encodeLedger(ledger: Ledger, photos?: Record<string, string>): string {
   const backup: LedgerBackup = {
-    schemaVersion: 4,
+    schemaVersion: 5,
     exportedAt: new Date().toISOString(),
     ...ledger,
     ...(photos && Object.keys(photos).length > 0 ? { photos } : {}),
@@ -51,7 +52,11 @@ export function decodeLedger(source: string): Ledger {
   if (new TextEncoder().encode(source).length > maxBackupBytes) throw new Error('Backup too large');
   const j = object(JSON.parse(source));
   if (
-    (j.schemaVersion !== 1 && j.schemaVersion !== 2 && j.schemaVersion !== 3 && j.schemaVersion !== 4) ||
+    (j.schemaVersion !== 1 &&
+      j.schemaVersion !== 2 &&
+      j.schemaVersion !== 3 &&
+      j.schemaVersion !== 4 &&
+      j.schemaVersion !== 5) ||
     !Array.isArray(j.customers) ||
     !Array.isArray(j.transactions)
   ) {
@@ -177,7 +182,7 @@ export function decodeLedger(source: string): Ledger {
   }
 
   const expenses: Expense[] = [];
-  if ((j.schemaVersion === 2 || j.schemaVersion === 3 || j.schemaVersion === 4) && j.expenses !== undefined) {
+  if ((j.schemaVersion === 2 || j.schemaVersion === 3 || j.schemaVersion === 4 || j.schemaVersion === 5) && j.expenses !== undefined) {
     if (!Array.isArray(j.expenses)) throw new Error('Invalid expenses');
     const seenExpIds = new Set<string>();
     for (const rawExp of j.expenses) {
@@ -211,7 +216,7 @@ export function decodeLedger(source: string): Ledger {
 
   const iconSet = new Set<string>(CATEGORY_ICON_CHOICES);
   const expenseCategories: ExpenseCategory[] = [];
-  if ((j.schemaVersion === 2 || j.schemaVersion === 3 || j.schemaVersion === 4) && j.expenseCategories !== undefined) {
+  if ((j.schemaVersion === 2 || j.schemaVersion === 3 || j.schemaVersion === 4 || j.schemaVersion === 5) && j.expenseCategories !== undefined) {
     if (!Array.isArray(j.expenseCategories)) throw new Error('Invalid expenseCategories');
     for (const rawCat of j.expenseCategories) {
       const c = object(rawCat);
@@ -234,7 +239,7 @@ export function decodeLedger(source: string): Ledger {
   }
 
   const budgets: CategoryBudget[] = [];
-  if ((j.schemaVersion === 2 || j.schemaVersion === 3 || j.schemaVersion === 4) && j.budgets !== undefined) {
+  if ((j.schemaVersion === 2 || j.schemaVersion === 3 || j.schemaVersion === 4 || j.schemaVersion === 5) && j.budgets !== undefined) {
     if (!Array.isArray(j.budgets)) throw new Error('Invalid budgets');
     for (const rawB of j.budgets) {
       const b = object(rawB);
@@ -246,7 +251,7 @@ export function decodeLedger(source: string): Ledger {
   }
 
   const customerCategories: CustomerCategoryConfig[] = [];
-  if ((j.schemaVersion === 2 || j.schemaVersion === 3 || j.schemaVersion === 4) && j.customerCategories !== undefined) {
+  if ((j.schemaVersion === 2 || j.schemaVersion === 3 || j.schemaVersion === 4 || j.schemaVersion === 5) && j.customerCategories !== undefined) {
     if (!Array.isArray(j.customerCategories)) throw new Error('Invalid customerCategories');
     for (const rawCc of j.customerCategories) {
       const cc = object(rawCc);
@@ -442,7 +447,22 @@ export function decodeLedger(source: string): Ledger {
       seenMovementIds.add(id);
 
       const reason = text(m, 'reason', 30);
-      if (!['purchase', 'sale', 'adjustment', 'opening', 'return'].includes(reason)) {
+      if (
+        ![
+          'purchase',
+          'sale',
+          'adjustment',
+          'opening',
+          'return',
+          'damaged',
+          'expired',
+          'own_use',
+          'returned_to_supplier',
+          'lost',
+          'other',
+          'found',
+        ].includes(reason)
+      ) {
         throw new Error('Invalid movement reason');
       }
 
@@ -465,6 +485,62 @@ export function decodeLedger(source: string): Ledger {
     }
   }
 
+  const sales: Sale[] = [];
+  if (Array.isArray(j.sales)) {
+    const seenSaleIds = new Set<string>();
+    for (const rawS of j.sales) {
+      const s = object(rawS);
+      const id = text(s, 'id', 100);
+      if (seenSaleIds.has(id)) throw new Error('Duplicate sale ID');
+      seenSaleIds.add(id);
+
+      const shopId = typeof s.shopId === 'string' && s.shopId.trim() ? text(s, 'shopId', 100) : activeShopId || DEFAULT_SHOP_ID;
+      const paymentMethod = text(s, 'paymentMethod', 20);
+      if (!['cash', 'jazzcash', 'easypaisa', 'bank', 'khata', 'partial'].includes(paymentMethod)) {
+        throw new Error('Invalid sale paymentMethod');
+      }
+      if (!Array.isArray(s.lines)) throw new Error('Invalid sale lines');
+      const lines: SaleLine[] = s.lines.map(rawLine => {
+        const l = object(rawLine);
+        return {
+          id: text(l, 'id', 100),
+          ...(typeof l.productId === 'string' && l.productId.trim() ? { productId: text(l, 'productId', 100) } : {}),
+          name: text(l, 'name', 100),
+          ...(typeof l.unit === 'string' && l.unit.trim() ? { unit: text(l, 'unit', 30) } : {}),
+          qty: typeof l.qty === 'number' ? l.qty : parseFloat(String(l.qty)) || 0,
+          unitPricePaisa: typeof l.unitPricePaisa === 'number' ? l.unitPricePaisa : 0,
+          unitCostPaisa: typeof l.unitCostPaisa === 'number' ? l.unitCostPaisa : 0,
+          discountPaisa: typeof l.discountPaisa === 'number' ? l.discountPaisa : 0,
+          lineTotalPaisa: typeof l.lineTotalPaisa === 'number' ? l.lineTotalPaisa : 0,
+        };
+      });
+
+      const createdAt = typeof s.createdAt === 'string' ? date(s.createdAt) : new Date().toISOString();
+      const updatedAt = typeof s.updatedAt === 'string' ? date(s.updatedAt) : createdAt;
+
+      sales.push({
+        id,
+        shopId,
+        date: date(s.date),
+        createdAt,
+        updatedAt,
+        ...(typeof s.deletedAt === 'string' && s.deletedAt.trim() ? { deletedAt: date(s.deletedAt) } : {}),
+        lines,
+        subtotalPaisa: typeof s.subtotalPaisa === 'number' ? s.subtotalPaisa : 0,
+        discountPaisa: typeof s.discountPaisa === 'number' ? s.discountPaisa : 0,
+        totalPaisa: typeof s.totalPaisa === 'number' ? s.totalPaisa : 0,
+        paidPaisa: typeof s.paidPaisa === 'number' ? s.paidPaisa : 0,
+        khataPaisa: typeof s.khataPaisa === 'number' ? s.khataPaisa : 0,
+        paymentMethod: paymentMethod as SalePaymentMethod,
+        ...(typeof s.customerId === 'string' && s.customerId.trim() ? { customerId: text(s, 'customerId', 100) } : {}),
+        ...(typeof s.transactionId === 'string' && s.transactionId.trim() ? { transactionId: text(s, 'transactionId', 100) } : {}),
+        ...(typeof s.note === 'string' ? { note: text(s, 'note', 500, true) } : {}),
+        ...(typeof s.voidedAt === 'string' && s.voidedAt.trim() ? { voidedAt: date(s.voidedAt) } : {}),
+        ...(typeof s.voidReason === 'string' && s.voidReason.trim() ? { voidReason: text(s, 'voidReason', 200) } : {}),
+      });
+    }
+  }
+
   return {
     customers,
     transactions,
@@ -479,6 +555,7 @@ export function decodeLedger(source: string): Ledger {
     bills,
     products,
     stockMovements,
+    sales,
   };
 }
 

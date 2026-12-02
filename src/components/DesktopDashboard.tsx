@@ -11,6 +11,7 @@ import {
   Users,
   Store,
   ChevronRight,
+  ShoppingCart,
 } from 'lucide-react';
 import { useI18n } from '../i18n';
 import { useLedger } from '../state/LedgerContext';
@@ -94,6 +95,15 @@ export function DesktopDashboard() {
           tSales += tx.amountPaisa;
         }
       }
+      const shopSales = (ledger.sales ?? []).filter(
+        s => (s.shopId === activeShop.id || (!s.shopId && activeShop.id === 'shop_default')) && !s.voidedAt && !s.deletedAt
+      );
+      for (const s of shopSales) {
+        if (s.date.slice(0, 10) === today) {
+          // Avoid double-counting khata portion if already in shopTransactions
+          tSales += s.paidPaisa;
+        }
+      }
       let mExp = 0;
       for (const exp of ledger.expenses ?? []) {
         if (exp.kind === 'income' && exp.date.slice(0, 10) === today) {
@@ -116,6 +126,10 @@ export function DesktopDashboard() {
           const d = tx.date.slice(0, 10);
           daySales.set(d, (daySales.get(d) ?? 0) + tx.amountPaisa);
         }
+      }
+      for (const s of shopSales) {
+        const d = s.date.slice(0, 10);
+        daySales.set(d, (daySales.get(d) ?? 0) + s.paidPaisa);
       }
       for (const exp of ledger.expenses ?? []) {
         const d = exp.date.slice(0, 10);
@@ -212,11 +226,15 @@ export function DesktopDashboard() {
         </div>
 
         <div className="flex items-center gap-2">
+          <Link to="/sales/new" className="button button-primary desktop-compact-btn">
+            <ShoppingCart size={16} aria-hidden="true" />
+            <span>{t('newSale')}</span>
+          </Link>
           <Link to="/customers" className="button button-secondary desktop-compact-btn">
             <Users size={16} aria-hidden="true" />
             <span>{t('customers')}</span>
           </Link>
-          <Link to="/customers/new" className="button button-primary desktop-compact-btn">
+          <Link to="/customers/new" className="button button-secondary desktop-compact-btn">
             <Plus size={16} aria-hidden="true" />
             <span>{t('addCustomer')}</span>
           </Link>

@@ -8,6 +8,7 @@ import {
   AlertTriangle,
   ChevronRight,
   ArrowUpDown,
+  ShoppingCart,
 } from 'lucide-react';
 import { useLedger } from '../state/LedgerContext';
 import { useI18n } from '../i18n';
@@ -152,20 +153,34 @@ export function Items() {
             {shopProducts.length} {t('products') || 'products'}
           </p>
         </div>
-        <Link
-          to="/items/new"
-          className="button button-primary"
-          style={{
-            width: 'auto',
-            minHeight: '44px',
-            padding: '0 16px',
-            flexShrink: 0,
-            whiteSpace: 'nowrap',
-          }}
-        >
-          <Plus size={18} aria-hidden="true" />
-          <span>{t('addItem') || 'Add Item'}</span>
-        </Link>
+        <div className="flex items-center gap-2" style={{ flexShrink: 0 }}>
+          <Link
+            to="/sales/new"
+            className="button button-secondary"
+            style={{
+              width: 'auto',
+              minHeight: '44px',
+              padding: '0 12px',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            <ShoppingCart size={17} aria-hidden="true" />
+            <span>{t('newSale')}</span>
+          </Link>
+          <Link
+            to="/items/new"
+            className="button button-primary"
+            style={{
+              width: 'auto',
+              minHeight: '44px',
+              padding: '0 14px',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            <Plus size={18} aria-hidden="true" />
+            <span>{t('addItem') || 'Add Item'}</span>
+          </Link>
+        </div>
       </div>
 
       {/* Search Bar + Barcode Scanner Button */}

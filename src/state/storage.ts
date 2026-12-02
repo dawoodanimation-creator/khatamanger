@@ -1,7 +1,7 @@
 import { decodeLedger, encodeLedger } from '../utils/backup';
 import { emptyLedger, type Ledger } from '../models/ledger';
 import { ensureExactBalances } from './mutations';
-import { migrateLedgerToV4 } from '../utils/migrationV4';
+import { migrateLedgerToV5 } from '../utils/migrationV5';
 import { STORAGE_KEY } from './storageAdapter';
 
 export const MIGRATION_BACKUP_KEY_V2 = 'khata-preview.ledger.backup.v2_pre_v3';
@@ -31,7 +31,7 @@ export function decodeStored(raw: string | null): Ledger {
     }
   }
   const decoded = raw === null ? emptyLedger() : decodeLedger(raw);
-  const migrated = migrateLedgerToV4(decoded);
+  const migrated = migrateLedgerToV5(decoded);
   const ledger = ensureExactBalances(migrated);
   cachedRaw = raw; cachedLedger = ledger;
   return ledger;

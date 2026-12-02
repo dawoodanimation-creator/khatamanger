@@ -1,0 +1,733 @@
+import { useMemo, useState } from 'react';
+import { Link } from 'react-router';
+import {
+  Search,
+  ScanBarcode,
+  Plus,
+  Minus,
+  Trash2,
+  CheckCircle2,
+  Printer,
+  MessageCircle,
+  AlertTriangle,
+  ShoppingCart,
+  UserPlus,
+} from 'lucide-react';
+import { Header } from '../components/Header';
+import { BarcodeScannerModal } from '../components/BarcodeScannerModal';
+import { Modal } from '../components/Modal';
+import { useI18n } from '../i18n';
+import { useLedger } from '../state/LedgerContext';
+import { useUiPrefs } from '../state/UiPrefsContext';
+import { formatMoney } from '../utils/numberFormat';
+import { getActiveShop, getShopCustomers } from '../utils/shops';
+import { todayISO } from '../utils/dates';
+import { comparablePhone } from '../utils/phone';
+import { useBarcodeScannerHardware } from '../utils/useBarcodeScannerHardware';
+import { computeSaleLineTotal, type SalePaymentMethod } from '../models/sale';
+import type { Product } from '../models/product';
+
+interface CartLine {
+  id: string;
+  productId?: string;
+  name: string;
+  unit?: string;
+  qty: number;
+  unitPricePaisa: number;
+  unitCostPaisa: number;
+  discountPaisa: number;
+}
+
+export function NewSale() {
+  const { t } = useI18n();
+  const { ledger, completeSale, saveCustomer } = useLedger();
+  const { prefs } = useUiPrefs();
+
+  const activeShop = getActiveShop(ledger);
+  const shopCustomers = useMemo(
+    () => getShopCustomers(ledger, activeShop.id),
+    [ledger, activeShop.id]
+  );
+  const shopProducts = useMemo(
+    () =>
+      (ledger.products ?? []).filter(
+        p => p.shopId === activeShop.id || (!p.shopId && activeShop.id === 'shop_default')
+      ),
+    [ledger.products, activeShop.id]
+  );
+
+  const [search, setSearch] = useState('');
+  const [cart, setCart] = useState<CartLine[]>([]);
+  const [overallDiscountRs, setOverallDiscountRs] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState<SalePaymentMethod>('cash');
+  const [customerId, setCustomerId] = useState('');
+  const [paidNowRs, setPaidNowRs] = useState('');
+  const [note, setNote] = useState('');
+  const [isScannerOpen, setIsScannerOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [completedSaleId, setCompletedSaleId] = useState<string | null>(null);
+
+  // Quick customer modal
+  const [quickCustOpen, setQuickCustOpen] = useState(false);
+  const [quickCustName, setQuickCustName] = useState('');
+  const [quickCustPhone, setQuickCustPhone] = useState('');
+
+  const matchingProducts = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return shopProducts.slice(0, 24);
+    const out: Product[] = [];
+    for (let i = 0; i < shopProducts.length; i++) {
+      const p = shopProducts[i];
+      if (
+        p.name.toLowerCase().includes(q) ||
+        (p.barcode && p.barcode.toLowerCase().includes(q)) ||
+        (p.sku && p.sku.toLowerCase().includes(q))
+      ) {
+        out.push(p);
+        if (out.length >= 40) break;
+      }
+    }
+    return out;
+  }, [shopProducts, search]);
+
+  function addProductToCart(p: Product) {
+    setCart(prev => {
+      const existingIdx = prev.findIndex(l => l.productId === p.id);
+      if (existingIdx >= 0) {
+        return prev.map((l, idx) =>
+          idx === existingIdx ? { ...l, qty: Number((l.qty + 1).toFixed(3)) } : l
+        );
+      }
+      return [
+        ...prev,
+        {
+          id: `cl_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          productId: p.id,
+          name: p.name,
+          unit: p.unit,
+          qty: 1,
+          unitPricePaisa: p.salePricePaisa,
+          unitCostPaisa: p.costPricePaisa,
+          discountPaisa: 0,
+        },
+      ];
+    });
+  }
+
+  function handleBarcodeScan(code: string) {
+    const match = shopProducts.find(p => p.barcode === code.trim());
+    if (match) {
+      addProductToCart(match);
+      setError('');
+    } else {
+      setError(`${t('productNotFound')}: ${code}`);
+    }
+  }
+
+  useBarcodeScannerHardware(handleBarcodeScan, !isScannerOpen && !completedSaleId);
+
+  const subtotalPaisa = cart.reduce(
+    (sum, l) => sum + computeSaleLineTotal(l.qty, l.unitPricePaisa, l.discountPaisa),
+    0
+  );
+  const overallDiscountPaisa = Math.max(
+    0,
+    Math.round((parseFloat(overallDiscountRs) || 0) * 100)
+  );
+  const totalPaisa = Math.max(0, subtotalPaisa - overallDiscountPaisa);
+  const paidNowPaisa =
+    paymentMethod === 'partial'
+      ? Math.max(0, Math.min(totalPaisa, Math.round((parseFloat(paidNowRs) || 0) * 100)))
+      : paymentMethod === 'khata'
+      ? 0
+      : totalPaisa;
+  const khataRemainderPaisa =
+    paymentMethod === 'khata'
+      ? totalPaisa
+      : paymentMethod === 'partial'
+      ? Math.max(0, totalPaisa - paidNowPaisa)
+      : 0;
+
+  async function handleCreateQuickCustomer() {
+    if (!quickCustName.trim() || !quickCustPhone.trim()) return;
+    const newCustId = `cust_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    const ok = await saveCustomer(
+      {
+        id: newCustId,
+        shopId: activeShop.id,
+        name: quickCustName.trim(),
+        phone: quickCustPhone.trim(),
+        note: '',
+      },
+      undefined,
+      []
+    );
+    if (ok) {
+      setCustomerId(newCustId);
+      setQuickCustOpen(false);
+      setQuickCustName('');
+      setQuickCustPhone('');
+    }
+  }
+
+  async function handleCompleteSale() {
+    if (cart.length === 0) {
+      setError(t('cartEmptyError'));
+      return;
+    }
+    if ((paymentMethod === 'khata' || paymentMethod === 'partial') && !customerId) {
+      setError(t('selectCustomerRequired'));
+      return;
+    }
+
+    setBusy(true);
+    setError('');
+    const saleId = `sale_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    try {
+      const ok = await completeSale({
+        id: saleId,
+        shopId: activeShop.id,
+        date: todayISO(),
+        lines: cart,
+        discountPaisa: overallDiscountPaisa,
+        paidPaisa: paidNowPaisa,
+        paymentMethod,
+        customerId: customerId || undefined,
+        note: note.trim() || undefined,
+      });
+      if (ok) {
+        setCompletedSaleId(saleId);
+      } else {
+        setError(t('error'));
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t('error'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function resetForNextSale() {
+    setCompletedSaleId(null);
+    setCart([]);
+    setOverallDiscountRs('');
+    setPaidNowRs('');
+    setNote('');
+    setPaymentMethod('cash');
+    setCustomerId('');
+    setError('');
+  }
+
+  if (completedSaleId) {
+    const savedSale = (ledger.sales ?? []).find(s => s.id === completedSaleId);
+    const linkedCustomer = savedSale?.customerId
+      ? shopCustomers.find(c => c.id === savedSale.customerId)
+      : undefined;
+    const whatsappPhone = linkedCustomer
+      ? comparablePhone(linkedCustomer.whatsappPhone || linkedCustomer.phone)
+      : '';
+    const receiptText = savedSale
+      ? `${activeShop.name}\n${t('saleReceipt')} (${savedSale.date})\n` +
+        savedSale.lines
+          .map(l => `• ${l.name} x${l.qty} = ${formatMoney(l.lineTotalPaisa, 'Rs', prefs.numberFormat)}`)
+          .join('\n') +
+        `\n${t('totalLabel')}: ${formatMoney(savedSale.totalPaisa, 'Rs', prefs.numberFormat)}`
+      : '';
+    const waHref = whatsappPhone
+      ? `https://wa.me/${whatsappPhone.replace('+', '')}?text=${encodeURIComponent(receiptText)}`
+      : `https://wa.me/?text=${encodeURIComponent(receiptText)}`;
+
+    return (
+      <>
+        <Header title={t('saleCompleted')} backTo="/sales" />
+        <div className="page-content v3-page-content" style={{ maxWidth: '540px', margin: '0 auto', textAlign: 'center', paddingTop: '32px' }}>
+          <div
+            style={{
+              width: '68px',
+              height: '68px',
+              borderRadius: '50%',
+              background: 'var(--color-payable-soft)',
+              color: 'var(--color-payable)',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              marginBottom: '14px',
+            }}
+          >
+            <CheckCircle2 size={36} aria-hidden="true" />
+          </div>
+          <h2 style={{ fontSize: '22px', fontWeight: 700, marginBottom: '6px' }}>{t('saleCompleted')}</h2>
+          {savedSale && (
+            <p style={{ fontSize: '28px', fontWeight: 800, color: 'var(--color-primary)', marginBottom: '20px' }} dir="ltr">
+              {formatMoney(savedSale.totalPaisa, 'Rs', prefs.numberFormat)}
+            </p>
+          )}
+
+          <div style={{ display: 'grid', gap: '10px' }}>
+            <Link to={`/sales/${completedSaleId}/receipt`} className="button button-primary">
+              <Printer size={18} aria-hidden="true" />
+              <span>{t('shareReceipt')}</span>
+            </Link>
+            <a
+              href={waHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="button button-secondary"
+            >
+              <MessageCircle size={18} aria-hidden="true" />
+              <span>{t('whatsapp')}</span>
+            </a>
+            <button type="button" className="button button-secondary" onClick={resetForNextSale}>
+              <Plus size={18} aria-hidden="true" />
+              <span>{t('newSale')}</span>
+            </button>
+          </div>
+        </div>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <Header title={t('newSale')} backTo="/" />
+      <div className="page-content v3-page-content" style={{ maxWidth: '960px', margin: '0 auto', paddingBottom: '100px' }}>
+        {error && (
+          <div className="v3-amber-chip" role="alert" style={{ marginBottom: '12px' }}>
+            <span className="v3-amber-text">{error}</span>
+          </div>
+        )}
+
+        {/* Product Search + Scan */}
+        <div className="flex items-center gap-2" style={{ marginBottom: '12px' }}>
+          <div className="search-field flex items-center gap-2" style={{ marginTop: 0, flex: 1 }}>
+            <Search size={18} className="search-icon" aria-hidden="true" />
+            <input
+              type="search"
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              placeholder={t('searchItemsShort')}
+              aria-label={t('searchItemsShort')}
+              data-entry-focus
+            />
+          </div>
+          <button
+            type="button"
+            className="icon-button"
+            onClick={() => setIsScannerOpen(true)}
+            aria-label={t('scanBarcode')}
+            style={{ width: '46px', height: '46px', borderRadius: 'var(--radius-control)', background: 'var(--color-surface)' }}
+          >
+            <ScanBarcode size={20} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className="button button-secondary"
+            style={{ width: 'auto', minHeight: '46px', padding: '0 12px' }}
+            onClick={() =>
+              setCart(prev => [
+                ...prev,
+                {
+                  id: `cl_${Date.now()}`,
+                  name: t('customItem'),
+                  qty: 1,
+                  unitPricePaisa: 0,
+                  unitCostPaisa: 0,
+                  discountPaisa: 0,
+                },
+              ])
+            }
+          >
+            <Plus size={16} aria-hidden="true" />
+            <span>{t('addBlankItem')}</span>
+          </button>
+        </div>
+
+        {/* Quick Catalog Strip */}
+        {matchingProducts.length > 0 && (
+          <div
+            className="v3-card"
+            style={{ padding: '10px', marginBottom: '16px', maxHeight: '176px', overflowY: 'auto' }}
+            aria-label={t('selectProduct')}
+          >
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))', gap: '8px' }}>
+              {matchingProducts.map(p => (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => addProductToCart(p)}
+                  style={{
+                    textAlign: 'start',
+                    padding: '8px 10px',
+                    minHeight: '48px',
+                    borderRadius: '10px',
+                    border: '1px solid var(--color-border-subtle)',
+                    background: 'var(--color-surface-muted)',
+                    color: 'var(--color-text)',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <strong style={{ display: 'block', fontSize: '13px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {p.name}
+                  </strong>
+                  <span style={{ fontSize: '12px', color: 'var(--color-primary)', fontWeight: 700 }} dir="ltr">
+                    {formatMoney(p.salePricePaisa, 'Rs', prefs.numberFormat)} · {p.stockQty} {p.unit}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Cart Lines */}
+        <section className="v3-card" style={{ padding: '14px', marginBottom: '16px' }}>
+          <div className="flex items-center justify-between" style={{ marginBottom: '10px' }}>
+            <h2 style={{ fontSize: '16px', fontWeight: 700, margin: 0, display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <ShoppingCart size={18} aria-hidden="true" />
+              <span>{t('cartItems')} ({cart.length})</span>
+            </h2>
+            {cart.length > 0 && (
+              <strong style={{ fontSize: '16px', color: 'var(--color-primary)' }} dir="ltr">
+                {formatMoney(subtotalPaisa, 'Rs', prefs.numberFormat)}
+              </strong>
+            )}
+          </div>
+
+          {cart.length === 0 ? (
+            <p className="text-muted text-sm" style={{ padding: '12px 0' }}>{t('cartEmptyHint')}</p>
+          ) : (
+            <div style={{ display: 'grid', gap: '10px' }}>
+              {cart.map(line => {
+                const prod = line.productId ? shopProducts.find(p => p.id === line.productId) : undefined;
+                const overStock = prod && line.qty > prod.stockQty;
+                const lineTotal = computeSaleLineTotal(line.qty, line.unitPricePaisa, line.discountPaisa);
+
+                return (
+                  <div
+                    key={line.id}
+                    style={{
+                      padding: '10px',
+                      borderRadius: '12px',
+                      border: '1px solid var(--color-border-subtle)',
+                      background: 'var(--color-background)',
+                      display: 'grid',
+                      gap: '8px',
+                    }}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      {line.productId ? (
+                        <strong style={{ fontSize: '14px' }}>{line.name}</strong>
+                      ) : (
+                        <input
+                          className="form-control-input"
+                          style={{ minHeight: '38px', flex: 1 }}
+                          value={line.name}
+                          onChange={e =>
+                            setCart(prev => prev.map(l => (l.id === line.id ? { ...l, name: e.target.value } : l)))
+                          }
+                          aria-label={t('itemName')}
+                        />
+                      )}
+                      <strong style={{ fontSize: '14px' }} dir="ltr">
+                        {formatMoney(lineTotal, 'Rs', prefs.numberFormat)}
+                      </strong>
+                      <button
+                        type="button"
+                        className="icon-button"
+                        style={{ width: '36px', height: '36px', color: 'var(--color-owed)' }}
+                        aria-label={t('removeItem')}
+                        onClick={() => setCart(prev => prev.filter(l => l.id !== line.id))}
+                      >
+                        <Trash2 size={15} aria-hidden="true" />
+                      </button>
+                    </div>
+
+                    <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr 1fr', gap: '8px', alignItems: 'center' }}>
+                      {/* Qty stepper */}
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          className="icon-button"
+                          style={{ width: '36px', height: '36px' }}
+                          aria-label="Decrease quantity"
+                          onClick={() =>
+                            setCart(prev =>
+                              prev.map(l =>
+                                l.id === line.id ? { ...l, qty: Math.max(0.1, Number((l.qty - 1).toFixed(3))) } : l
+                              )
+                            )
+                          }
+                        >
+                          <Minus size={14} />
+                        </button>
+                        <input
+                          type="number"
+                          step="any"
+                          min="0.01"
+                          aria-label={t('qty')}
+                          value={line.qty}
+                          onChange={e => {
+                            const val = parseFloat(e.target.value);
+                            setCart(prev =>
+                              prev.map(l => (l.id === line.id ? { ...l, qty: isNaN(val) ? 0 : val } : l))
+                            );
+                          }}
+                          dir="ltr"
+                          style={{ width: '58px', height: '36px', textAlign: 'center', borderRadius: '8px', border: '1px solid var(--color-border)', background: 'var(--color-surface)', color: 'var(--color-text)' }}
+                        />
+                        <button
+                          type="button"
+                          className="icon-button"
+                          style={{ width: '36px', height: '36px' }}
+                          aria-label="Increase quantity"
+                          onClick={() =>
+                            setCart(prev =>
+                              prev.map(l => (l.id === line.id ? { ...l, qty: Number((l.qty + 1).toFixed(3)) } : l))
+                            )
+                          }
+                        >
+                          <Plus size={14} />
+                        </button>
+                      </div>
+
+                      <div className="form-field">
+                        <label style={{ fontSize: '11px' }}>{t('unitPrice')}</label>
+                        <input
+                          type="number"
+                          step="any"
+                          min="0"
+                          dir="ltr"
+                          className="form-control-input"
+                          style={{ minHeight: '36px', padding: '4px 8px' }}
+                          value={(line.unitPricePaisa / 100).toString()}
+                          onChange={e => {
+                            const paisa = Math.max(0, Math.round((parseFloat(e.target.value) || 0) * 100));
+                            setCart(prev =>
+                              prev.map(l => (l.id === line.id ? { ...l, unitPricePaisa: paisa } : l))
+                            );
+                          }}
+                        />
+                      </div>
+
+                      <div className="form-field">
+                        <label style={{ fontSize: '11px' }}>{t('lineDiscount')}</label>
+                        <input
+                          type="number"
+                          step="any"
+                          min="0"
+                          dir="ltr"
+                          className="form-control-input"
+                          style={{ minHeight: '36px', padding: '4px 8px' }}
+                          value={line.discountPaisa ? (line.discountPaisa / 100).toString() : ''}
+                          placeholder="0"
+                          onChange={e => {
+                            const paisa = Math.max(0, Math.round((parseFloat(e.target.value) || 0) * 100));
+                            setCart(prev =>
+                              prev.map(l => (l.id === line.id ? { ...l, discountPaisa: paisa } : l))
+                            );
+                          }}
+                        />
+                      </div>
+                    </div>
+
+                    {overStock && (
+                      <div className="v3-amber-chip" style={{ padding: '4px 8px', fontSize: '12px' }}>
+                        <AlertTriangle size={14} aria-hidden="true" />
+                        <span className="v3-amber-text">
+                          {t('stockWarningMsg', { stock: String(prod.stockQty), selling: String(line.qty) })}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
+        {/* Discount & Payment */}
+        <section className="v3-card" style={{ padding: '16px', display: 'grid', gap: '14px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+            <div className="form-field">
+              <label htmlFor="sale-overall-discount">{t('overallDiscount')}</label>
+              <input
+                id="sale-overall-discount"
+                type="number"
+                min="0"
+                step="any"
+                dir="ltr"
+                className="form-control-input"
+                value={overallDiscountRs}
+                onChange={e => setOverallDiscountRs(e.target.value)}
+                placeholder="0"
+              />
+            </div>
+
+            <div className="form-field">
+              <label htmlFor="sale-note">{t('note')}</label>
+              <input
+                id="sale-note"
+                type="text"
+                className="form-control-input"
+                value={note}
+                onChange={e => setNote(e.target.value)}
+                placeholder={t('optionalNote')}
+                dir="auto"
+              />
+            </div>
+          </div>
+
+          <div>
+            <span style={{ fontSize: '13px', fontWeight: 600, display: 'block', marginBottom: '8px' }}>
+              {t('paymentMethodLabel')}
+            </span>
+            <div className="flex flex-wrap gap-2">
+              {(
+                [
+                  ['cash', t('methodCash')],
+                  ['jazzcash', t('methodJazzCash')],
+                  ['easypaisa', t('methodEasypaisa')],
+                  ['bank', t('methodBank')],
+                  ['khata', t('addToCustomerKhata')],
+                  ['partial', t('partialPayment')],
+                ] as const
+              ).map(([method, label]) => (
+                <button
+                  key={method}
+                  type="button"
+                  className={`filter-chip ${paymentMethod === method ? 'filter-chip-active' : ''}`}
+                  style={{ minHeight: '40px', height: '40px' }}
+                  onClick={() => setPaymentMethod(method)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {(paymentMethod === 'khata' || paymentMethod === 'partial') && (
+            <div style={{ display: 'grid', gap: '10px' }}>
+              <div className="flex items-end gap-2">
+                <div className="form-field" style={{ flex: 1 }}>
+                  <label htmlFor="sale-customer">{t('customerLabel')} *</label>
+                  <select
+                    id="sale-customer"
+                    className="form-control-input"
+                    value={customerId}
+                    onChange={e => setCustomerId(e.target.value)}
+                    style={{ background: 'var(--color-surface)', color: 'var(--color-text)', padding: '0 10px' }}
+                  >
+                    <option value="">{t('selectCustomerPrompt')}</option>
+                    {shopCustomers.map(c => (
+                      <option key={c.id} value={c.id}>
+                        {c.name} ({c.phone})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <button
+                  type="button"
+                  className="button button-secondary"
+                  style={{ width: 'auto', minHeight: '52px', padding: '0 12px' }}
+                  onClick={() => setQuickCustOpen(true)}
+                  aria-label={t('addCustomer')}
+                >
+                  <UserPlus size={18} aria-hidden="true" />
+                </button>
+              </div>
+
+              {paymentMethod === 'partial' && (
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', alignItems: 'center' }}>
+                  <div className="form-field">
+                    <label htmlFor="sale-paid-now">{t('paidNowRs')}</label>
+                    <input
+                      id="sale-paid-now"
+                      type="number"
+                      min="0"
+                      step="any"
+                      dir="ltr"
+                      className="form-control-input"
+                      value={paidNowRs}
+                      onChange={e => setPaidNowRs(e.target.value)}
+                      placeholder="0"
+                    />
+                  </div>
+                  <div className="v3-card" style={{ padding: '10px 12px', background: 'var(--color-owed-soft)' }}>
+                    <span style={{ fontSize: '12px', color: 'var(--color-muted)', display: 'block' }}>
+                      {t('toKhataRemainder')}
+                    </span>
+                    <strong style={{ color: 'var(--color-owed)' }} dir="ltr">
+                      {formatMoney(khataRemainderPaisa, 'Rs', prefs.numberFormat)}
+                    </strong>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          <div className="flex items-center justify-between" style={{ paddingTop: '8px', borderTop: '1px solid var(--color-border-subtle)' }}>
+            <div>
+              <span style={{ fontSize: '13px', color: 'var(--color-muted)', display: 'block' }}>{t('totalLabel')}</span>
+              <strong style={{ fontSize: '24px', color: 'var(--color-primary)' }} dir="ltr">
+                {formatMoney(totalPaisa, 'Rs', prefs.numberFormat)}
+              </strong>
+            </div>
+
+            <button
+              type="button"
+              disabled={busy || cart.length === 0}
+              className="button button-primary"
+              style={{ width: 'auto', padding: '0 24px' }}
+              onClick={() => void handleCompleteSale()}
+            >
+              <span>{busy ? t('saving') : t('completeSale')}</span>
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <BarcodeScannerModal
+        isOpen={isScannerOpen}
+        onClose={() => setIsScannerOpen(false)}
+        onScan={handleBarcodeScan}
+        title={t('scanProductBarcode')}
+      />
+
+      {quickCustOpen && (
+        <Modal
+          title={t('addCustomer')}
+          onDismiss={() => setQuickCustOpen(false)}
+          actions={
+            <button type="button" className="button button-primary" onClick={() => void handleCreateQuickCustomer()}>
+              {t('save')}
+            </button>
+          }
+        >
+          <div style={{ display: 'grid', gap: '12px' }}>
+            <div className="form-field">
+              <label htmlFor="qc-name">{t('name')}</label>
+              <input
+                id="qc-name"
+                className="form-control-input"
+                value={quickCustName}
+                onChange={e => setQuickCustName(e.target.value)}
+                autoFocus
+              />
+            </div>
+            <div className="form-field">
+              <label htmlFor="qc-phone">{t('phone')}</label>
+              <input
+                id="qc-phone"
+                className="form-control-input"
+                value={quickCustPhone}
+                onChange={e => setQuickCustPhone(e.target.value)}
+                dir="ltr"
+                placeholder="03XX-XXXXXXX"
+              />
+            </div>
+          </div>
+        </Modal>
+      )}
+    </>
+  );
+}

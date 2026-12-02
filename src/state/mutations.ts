@@ -3,6 +3,7 @@ import type { LedgerTransaction } from '../models/transaction';
 import type { CategoryBudget, Expense, ExpenseCategory } from '../models/expense';
 import type { Product } from '../models/product';
 import type { StockMovement } from '../models/stockMovement';
+import { computeSaleLineTotal, type Sale, type SaleLine, type SalePaymentMethod } from '../models/sale';
 import {
   DEFAULT_SHOP_ID,
   maxAmountPaisa,
@@ -374,5 +375,201 @@ export function importProducts(
     }
   }
   return cur;
+}
+
+export interface CompleteSaleInput {
+  id?: string;
+  shopId?: string;
+  date?: string;
+  lines: Array<{
+    id?: string;
+    productId?: string;
+    name: string;
+    unit?: string;
+    qty: number;
+    unitPricePaisa: number;
+    unitCostPaisa?: number;
+    discountPaisa?: number;
+  }>;
+  discountPaisa?: number;
+  paidPaisa?: number;
+  paymentMethod: SalePaymentMethod;
+  customerId?: string;
+  note?: string;
+}
+
+export function completeSale(ledger: Ledger, input: CompleteSaleInput): Ledger {
+  if (!input.lines || input.lines.length === 0) {
+    throw new Error('Sale must have at least one line item');
+  }
+  const shopId =
+    input.shopId || ledger.activeShopId || ledger.shops?.[0]?.id || DEFAULT_SHOP_ID;
+  const now = new Date().toISOString();
+  const saleDate = input.date || now.slice(0, 10);
+  const saleId =
+    input.id || `sale_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+
+  const productMap = new Map((ledger.products ?? []).map(p => [p.id, p]));
+  const normalizedLines: SaleLine[] = input.lines.map((l, idx) => {
+    const prod = l.productId ? productMap.get(l.productId) : undefined;
+    const qty = Number.isFinite(l.qty) && l.qty > 0 ? l.qty : 1;
+    const unitPricePaisa = Math.max(0, Math.round(l.unitPricePaisa));
+    const unitCostPaisa = Math.max(
+      0,
+      Math.round(l.unitCostPaisa ?? prod?.costPricePaisa ?? 0)
+    );
+    const discountPaisa = Math.max(0, Math.round(l.discountPaisa ?? 0));
+    const lineTotalPaisa = computeSaleLineTotal(qty, unitPricePaisa, discountPaisa);
+    return {
+      id: l.id || `sl_${idx}_${Math.random().toString(36).substring(2, 6)}`,
+      ...(l.productId ? { productId: l.productId } : {}),
+      name: l.name.trim() || prod?.name || 'Item',
+      ...(l.unit || prod?.unit ? { unit: l.unit || prod?.unit } : {}),
+      qty,
+      unitPricePaisa,
+      unitCostPaisa,
+      discountPaisa,
+      lineTotalPaisa,
+    };
+  });
+
+  const subtotalPaisa = normalizedLines.reduce((acc, l) => acc + l.lineTotalPaisa, 0);
+  const overallDiscount = Math.max(0, Math.round(input.discountPaisa ?? 0));
+  const totalPaisa = Math.max(0, subtotalPaisa - overallDiscount);
+  if (totalPaisa > maxAmountPaisa) throw new Error('Invalid amount');
+
+  let paidPaisa = totalPaisa;
+  let khataPaisa = 0;
+
+  if (input.paymentMethod === 'khata') {
+    if (!input.customerId) throw new Error('Customer is required for khata sale');
+    paidPaisa = 0;
+    khataPaisa = totalPaisa;
+  } else if (input.paymentMethod === 'partial') {
+    if (!input.customerId) throw new Error('Customer is required for partial sale');
+    paidPaisa = Math.max(0, Math.min(totalPaisa, Math.round(input.paidPaisa ?? 0)));
+    khataPaisa = totalPaisa - paidPaisa;
+  }
+
+  let nextTransactions = ledger.transactions;
+  let transactionId: string | undefined;
+
+  if (khataPaisa > 0 && input.customerId) {
+    if (!ledger.customers.some(c => c.id === input.customerId)) {
+      throw new Error('Customer no longer exists');
+    }
+    transactionId = `tx_sale_${saleId}`;
+    const creditTx: LedgerTransaction = {
+      id: transactionId,
+      customerId: input.customerId,
+      shopId,
+      kind: 'credit',
+      amountPaisa: khataPaisa,
+      date: saleDate,
+      createdAt: now,
+      note: input.note?.trim() || (paidPaisa > 0 ? `Sale (partial, paid Rs ${(paidPaisa / 100).toFixed(0)})` : 'POS Sale'),
+      items: normalizedLines.map(l => ({
+        id: l.id,
+        name: l.name,
+        qty: l.qty,
+        pricePaisa: l.unitPricePaisa,
+        ...(l.unit ? { unit: l.unit } : {}),
+      })),
+    };
+    nextTransactions = [...nextTransactions, creditTx];
+  }
+
+  const saleMovements: StockMovement[] = normalizedLines
+    .filter(l => Boolean(l.productId))
+    .map((l, idx) => ({
+      id: `sm_sale_${Date.now()}_${idx}_${Math.random().toString(36).substring(2, 6)}`,
+      productId: l.productId as string,
+      shopId,
+      qty: -Math.abs(l.qty),
+      reason: 'sale',
+      refId: saleId,
+      date: saleDate,
+      createdAt: now,
+    }));
+
+  const nextMovements = [...(ledger.stockMovements ?? []), ...saleMovements];
+  const updatedProducts = syncProductsStock(ledger.products ?? [], nextMovements);
+
+  const saleRecord: Sale = {
+    id: saleId,
+    shopId,
+    date: saleDate,
+    createdAt: now,
+    updatedAt: now,
+    lines: normalizedLines,
+    subtotalPaisa,
+    discountPaisa: overallDiscount,
+    totalPaisa,
+    paidPaisa,
+    khataPaisa,
+    paymentMethod: input.paymentMethod,
+    ...(input.customerId ? { customerId: input.customerId } : {}),
+    ...(transactionId ? { transactionId } : {}),
+    ...(input.note?.trim() ? { note: input.note.trim() } : {}),
+  };
+
+  return ensureExactBalances({
+    ...ledger,
+    transactions: nextTransactions,
+    products: updatedProducts,
+    stockMovements: nextMovements,
+    sales: [...(ledger.sales ?? []), saleRecord],
+  });
+}
+
+export function voidSale(ledger: Ledger, saleId: string, voidReason?: string): Ledger {
+  const sales = ledger.sales ?? [];
+  const target = sales.find(s => s.id === saleId);
+  if (!target) throw new Error('Sale does not exist');
+  if (target.voidedAt) return ledger;
+
+  const now = new Date().toISOString();
+  const nextSales = sales.map(s =>
+    s.id === saleId
+      ? {
+          ...s,
+          voidedAt: now,
+          updatedAt: now,
+          ...(voidReason?.trim() ? { voidReason: voidReason.trim() } : {}),
+        }
+      : s
+  );
+
+  // Reverse stock movements via compensating return movements (keeps full audit trail)
+  const saleMoves = (ledger.stockMovements ?? []).filter(
+    m => m.refId === saleId && m.reason === 'sale'
+  );
+  const reversals: StockMovement[] = saleMoves.map((m, idx) => ({
+    id: `sm_void_${Date.now()}_${idx}_${Math.random().toString(36).substring(2, 6)}`,
+    productId: m.productId,
+    shopId: m.shopId,
+    qty: Math.abs(m.qty),
+    reason: 'return',
+    refId: saleId,
+    note: 'Void sale',
+    date: now.slice(0, 10),
+    createdAt: now,
+  }));
+
+  const nextMovements = [...(ledger.stockMovements ?? []), ...reversals];
+  const updatedProducts = syncProductsStock(ledger.products ?? [], nextMovements);
+
+  // Reverse linked khata transaction if present
+  const nextTransactions = target.transactionId
+    ? ledger.transactions.filter(t => t.id !== target.transactionId)
+    : ledger.transactions;
+
+  return ensureExactBalances({
+    ...ledger,
+    transactions: nextTransactions,
+    products: updatedProducts,
+    stockMovements: nextMovements,
+    sales: nextSales,
+  });
 }
 

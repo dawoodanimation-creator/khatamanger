@@ -10,6 +10,7 @@ import {
   MessageSquare,
   Plus,
   Search,
+  ShoppingCart,
   Store,
   UserPlus,
   X,
@@ -274,8 +275,12 @@ export function Home() {
           onToggleHidden={() => updateSettings({ hideBalances: !hidden })}
         />
 
-        {/* 3 Tonal Quick-Action Tiles */}
-        <div className="v3-quick-tiles v3-rise" style={{ '--rise-idx': 1 } as React.CSSProperties}>
+        {/* Quick-Action Tiles */}
+        <div className="v3-quick-tiles v3-rise" style={{ '--rise-idx': 1, gridTemplateColumns: 'repeat(4, 1fr)' } as React.CSSProperties}>
+          <Link to="/sales/new" className="v3-quick-tile">
+            <ShoppingCart size={20} aria-hidden="true" />
+            <span>{t('newSale')}</span>
+          </Link>
           <Link to="/customers/new" className="v3-quick-tile">
             <UserPlus size={20} aria-hidden="true" />
             <span>{t('addCustomer')}</span>

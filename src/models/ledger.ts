@@ -3,6 +3,7 @@ import type { LedgerTransaction } from './transaction';
 import type { CategoryBudget, Expense, ExpenseCategory } from './expense';
 import type { Product } from './product';
 import type { StockMovement } from './stockMovement';
+import type { Sale } from './sale';
 
 export type Language = 'en' | 'ur';
 export type UseMode = 'khata' | 'expenses' | 'both';
@@ -86,10 +87,11 @@ export interface Ledger {
   bills?: BillReminder[];
   products?: Product[];
   stockMovements?: StockMovement[];
+  sales?: Sale[];
 }
 
 export interface LedgerBackup extends Ledger {
-  schemaVersion: 4;
+  schemaVersion: 5;
   exportedAt: string;
   photos?: Record<string, string>;
 }
@@ -117,4 +119,5 @@ export const emptyLedger = (): Ledger => ({
   bills: [],
   products: [],
   stockMovements: [],
+  sales: [],
 });

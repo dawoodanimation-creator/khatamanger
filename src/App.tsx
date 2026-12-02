@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
-import { Routes, Route, useLocation, Link, Navigate } from 'react-router';
+import { Routes, Route, useLocation, useNavigate, Link, Navigate } from 'react-router';
 import { BookOpen, ShieldCheck, Lock } from 'lucide-react';
 import { useI18n } from './i18n';
 import { useLedger } from './state/LedgerContext';
@@ -16,6 +16,8 @@ import { ExpenseForm } from './screens/ExpenseForm';
 import { ExpenseReports } from './screens/ExpenseReports';
 import { ExpenseCategoriesSettings } from './screens/ExpenseCategoriesSettings';
 import { ProductForm } from './screens/ProductForm';
+import { NewSale } from './screens/NewSale';
+import { SalesHistory } from './screens/SalesHistory';
 import { CustomersWorkspace, ItemsWorkspace } from './screens/DesktopWorkspaces';
 import { DesktopDashboard } from './components/DesktopDashboard';
 import { DesktopSidebar } from './components/DesktopSidebar';
@@ -28,10 +30,14 @@ const StatementPrint = lazy(() =>
 const BarcodeLabelsPrint = lazy(() =>
   import('./screens/BarcodeLabelsPrint').then(m => ({ default: m.BarcodeLabelsPrint }))
 );
+const SaleReceiptPrint = lazy(() =>
+  import('./screens/SaleReceiptPrint').then(m => ({ default: m.SaleReceiptPrint }))
+);
 export default function App() {
   const { t, language, direction } = useI18n();
   const { ledger, loadError, storageError } = useLedger();
   const location = useLocation();
+  const navigate = useNavigate();
   const [unlocked, setUnlocked] = useState(false);
   const [enteredPin, setEnteredPin] = useState('');
   const [pinError, setPinError] = useState('');
@@ -44,13 +50,33 @@ export default function App() {
   const isExpensesSection = location.pathname.startsWith('/expenses');
   const sectionKey = isExpensesSection ? 'expenses' : 'khata';
 
+  const isLocked = Boolean(ledger.settings.pin && !unlocked);
+
   useEffect(() => {
     const onSwUpdate = () => setSwUpdateReady(true);
     window.addEventListener('khata-sw-update', onSwUpdate);
     return () => window.removeEventListener('khata-sw-update', onSwUpdate);
   }, []);
 
-  const isLocked = Boolean(ledger.settings.pin && !unlocked);
+  useEffect(() => {
+    if (!isTabletOrDesktop) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const isInput =
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable);
+      if (isInput || e.ctrlKey || e.metaKey || e.altKey) return;
+      if ((e.key === 's' || e.key === 'S') && !isLocked && location.pathname !== '/sales/new') {
+        e.preventDefault();
+        navigate('/sales/new');
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isTabletOrDesktop, isLocked, location.pathname, navigate]);
 
   function tryUnlock(pinCandidate = enteredPin) {
     if (pinCandidate === ledger.settings.pin) {
@@ -183,6 +209,16 @@ export default function App() {
             />
             <Route path="/items/:productId" element={<ItemsWorkspace detailMode />} />
             <Route path="/items/:productId/edit" element={<ProductForm />} />
+            <Route path="/sales" element={<SalesHistory />} />
+            <Route path="/sales/new" element={<NewSale />} />
+            <Route
+              path="/sales/:saleId/receipt"
+              element={
+                <Suspense fallback={<div className="page-content" />}>
+                  <SaleReceiptPrint />
+                </Suspense>
+              }
+            />
             <Route path="/settings/backup" element={<Backup/>}/>
             <Route path="/settings/categories" element={<ExpenseCategoriesSettings/>}/>
             <Route path="/expenses" element={useMode === 'khata' ? <Navigate to="/" replace/> : <ExpensesHome/>}/>
@@ -191,7 +227,7 @@ export default function App() {
             <Route path="/expenses/reports" element={useMode === 'khata' ? <Navigate to="/" replace/> : <ExpenseReports/>}/>
             <Route path="*" element={<div className="page-content empty-state"><h1>{t('notFound')}</h1><Link to="/" className="button button-primary">{t('home')}</Link></div>}/>
           </Routes>
-          {!isTabletOrDesktop && ['/', '/items', '/expenses', '/settings', '/summary', '/expenses/reports'].includes(location.pathname) && <BottomNav/>}
+          {!isTabletOrDesktop && ['/', '/items', '/sales', '/expenses', '/settings', '/summary', '/expenses/reports'].includes(location.pathname) && <BottomNav/>}
           {!onboardingDismissed && !ledger.settings.onboarded && ledger.customers.length === 0 && ledger.transactions.length === 0 && (ledger.expenses?.length ?? 0) === 0 && location.pathname === '/' && (
             <Onboarding onDismissed={() => setOnboardingDismissed(true)}/>
           )}

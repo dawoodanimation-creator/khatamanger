@@ -4,7 +4,6 @@ import {
   Edit2,
   Trash2,
   Package,
-  ArrowUpDown,
   AlertTriangle,
   History,
   TrendingDown,
@@ -66,12 +65,20 @@ export function ProductDetail() {
     };
   }, [product?.photoId, getProductPhoto]);
 
-  // Movements for this product
+  // Movements for this product with chronological balanceAfter
   const productMovements = useMemo(() => {
     if (!productId) return [];
-    return (ledger.stockMovements ?? [])
+    const chronological = (ledger.stockMovements ?? [])
       .filter(m => m.productId === productId)
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+
+    let running = 0;
+    const withBalance = chronological.map(m => {
+      running = Number((running + m.qty).toFixed(3));
+      return { ...m, balanceAfter: running };
+    });
+
+    return withBalance.reverse();
   }, [ledger.stockMovements, productId]);
 
   const filteredMovements = useMemo(() => {
@@ -314,26 +321,35 @@ export function ProductDetail() {
             </div>
           )}
 
-          {/* Action Button: Adjust Stock */}
-          <button
-            type="button"
-            onClick={() => {
-              setAdjustType('add');
-              setAdjustReason('purchase');
-              setIsAdjustOpen(true);
-            }}
-            className="button button-primary"
-            style={{
-              width: 'auto',
-              marginTop: '16px',
-              minHeight: '44px',
-              padding: '0 22px',
-              display: 'inline-flex',
-            }}
-          >
-            <ArrowUpDown size={18} aria-hidden="true" />
-            <span>{t('adjustStock') || 'Adjust Stock'}</span>
-          </button>
+          {/* Action Buttons: Stock In & Stock Out */}
+          <div className="flex items-center justify-center gap-2" style={{ marginTop: '16px', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              onClick={() => {
+                setAdjustType('add');
+                setAdjustReason('purchase');
+                setIsAdjustOpen(true);
+              }}
+              className="button button-primary"
+              style={{ width: 'auto', minHeight: '44px', padding: '0 18px' }}
+            >
+              <TrendingUp size={17} aria-hidden="true" />
+              <span>{t('stockIn') || 'Stock In'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setAdjustType('remove');
+                setAdjustReason('damaged');
+                setIsAdjustOpen(true);
+              }}
+              className="button button-secondary"
+              style={{ width: 'auto', minHeight: '44px', padding: '0 18px' }}
+            >
+              <TrendingDown size={17} aria-hidden="true" />
+              <span>{t('stockOut') || 'Stock Out'}</span>
+            </button>
+          </div>
         </div>
 
         {/* Pricing Summary Card */}
@@ -393,9 +409,16 @@ export function ProductDetail() {
             <option value="all">{t('allReasons') || 'All Reasons'}</option>
             <option value="purchase">{t('reasonPurchase') || 'Purchase'}</option>
             <option value="sale">{t('reasonSale') || 'Sale'}</option>
+            <option value="return">{t('reasonReturn') || 'Return'}</option>
+            <option value="found">{t('reasonFound') || 'Found'}</option>
+            <option value="damaged">{t('reasonDamaged') || 'Damaged'}</option>
+            <option value="expired">{t('reasonExpired') || 'Expired'}</option>
+            <option value="own_use">{t('reasonOwnUse') || 'Own Use'}</option>
+            <option value="returned_to_supplier">{t('reasonReturnedToSupplier') || 'Returned to Supplier'}</option>
+            <option value="lost">{t('reasonLost') || 'Lost'}</option>
+            <option value="other">{t('reasonOther') || 'Other'}</option>
             <option value="adjustment">{t('reasonAdjustment') || 'Adjustment'}</option>
             <option value="opening">{t('reasonOpening') || 'Opening'}</option>
-            <option value="return">{t('reasonReturn') || 'Return'}</option>
           </select>
         </div>
 
@@ -449,7 +472,9 @@ export function ProductDetail() {
                           </span>
                         )}
                       </div>
-                      <span style={{ fontSize: '12px', color: 'var(--color-muted)' }}>{m.date}</span>
+                      <span style={{ fontSize: '12px', color: 'var(--color-muted)' }}>
+                        {m.date} · {t('balanceAfter')}: {formatStockQty(m.balanceAfter, product.unit)}
+                      </span>
                     </div>
                   </div>
 
@@ -574,15 +599,20 @@ export function ProductDetail() {
               >
                 {adjustType === 'add' ? (
                   <>
-                    <option value="purchase">{t('reasonPurchase') || 'Purchase (New stock)'}</option>
-                    <option value="return">{t('reasonReturn') || 'Customer Return'}</option>
-                    <option value="adjustment">{t('reasonAdjustment') || 'Inventory Count Adjustment (+)'}</option>
+                    <option value="purchase">{t('reasonPurchase') || 'Purchase'}</option>
+                    <option value="return">{t('reasonReturn') || 'Return from customer'}</option>
+                    <option value="opening">{t('reasonOpening') || 'Opening stock'}</option>
+                    <option value="found">{t('reasonFound') || 'Found'}</option>
                   </>
                 ) : (
                   <>
-                    <option value="adjustment">{t('reasonAdjustment') || 'Damage / Expired / Count (-)'}</option>
-                    <option value="sale">{t('reasonSale') || 'Manual Sale (-)'}</option>
-                    <option value="return">{t('reasonReturn') || 'Supplier Return (-)'}</option>
+                    <option value="damaged">{t('reasonDamaged') || 'Damaged'}</option>
+                    <option value="expired">{t('reasonExpired') || 'Expired'}</option>
+                    <option value="own_use">{t('reasonOwnUse') || 'Own use'}</option>
+                    <option value="returned_to_supplier">{t('reasonReturnedToSupplier') || 'Returned to supplier'}</option>
+                    <option value="lost">{t('reasonLost') || 'Lost'}</option>
+                    <option value="other">{t('reasonOther') || 'Other'}</option>
+                    <option value="adjustment">{t('reasonAdjustment') || 'Adjustment'}</option>
                   </>
                 )}
               </select>
