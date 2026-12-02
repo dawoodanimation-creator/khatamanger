@@ -16,6 +16,9 @@ import { ExpensesHome } from './screens/ExpensesHome';
 import { ExpenseForm } from './screens/ExpenseForm';
 import { ExpenseReports } from './screens/ExpenseReports';
 import { ExpenseCategoriesSettings } from './screens/ExpenseCategoriesSettings';
+import { Items } from './screens/Items';
+import { ProductForm } from './screens/ProductForm';
+import { ProductDetail } from './screens/ProductDetail';
 import { BottomNav } from './components/BottomNav';
 import { Onboarding } from './components/Onboarding';
 const StatementPrint = lazy(() =>
@@ -160,6 +163,10 @@ export default function App() {
                 </Suspense>
               }
             />
+            <Route path="/items" element={<Items />} />
+            <Route path="/items/new" element={<ProductForm />} />
+            <Route path="/items/:productId" element={<ProductDetail />} />
+            <Route path="/items/:productId/edit" element={<ProductForm />} />
             <Route path="/settings/backup" element={<Backup/>}/>
             <Route path="/settings/categories" element={<ExpenseCategoriesSettings/>}/>
             <Route path="/expenses" element={useMode === 'khata' ? <Navigate to="/" replace/> : <ExpensesHome/>}/>
@@ -168,7 +175,7 @@ export default function App() {
             <Route path="/expenses/reports" element={useMode === 'khata' ? <Navigate to="/" replace/> : <ExpenseReports/>}/>
             <Route path="*" element={<div className="page-content empty-state"><h1>{t('notFound')}</h1><Link to="/" className="button button-primary">{t('home')}</Link></div>}/>
           </Routes>
-          {['/', '/expenses', '/settings', '/summary', '/expenses/reports'].includes(location.pathname) && <BottomNav/>}
+          {['/', '/items', '/expenses', '/settings', '/summary', '/expenses/reports'].includes(location.pathname) && <BottomNav/>}
           {!onboardingDismissed && !ledger.settings.onboarded && ledger.customers.length === 0 && ledger.transactions.length === 0 && (ledger.expenses?.length ?? 0) === 0 && location.pathname === '/' && (
             <Onboarding onDismissed={() => setOnboardingDismissed(true)}/>
           )}

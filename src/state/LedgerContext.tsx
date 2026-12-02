@@ -27,11 +27,14 @@ import {
   STORAGE_KEY_PRE_IDB,
 } from './storage';
 import { encodeLedger } from '../utils/backup';
+import { migrateLedgerToV4 } from '../utils/migrationV4';
 import type { TranslationKey } from '../i18n';
 import { balanceFor } from '../utils/balance';
 import { likelyDuplicates } from '../utils/customerIdentity';
 import { generateMissedRecurringExpenses } from '../utils/recurringExpenses';
 import { summarizeBills } from '../utils/bills';
+import type { Product } from '../models/product';
+import type { StockMovement } from '../models/stockMovement';
 import * as mutations from './mutations';
 
 export interface LedgerState {
@@ -62,6 +65,20 @@ export interface LedgerState {
   saveBill: (bill: BillReminder) => Promise<boolean>;
   deleteBill: (billId: string) => Promise<boolean>;
   markBillPaid: (billId: string, paymentMethod?: string) => Promise<boolean>;
+  saveProduct: (product: Product, initialStock?: number) => Promise<boolean>;
+  deleteProduct: (productId: string) => Promise<boolean>;
+  adjustStock: (adjustment: Omit<StockMovement, 'id' | 'createdAt'>) => Promise<boolean>;
+  importProducts: (
+    imported: {
+      product: Omit<Product, 'id' | 'createdAt' | 'updatedAt' | 'stockQty'>;
+      initialStock: number;
+      existingId?: string;
+    }[]
+  ) => Promise<boolean>;
+  saveProductPhoto: (photoId: string, blob: Blob) => Promise<void>;
+  getProductPhoto: (photoId: string) => Promise<Blob | null>;
+  deleteProductPhoto: (photoId: string) => Promise<void>;
+  getAllProductPhotos: () => Promise<Record<string, Blob>>;
   restore: (ledger: Ledger, expected: string | null) => Promise<boolean>;
   replaceRecords: (ledger: Pick<Ledger, 'customers' | 'transactions'>, expected: string | null) => Promise<boolean>;
 }
@@ -364,7 +381,38 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
     deleteBill: billId => commit(data => mutations.deleteBill(data, billId)),
     markBillPaid: (billId, paymentMethod) =>
       commit(data => mutations.markBillPaid(data, billId, paymentMethod)),
-    restore: (data, expected) => commit(() => data, { data, expected }),
+    saveProduct: (product, initialStock) =>
+      commit(data => mutations.saveProduct(data, product, initialStock)),
+    deleteProduct: productId => commit(data => mutations.deleteProduct(data, productId)),
+    adjustStock: adjustment => commit(data => mutations.adjustStock(data, adjustment)),
+    importProducts: imported => commit(data => mutations.importProducts(data, imported)),
+    saveProductPhoto: async (photoId: string, blob: Blob) => {
+      const adapter = getStorageAdapter();
+      if (adapter.setBlob) {
+        await adapter.setBlob(photoId, blob);
+      }
+    },
+    getProductPhoto: async (photoId: string) => {
+      const adapter = getStorageAdapter();
+      if (adapter.getBlob) {
+        return adapter.getBlob(photoId);
+      }
+      return null;
+    },
+    deleteProductPhoto: async (photoId: string) => {
+      const adapter = getStorageAdapter();
+      if (adapter.deleteBlob) {
+        await adapter.deleteBlob(photoId);
+      }
+    },
+    getAllProductPhotos: async () => {
+      const adapter = getStorageAdapter();
+      if (adapter.getAllBlobs) {
+        return adapter.getAllBlobs();
+      }
+      return {};
+    },
+    restore: (data, expected) => commit(() => migrateLedgerToV4(data), { data, expected }),
     replaceRecords: (records, expected) => {
       return commit(data => {
         if (

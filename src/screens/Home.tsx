@@ -78,6 +78,12 @@ export function Home() {
     [ledger.bills]
   );
 
+  const lowStockCount = useMemo(() => {
+    return (ledger.products ?? [])
+      .filter(p => p.shopId === activeShop.id || (!p.shopId && activeShop.id === 'shop_default'))
+      .filter(p => (p.stockQty ?? 0) <= (p.lowStockLevel ?? 5)).length;
+  }, [ledger.products, activeShop.id]);
+
   const overdueByCustomer = useMemo(() => {
     const map = new Map<string, string | null>();
     for (const c of shopCustomers) {
@@ -218,9 +224,22 @@ export function Home() {
       />
 
       <div className="page-content home-content v3-page-content">
-        {/* Bill Reminders Alert Chips */}
-        {billSummary.totalAttentionCount > 0 && (
-          <div className="flex flex-wrap gap-2 mb-3" role="region" aria-label={t('billsTitle')}>
+        {/* Alerts Row: Bills and Low Stock */}
+        {(billSummary.totalAttentionCount > 0 || lowStockCount > 0) && (
+          <div className="flex flex-wrap gap-2 mb-3" role="region" aria-label={t('alerts') || 'Alerts'}>
+            {lowStockCount > 0 && (
+              <Link
+                to="/items?filter=low_stock"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-warning/10 text-warning border border-warning/30 hover:bg-warning/20 transition-colors"
+                style={{ minHeight: '44px', textDecoration: 'none' }}
+              >
+                <AlertTriangle size={16} aria-hidden="true" />
+                <span>
+                  {t('itemsLowStockBanner', { count: String(lowStockCount) }) ||
+                    `${lowStockCount} items low on stock`}
+                </span>
+              </Link>
+            )}
             {billSummary.overdue.length > 0 && (
               <button
                 type="button"

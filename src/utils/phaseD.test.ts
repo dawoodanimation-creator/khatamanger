@@ -205,7 +205,7 @@ describe('Phase D - Multi-business (Shops), Recurring Expenses, and Bill Reminde
 
       const json = encodeLedger(ledger);
       const parsed = JSON.parse(json);
-      expect(parsed.schemaVersion).toBe(3);
+      expect(parsed.schemaVersion).toBe(4);
 
       const decoded = decodeLedger(json);
       expect(decoded.shops).toHaveLength(2);

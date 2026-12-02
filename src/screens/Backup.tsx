@@ -9,21 +9,35 @@ import type { Ledger } from '../models/ledger';
 import { encodeLedger } from '../utils/backup';
 import { ledgerIndex } from '../utils/balance';
 import { customersToCsv, downloadCsvFile, expensesToCsv, transactionsToCsv } from '../utils/csvExport';
+import { exportProductsToCsv, parseProductsCsv, type CsvImportPreview } from '../utils/productCsv';
 import { resolveExpenseCategories } from '../utils/expenseCategories';
 import { getActiveShop, getShopCustomers, getShopTransactions } from '../utils/shops';
 import { localDate } from '../utils/dates';
-import { downloadBackup, readBackupFile } from '../utils/files';
+import { downloadBackup, readBackupFileWithPhotos } from '../utils/files';
+import { blobToDataUrl, dataUrlToBlob } from '../utils/imageResize';
 
 export function Backup({ embedded = false }: { embedded?: boolean }) {
-  const { ledger, restore, revision, loadError, writeError } = useLedger();
+  const {
+    ledger,
+    restore,
+    revision,
+    loadError,
+    writeError,
+    getAllProductPhotos,
+    saveProductPhoto,
+    importProducts,
+  } = useLedger();
   const { prefs, recordBackupNow } = useUiPrefs();
   const { t, language } = useI18n();
   const input = useRef<HTMLInputElement>(null);
+  const csvInput = useRef<HTMLInputElement>(null);
   const [candidate, setCandidate] = useState<{
     ledger: Ledger;
     name: string;
     revision: string | null;
+    photos?: Record<string, string>;
   } | null>(null);
+  const [csvPreview, setCsvPreview] = useState<CsvImportPreview | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -34,7 +48,15 @@ export function Backup({ embedded = false }: { embedded?: boolean }) {
     setError('');
     setMessage('');
     try {
-      const json = encodeLedger(ledger);
+      const allBlobs = await getAllProductPhotos();
+      const photosMap: Record<string, string> = {};
+      for (const [id, blob] of Object.entries(allBlobs)) {
+        try {
+          photosMap[id] = await blobToDataUrl(blob);
+        } catch {}
+      }
+
+      const json = encodeLedger(ledger, photosMap);
       const filename = `khata-backup-${new Date().toISOString().slice(0, 10)}.json`;
       const file = new File([json], filename, { type: 'application/json' });
 
@@ -54,7 +76,7 @@ export function Backup({ embedded = false }: { embedded?: boolean }) {
         }
       }
 
-      downloadBackup(ledger);
+      downloadBackup(ledger, photosMap);
       recordBackupNow();
       setMessage(t('downloadStarted'));
     } catch {
@@ -98,7 +120,7 @@ export function Backup({ embedded = false }: { embedded?: boolean }) {
     setMessage('');
     try {
       const cats = resolveExpenseCategories(ledger.expenseCategories);
-      const csv = expensesToCsv(ledger.expenses ?? [], cats, language);
+      const csv = expensesToCsv(ledger.expenses ?? [], cats);
       downloadCsvFile(`khata-expenses-${new Date().toISOString().slice(0, 10)}.csv`, csv);
       setMessage(t('csvExported'));
     } catch {
@@ -106,19 +128,68 @@ export function Backup({ embedded = false }: { embedded?: boolean }) {
     }
   }
 
+  function exportProductsCsvAction() {
+    setError('');
+    setMessage('');
+    try {
+      const activeShop = getActiveShop(ledger);
+      const prods = (ledger.products ?? []).filter(
+        p => p.shopId === activeShop.id || (!p.shopId && activeShop.id === 'shop_default')
+      );
+      const csv = exportProductsToCsv(prods);
+      downloadCsvFile(`khata-products-${new Date().toISOString().slice(0, 10)}.csv`, csv);
+      setMessage(t('csvExported'));
+    } catch {
+      setError(t('error'));
+    }
+  }
+
+  async function pickCsvFile(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const activeShop = getActiveShop(ledger);
+      const preview = parseProductsCsv(text, ledger.products ?? [], activeShop.id);
+      setCsvPreview(preview);
+    } catch {
+      setError(t('badCsv') || 'Invalid CSV file');
+    } finally {
+      if (event.target) event.target.value = '';
+    }
+  }
+
+  async function applyCsvImport() {
+    if (!csvPreview || busy) return;
+    try {
+      setBusy(true);
+      await importProducts(csvPreview.parsedProducts);
+      setCsvPreview(null);
+      setMessage(t('csvProductsImported') || 'Products successfully imported!');
+    } catch {
+      setError(t('error'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function pickFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file || reading.current) return;
-
     reading.current = true;
     setBusy(true);
     setError('');
     setMessage('');
 
     try {
-      const imported = await readBackupFile(file);
-      setCandidate({ ledger: imported, name: file.name, revision });
+      const result = await readBackupFileWithPhotos(file);
+      setCandidate({
+        ledger: result.ledger,
+        name: file.name,
+        revision,
+        photos: result.photos,
+      });
     } catch (failure) {
       setError(t(failure instanceof RangeError ? 'safeBalanceError' : 'badBackup'));
     } finally {
@@ -133,6 +204,13 @@ export function Backup({ embedded = false }: { embedded?: boolean }) {
 
     try {
       if (await restore(candidate.ledger, candidate.revision)) {
+        if (candidate.photos) {
+          for (const [id, dataUrl] of Object.entries(candidate.photos)) {
+            try {
+              await saveProductPhoto(id, dataUrlToBlob(dataUrl));
+            } catch {}
+          }
+        }
         setCandidate(null);
         setMessage('');
         setError('');
@@ -223,6 +301,24 @@ export function Backup({ embedded = false }: { embedded?: boolean }) {
                 <FileSpreadsheet size={16} aria-hidden="true" />
                 <span>{t('exportCsvExpenses')}</span>
               </button>
+              <button
+                type="button"
+                className="button button-secondary csv-export-btn"
+                disabled={busy || loadError}
+                onClick={exportProductsCsvAction}
+              >
+                <FileSpreadsheet size={16} aria-hidden="true" />
+                <span>{t('exportCsvProducts') || 'Export Products CSV'}</span>
+              </button>
+              <button
+                type="button"
+                className="button button-secondary csv-export-btn"
+                disabled={busy || loadError}
+                onClick={() => csvInput.current?.click()}
+              >
+                <Upload size={16} aria-hidden="true" />
+                <span>{t('importCsvProducts') || 'Import Products CSV'}</span>
+              </button>
             </div>
 
             <input
@@ -233,6 +329,15 @@ export function Backup({ embedded = false }: { embedded?: boolean }) {
               accept=".json,application/json"
               aria-label={t('import')}
               onChange={pickFile}
+            />
+            <input
+              ref={csvInput}
+              type="file"
+              tabIndex={-1}
+              className="sr-only"
+              accept=".csv,text/csv"
+              aria-label="Import products CSV"
+              onChange={pickCsvFile}
             />
           </div>
 
@@ -304,6 +409,67 @@ export function Backup({ embedded = false }: { embedded?: boolean }) {
               <p className="field-error" role="alert">
                 {error}
               </p>
+            )}
+          </Modal>
+        )}
+
+        {/* CSV Import Preview Modal */}
+        {csvPreview && (
+          <Modal
+            title={t('importProductsCsv') || 'Import Products CSV'}
+            onDismiss={() => setCsvPreview(null)}
+            actions={
+              <button
+                type="button"
+                className="button button-primary"
+                disabled={busy || (csvPreview.newCount === 0 && csvPreview.updateCount === 0)}
+                onClick={applyCsvImport}
+              >
+                {t('confirmImport') || 'Confirm Import'}
+              </button>
+            }
+          >
+            <p style={{ marginBottom: '16px' }}>
+              {t('csvPreviewSummary') || 'Preview of products to import into current shop:'}
+            </p>
+            <dl className="backup-counts" style={{ marginBottom: '16px' }}>
+              <div>
+                <dt>{t('newProducts') || 'New'}</dt>
+                <dd style={{ color: '#16a34a' }}>{csvPreview.newCount}</dd>
+              </div>
+              <div>
+                <dt>{t('updatedProducts') || 'Updated'}</dt>
+                <dd style={{ color: '#3b82f6' }}>{csvPreview.updateCount}</dd>
+              </div>
+              <div>
+                <dt>{t('errors') || 'Errors'}</dt>
+                <dd style={{ color: csvPreview.errors.length > 0 ? '#dc2626' : 'inherit' }}>
+                  {csvPreview.errors.length}
+                </dd>
+              </div>
+            </dl>
+
+            {csvPreview.errors.length > 0 && (
+              <div
+                style={{
+                  maxHeight: '140px',
+                  overflowY: 'auto',
+                  backgroundColor: '#fee2e2',
+                  borderRadius: '8px',
+                  padding: '8px 12px',
+                  fontSize: '12px',
+                  color: '#991b1b',
+                }}
+              >
+                <strong>{t('errorsFound') || 'Errors in CSV rows (these rows will be skipped):'}</strong>
+                <ul style={{ margin: '4px 0 0 16px', padding: 0 }}>
+                  {csvPreview.errors.map(err => (
+                    <li key={err.row}>
+                      Row {err.row}: {err.reason}
+                    </li>
+                  ))}
+                </ul>
+              </div>
             )}
           </Modal>
         )}

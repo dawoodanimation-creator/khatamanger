@@ -7,6 +7,10 @@ import {
   Trash2,
   Clock,
   X,
+  ScanBarcode,
+  AlertTriangle,
+  Package,
+  Search,
 } from 'lucide-react';
 import { Balance } from '../components/Balance';
 import { balanceFor, exactAdd } from '../utils/balance';
@@ -16,6 +20,9 @@ import { BottomSheet } from '../components/BottomSheet';
 import { MissingCustomer } from '../components/MissingCustomer';
 import { categoriesForShopTypes, quickItemsForShopTypes } from '../utils/shopPresets';
 import type { TransactionItem, TransactionKind } from '../models/transaction';
+import type { Product } from '../models/product';
+import { BarcodeScannerModal } from '../components/BarcodeScannerModal';
+import { useBarcodeScannerHardware } from '../utils/useBarcodeScannerHardware';
 import { useI18n, type TranslationKey } from '../i18n';
 import { useLedger } from '../state/LedgerContext';
 import { useUiPrefs } from '../state/UiPrefsContext';
@@ -70,8 +77,19 @@ export function TransactionForm({ kind }: { kind: TransactionKind }) {
 
   const [showItems, setShowItems] = useState(false);
   const [items, setItems] = useState<
-    Array<{ id: string; name: string; qty: string; price: string }>
+    Array<{
+      id: string;
+      productId?: string;
+      name: string;
+      qty: string;
+      price: string;
+      unit?: string;
+      unitPrice?: number;
+    }>
   >([]);
+  const [isScannerOpen, setIsScannerOpen] = useState(false);
+  const [isPickerOpen, setIsPickerOpen] = useState(false);
+  const [productSearch, setProductSearch] = useState('');
 
   const [viewportBottom, setViewportBottom] = useState(0);
 
@@ -174,11 +192,57 @@ export function TransactionForm({ kind }: { kind: TransactionKind }) {
       {
         id: newId(),
         name: suggestedName,
-        qty: '',
+        qty: '1',
         price: defaultPricePaisa ? (defaultPricePaisa / 100).toFixed(2) : '',
+        unitPrice: defaultPricePaisa ? defaultPricePaisa / 100 : undefined,
       },
     ]);
   }
+
+  function addProductToItems(product: Product) {
+    setShowItems(true);
+    setItems(prev => {
+      const existingIdx = prev.findIndex(i => i.productId === product.id);
+      const unitPrice = product.salePricePaisa / 100;
+      if (existingIdx >= 0) {
+        const cur = prev[existingIdx];
+        const nextQty = (parseFloat(cur.qty) || 1) + 1;
+        const nextList = [...prev];
+        nextList[existingIdx] = {
+          ...cur,
+          qty: String(nextQty),
+          price: (unitPrice * nextQty).toFixed(2),
+        };
+        return nextList;
+      }
+      return [
+        ...prev,
+        {
+          id: newId(),
+          productId: product.id,
+          name: product.name,
+          qty: '1',
+          price: unitPrice.toFixed(2),
+          unit: product.unit,
+          unitPrice,
+        },
+      ];
+    });
+  }
+
+  function handleBarcodeScan(barcode: string) {
+    const activeShopId = customer?.shopId || ledger.activeShopId || 'shop_default';
+    const match = (ledger.products ?? []).find(
+      p => p.barcode === barcode && (p.shopId === activeShopId || !p.shopId)
+    );
+    if (match) {
+      addProductToItems(match);
+    } else {
+      alert(`${t('productNotFound') || 'Product not found'}: ${barcode}`);
+    }
+  }
+
+  useBarcodeScannerHardware(handleBarcodeScan);
 
   function handleAddCustomUdhaarCategory() {
     const clean = customCatInput.trim().slice(0, 60);
@@ -195,7 +259,15 @@ export function TransactionForm({ kind }: { kind: TransactionKind }) {
 
   function updateItem(id: string, field: 'name' | 'qty' | 'price', val: string) {
     setItems(prev =>
-      prev.map(i => (i.id === id ? { ...i, [field]: val } : i))
+      prev.map(i => {
+        if (i.id !== id) return i;
+        if (field === 'qty' && i.unitPrice !== undefined) {
+          const numQty = parseFloat(val);
+          const newPrice = !isNaN(numQty) && numQty >= 0 ? (numQty * i.unitPrice).toFixed(2) : i.price;
+          return { ...i, qty: val, price: newPrice };
+        }
+        return { ...i, [field]: val };
+      })
     );
   }
 
@@ -205,6 +277,13 @@ export function TransactionForm({ kind }: { kind: TransactionKind }) {
       return p ? acc + p : acc;
     }, 0);
   }, [items]);
+
+  // Auto-fill transaction amount when items are present
+  useEffect(() => {
+    if (items.length > 0 && itemsTotalPaisa > 0) {
+      setAmount((itemsTotalPaisa / 100).toFixed(2));
+    }
+  }, [itemsTotalPaisa, items.length]);
 
   function handleQuickAmount(addValue: number) {
     const currentVal = parseAmount(amount) ?? 0;
@@ -250,9 +329,11 @@ export function TransactionForm({ kind }: { kind: TransactionKind }) {
         .filter(i => i.name.trim().length > 0)
         .map(i => ({
           id: i.id,
+          productId: i.productId,
           name: i.name.trim(),
           qty: i.qty.trim() || undefined,
           pricePaisa: parseAmount(i.price) ?? undefined,
+          unit: i.unit,
         }));
 
       const saved = await addTransaction(
@@ -715,54 +796,104 @@ export function TransactionForm({ kind }: { kind: TransactionKind }) {
 
               {/* Item Rows */}
               <div className="items-list-container">
-                {items.map(item => (
-                  <div key={item.id} className="item-input-card">
-                    <div className="item-input-row">
-                      <input
-                        className="item-name-input"
-                        placeholder={t('itemName')}
-                        value={item.name}
-                        onChange={e => updateItem(item.id, 'name', e.target.value)}
-                        disabled={busy}
-                      />
-                      <button
-                        type="button"
-                        className="icon-button item-remove-btn"
-                        onClick={() => removeItem(item.id)}
-                        aria-label="Remove item"
-                      >
-                        <Trash2 size={16} />
-                      </button>
-                    </div>
+                {items.map(item => {
+                  const prod = item.productId
+                    ? (ledger.products ?? []).find(p => p.id === item.productId)
+                    : undefined;
+                  const numQty = parseFloat(item.qty) || 0;
+                  const isNegativeStock = prod && numQty > prod.stockQty;
 
-                    <div className="item-meta-inputs-row">
-                      <input
-                        aria-label={t('qty')}
-                        placeholder={t('qtyPlaceholder')}
-                        value={item.qty}
-                        onChange={e => updateItem(item.id, 'qty', e.target.value)}
-                        disabled={busy}
-                      />
-                      <input
-                        aria-label={t('itemPrice')}
-                        placeholder={t('itemPrice')}
-                        value={item.price}
-                        inputMode="decimal"
-                        dir="ltr"
-                        onChange={e => updateItem(item.id, 'price', e.target.value)}
-                        disabled={busy}
-                      />
-                    </div>
-                  </div>
-                ))}
+                  return (
+                    <div key={item.id} className="item-input-card">
+                      <div className="item-input-row">
+                        <input
+                          className="item-name-input"
+                          placeholder={t('itemName')}
+                          value={item.name}
+                          onChange={e => updateItem(item.id, 'name', e.target.value)}
+                          disabled={busy}
+                        />
+                        <button
+                          type="button"
+                          className="icon-button item-remove-btn"
+                          onClick={() => removeItem(item.id)}
+                          aria-label="Remove item"
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </div>
 
-                <button
-                  type="button"
-                  className="button button-secondary text-sm add-item-blank-btn"
-                  onClick={() => addItem()}
-                >
-                  <Plus size={14} aria-hidden="true" /> {t('addItem')}
-                </button>
+                      <div className="item-meta-inputs-row">
+                        <input
+                          aria-label={t('qty')}
+                          placeholder={t('qtyPlaceholder')}
+                          value={item.qty}
+                          onChange={e => updateItem(item.id, 'qty', e.target.value)}
+                          disabled={busy}
+                        />
+                        <input
+                          aria-label={t('itemPrice')}
+                          placeholder={t('itemPrice')}
+                          value={item.price}
+                          inputMode="decimal"
+                          dir="ltr"
+                          onChange={e => updateItem(item.id, 'price', e.target.value)}
+                          disabled={busy}
+                        />
+                      </div>
+
+                      {/* Stock Warning (non-blocking) */}
+                      {isNegativeStock && (
+                        <div
+                          className="v3-amber-chip"
+                          style={{
+                            marginTop: '6px',
+                            fontSize: '11px',
+                            padding: '4px 8px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                          }}
+                        >
+                          <AlertTriangle size={13} className="shrink-0" />
+                          <span>
+                            {t('stockWarningMsg', { stock: String(prod.stockQty), selling: String(numQty) }) ||
+                              `Only ${prod.stockQty} in stock, selling ${numQty} will make stock negative`}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+
+                <div className="flex flex-wrap gap-2" style={{ marginTop: '8px' }}>
+                  <button
+                    type="button"
+                    className="button button-secondary text-sm add-item-blank-btn"
+                    onClick={() => setIsPickerOpen(true)}
+                  >
+                    <Package size={14} aria-hidden="true" />
+                    <span>{t('pickFromProducts') || 'Pick Product'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className="button button-secondary text-sm add-item-blank-btn"
+                    onClick={() => setIsScannerOpen(true)}
+                  >
+                    <ScanBarcode size={14} aria-hidden="true" />
+                    <span>{t('scanBarcode') || 'Scan'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className="button button-secondary text-sm add-item-blank-btn"
+                    onClick={() => addItem()}
+                  >
+                    <Plus size={14} aria-hidden="true" />
+                    <span>{t('addBlankItem') || 'Blank Item'}</span>
+                  </button>
+                </div>
 
                 {itemsTotalPaisa > 0 && (
                   <button
@@ -883,6 +1014,106 @@ export function TransactionForm({ kind }: { kind: TransactionKind }) {
             </svg>
           </div>
         </div>
+      )}
+
+      {/* Barcode Scanner Modal */}
+      <BarcodeScannerModal
+        isOpen={isScannerOpen}
+        onClose={() => setIsScannerOpen(false)}
+        onScan={handleBarcodeScan}
+        title={t('scanItemBarcode') || 'Scan Item'}
+      />
+
+      {/* Product Picker Modal */}
+      {isPickerOpen && (
+        <BottomSheet
+          title={t('selectProduct') || 'Select Product'}
+          onDismiss={() => {
+            setIsPickerOpen(false);
+            setProductSearch('');
+          }}
+        >
+          <div style={{ padding: '0 4px 16px' }}>
+            <div className="search-field flex items-center gap-2" style={{ marginTop: 0, marginBottom: '12px' }}>
+              <Search size={18} className="search-icon" aria-hidden="true" />
+              <input
+                type="search"
+                value={productSearch}
+                onChange={e => setProductSearch(e.target.value)}
+                placeholder={t('searchItemsPlaceholder') || 'Search name, barcode, SKU...'}
+                aria-label={t('searchItemsPlaceholder') || 'Search name, barcode, SKU...'}
+                autoFocus
+              />
+            </div>
+
+            <div style={{ maxHeight: '50vh', overflowY: 'auto' }}>
+              {(() => {
+                const activeShopId = customer?.shopId || ledger.activeShopId || 'shop_default';
+                const availableProds = (ledger.products ?? []).filter(p => {
+                  const matchesShop = p.shopId === activeShopId || !p.shopId;
+                  if (!matchesShop) return false;
+                  if (!productSearch.trim()) return true;
+                  const q = productSearch.toLowerCase().trim();
+                  return (
+                    p.name.toLowerCase().includes(q) ||
+                    (p.barcode && p.barcode.toLowerCase().includes(q)) ||
+                    (p.sku && p.sku.toLowerCase().includes(q))
+                  );
+                });
+
+                if (availableProds.length === 0) {
+                  return (
+                    <div style={{ padding: '24px', textAlign: 'center', color: 'var(--color-muted)' }}>
+                      <Package size={32} style={{ margin: '0 auto 8px' }} aria-hidden="true" />
+                      <p>{t('noProductsFound') || 'No products found'}</p>
+                    </div>
+                  );
+                }
+
+                return availableProds.map(p => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => {
+                      addProductToItems(p);
+                      setIsPickerOpen(false);
+                      setProductSearch('');
+                    }}
+                    style={{
+                      width: '100%',
+                      minHeight: '52px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      padding: '10px 12px',
+                      borderRadius: '10px',
+                      border: 'none',
+                      backgroundColor: 'transparent',
+                      textAlign: 'start',
+                      cursor: 'pointer',
+                      borderBottom: '1px solid var(--color-border)',
+                    }}
+                  >
+                    <div>
+                      <strong style={{ display: 'block', fontSize: '14px', color: 'var(--color-text)' }}>
+                        {p.name}
+                      </strong>
+                      <span style={{ fontSize: '12px', color: 'var(--color-muted)' }}>
+                        {t('stock')}: {p.stockQty} {p.unit}
+                        {p.barcode && ` · #${p.barcode}`}
+                      </span>
+                    </div>
+                    <div style={{ textAlign: 'end' }}>
+                      <strong style={{ fontSize: '14px', color: 'var(--color-primary)' }} dir="ltr">
+                        Rs {(p.salePricePaisa / 100).toFixed(2)}
+                      </strong>
+                    </div>
+                  </button>
+                ));
+              })()}
+            </div>
+          </div>
+        </BottomSheet>
       )}
     </>
   );

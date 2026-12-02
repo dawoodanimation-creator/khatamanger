@@ -11,6 +11,8 @@ import {
   type RecurringExpenseRule,
   type Shop,
 } from '../models/ledger';
+import type { Product, ProductUnit } from '../models/product';
+import type { StockMovement, StockMovementReason } from '../models/stockMovement';
 import { validPhone } from './phone';
 import { validBackupDate } from './dates';
 import type { Customer } from '../models/customer';
@@ -36,14 +38,23 @@ function date(value: unknown): string {
   if (!validBackupDate(value)) throw new Error('Invalid date');
   return value;
 }
-export function encodeLedger(ledger: Ledger): string {
-  const backup: LedgerBackup = { schemaVersion: 3, exportedAt: new Date().toISOString(), ...ledger };
+export function encodeLedger(ledger: Ledger, photos?: Record<string, string>): string {
+  const backup: LedgerBackup = {
+    schemaVersion: 4,
+    exportedAt: new Date().toISOString(),
+    ...ledger,
+    ...(photos && Object.keys(photos).length > 0 ? { photos } : {}),
+  };
   return JSON.stringify(backup, null, 2);
 }
 export function decodeLedger(source: string): Ledger {
   if (new TextEncoder().encode(source).length > maxBackupBytes) throw new Error('Backup too large');
   const j = object(JSON.parse(source));
-  if ((j.schemaVersion !== 1 && j.schemaVersion !== 2 && j.schemaVersion !== 3) || !Array.isArray(j.customers) || !Array.isArray(j.transactions)) {
+  if (
+    (j.schemaVersion !== 1 && j.schemaVersion !== 2 && j.schemaVersion !== 3 && j.schemaVersion !== 4) ||
+    !Array.isArray(j.customers) ||
+    !Array.isArray(j.transactions)
+  ) {
     throw new Error('Unsupported backup');
   }
   const customers: Customer[] = j.customers.map(raw => {
@@ -93,11 +104,15 @@ export function decodeLedger(source: string): Ledger {
     if (t.kind !== 'credit' && t.kind !== 'payment') throw new Error('Invalid transaction kind');
     const items = Array.isArray(t.items) ? t.items.map(rawItem => {
       const it = object(rawItem);
+      const prodId = typeof it.productId === 'string' && it.productId.trim() ? text(it, 'productId', 100) : undefined;
+      const unit = typeof it.unit === 'string' && it.unit.trim() ? text(it, 'unit', 30) : undefined;
       return {
         id: text(it, 'id', 100),
         name: text(it, 'name', 100),
-        qty: it.qty ? text(it, 'qty', 50, true) : undefined,
+        qty: it.qty !== undefined ? (typeof it.qty === 'number' ? it.qty : text(it, 'qty', 50, true)) : undefined,
         pricePaisa: typeof it.pricePaisa === 'number' && Number.isInteger(it.pricePaisa) && it.pricePaisa >= 0 && it.pricePaisa <= maxAmountPaisa ? it.pricePaisa : undefined,
+        ...(prodId ? { productId: prodId } : {}),
+        ...(unit ? { unit } : {}),
       };
     }) : undefined;
     const dueDate = t.dueDate && typeof t.dueDate === 'string' ? date(t.dueDate) : undefined;
@@ -162,7 +177,7 @@ export function decodeLedger(source: string): Ledger {
   }
 
   const expenses: Expense[] = [];
-  if ((j.schemaVersion === 2 || j.schemaVersion === 3) && j.expenses !== undefined) {
+  if ((j.schemaVersion === 2 || j.schemaVersion === 3 || j.schemaVersion === 4) && j.expenses !== undefined) {
     if (!Array.isArray(j.expenses)) throw new Error('Invalid expenses');
     const seenExpIds = new Set<string>();
     for (const rawExp of j.expenses) {
@@ -196,7 +211,7 @@ export function decodeLedger(source: string): Ledger {
 
   const iconSet = new Set<string>(CATEGORY_ICON_CHOICES);
   const expenseCategories: ExpenseCategory[] = [];
-  if ((j.schemaVersion === 2 || j.schemaVersion === 3) && j.expenseCategories !== undefined) {
+  if ((j.schemaVersion === 2 || j.schemaVersion === 3 || j.schemaVersion === 4) && j.expenseCategories !== undefined) {
     if (!Array.isArray(j.expenseCategories)) throw new Error('Invalid expenseCategories');
     for (const rawCat of j.expenseCategories) {
       const c = object(rawCat);
@@ -219,7 +234,7 @@ export function decodeLedger(source: string): Ledger {
   }
 
   const budgets: CategoryBudget[] = [];
-  if ((j.schemaVersion === 2 || j.schemaVersion === 3) && j.budgets !== undefined) {
+  if ((j.schemaVersion === 2 || j.schemaVersion === 3 || j.schemaVersion === 4) && j.budgets !== undefined) {
     if (!Array.isArray(j.budgets)) throw new Error('Invalid budgets');
     for (const rawB of j.budgets) {
       const b = object(rawB);
@@ -231,7 +246,7 @@ export function decodeLedger(source: string): Ledger {
   }
 
   const customerCategories: CustomerCategoryConfig[] = [];
-  if ((j.schemaVersion === 2 || j.schemaVersion === 3) && j.customerCategories !== undefined) {
+  if ((j.schemaVersion === 2 || j.schemaVersion === 3 || j.schemaVersion === 4) && j.customerCategories !== undefined) {
     if (!Array.isArray(j.customerCategories)) throw new Error('Invalid customerCategories');
     for (const rawCc of j.customerCategories) {
       const cc = object(rawCc);
@@ -354,6 +369,102 @@ export function decodeLedger(source: string): Ledger {
     }
   }
 
+  const products: Product[] = [];
+  if (Array.isArray(j.products)) {
+    const seenProductIds = new Set<string>();
+    const seenBarcodesByShop = new Map<string, Set<string>>();
+
+    for (const rawP of j.products) {
+      const p = object(rawP);
+      const id = text(p, 'id', 100);
+      if (seenProductIds.has(id)) throw new Error('Duplicate product ID');
+      seenProductIds.add(id);
+
+      const shopId = typeof p.shopId === 'string' && p.shopId.trim() ? text(p, 'shopId', 100) : activeShopId || DEFAULT_SHOP_ID;
+      const barcode = typeof p.barcode === 'string' && p.barcode.trim() ? text(p, 'barcode', 100) : undefined;
+
+      if (barcode) {
+        let shopBarcodes = seenBarcodesByShop.get(shopId);
+        if (!shopBarcodes) {
+          shopBarcodes = new Set<string>();
+          seenBarcodesByShop.set(shopId, shopBarcodes);
+        }
+        if (shopBarcodes.has(barcode)) {
+          throw new Error(`Duplicate barcode in shop: ${barcode}`);
+        }
+        shopBarcodes.add(barcode);
+      }
+
+      const rawUnit = typeof p.unit === 'string' ? p.unit : 'pcs';
+      const validUnit = ['pcs', 'kg', 'g', 'litre', 'dozen', 'packet'].includes(rawUnit) ? rawUnit : 'pcs';
+
+      const costPricePaisa = typeof p.costPricePaisa === 'number' && Number.isInteger(p.costPricePaisa) && p.costPricePaisa >= 0 && p.costPricePaisa <= maxAmountPaisa
+        ? p.costPricePaisa
+        : 0;
+      const salePricePaisa = typeof p.salePricePaisa === 'number' && Number.isInteger(p.salePricePaisa) && p.salePricePaisa >= 0 && p.salePricePaisa <= maxAmountPaisa
+        ? p.salePricePaisa
+        : 0;
+
+      const lowStockLevel = typeof p.lowStockLevel === 'number' && p.lowStockLevel >= 0 ? p.lowStockLevel : 5;
+      const stockQty = typeof p.stockQty === 'number' ? p.stockQty : 0;
+      const sku = typeof p.sku === 'string' && p.sku.trim() ? text(p, 'sku', 100) : undefined;
+      const category = typeof p.category === 'string' && p.category.trim() ? text(p, 'category', 100) : undefined;
+      const photoId = typeof p.photoId === 'string' && p.photoId.trim() ? text(p, 'photoId', 100) : undefined;
+      const note = typeof p.note === 'string' ? text(p, 'note', 500, true) : undefined;
+
+      products.push({
+        id,
+        shopId,
+        name: text(p, 'name', 100),
+        unit: validUnit as ProductUnit,
+        costPricePaisa,
+        salePricePaisa,
+        lowStockLevel,
+        stockQty,
+        createdAt: typeof p.createdAt === 'string' ? date(p.createdAt) : new Date().toISOString(),
+        updatedAt: typeof p.updatedAt === 'string' ? date(p.updatedAt) : new Date().toISOString(),
+        ...(barcode ? { barcode } : {}),
+        ...(sku ? { sku } : {}),
+        ...(category ? { category } : {}),
+        ...(photoId ? { photoId } : {}),
+        ...(note !== undefined ? { note } : {}),
+      });
+    }
+  }
+
+  const stockMovements: StockMovement[] = [];
+  if (Array.isArray(j.stockMovements)) {
+    const seenMovementIds = new Set<string>();
+    for (const rawM of j.stockMovements) {
+      const m = object(rawM);
+      const id = text(m, 'id', 100);
+      if (seenMovementIds.has(id)) throw new Error('Duplicate movement ID');
+      seenMovementIds.add(id);
+
+      const reason = text(m, 'reason', 30);
+      if (!['purchase', 'sale', 'adjustment', 'opening', 'return'].includes(reason)) {
+        throw new Error('Invalid movement reason');
+      }
+
+      const shopId = typeof m.shopId === 'string' && m.shopId.trim() ? text(m, 'shopId', 100) : activeShopId || DEFAULT_SHOP_ID;
+      const refId = typeof m.refId === 'string' && m.refId.trim() ? text(m, 'refId', 100) : undefined;
+      const note = typeof m.note === 'string' ? text(m, 'note', 500, true) : undefined;
+      const qty = typeof m.qty === 'number' ? m.qty : parseFloat(String(m.qty)) || 0;
+
+      stockMovements.push({
+        id,
+        productId: text(m, 'productId', 100),
+        shopId,
+        qty,
+        reason: reason as StockMovementReason,
+        date: date(m.date),
+        createdAt: typeof m.createdAt === 'string' ? date(m.createdAt) : new Date().toISOString(),
+        ...(refId ? { refId } : {}),
+        ...(note !== undefined ? { note } : {}),
+      });
+    }
+  }
+
   return {
     customers,
     transactions,
@@ -366,5 +477,21 @@ export function decodeLedger(source: string): Ledger {
     activeShopId,
     recurringRules,
     bills,
+    products,
+    stockMovements,
   };
+}
+
+export function decodeLedgerWithPhotos(source: string): {
+  ledger: Ledger;
+  photos?: Record<string, string>;
+} {
+  const ledger = decodeLedger(source);
+  try {
+    const raw = JSON.parse(source);
+    if (raw && typeof raw === 'object' && raw.photos && typeof raw.photos === 'object') {
+      return { ledger, photos: raw.photos as Record<string, string> };
+    }
+  } catch {}
+  return { ledger };
 }

@@ -1,6 +1,8 @@
 import type { Customer } from './customer';
 import type { LedgerTransaction } from './transaction';
 import type { CategoryBudget, Expense, ExpenseCategory } from './expense';
+import type { Product } from './product';
+import type { StockMovement } from './stockMovement';
 
 export type Language = 'en' | 'ur';
 export type UseMode = 'khata' | 'expenses' | 'both';
@@ -82,11 +84,14 @@ export interface Ledger {
   activeShopId?: string;
   recurringRules?: RecurringExpenseRule[];
   bills?: BillReminder[];
+  products?: Product[];
+  stockMovements?: StockMovement[];
 }
 
 export interface LedgerBackup extends Ledger {
-  schemaVersion: 3;
+  schemaVersion: 4;
   exportedAt: string;
+  photos?: Record<string, string>;
 }
 
 export const maxAmountPaisa = 999999999999;
@@ -110,4 +115,6 @@ export const emptyLedger = (): Ledger => ({
   activeShopId: DEFAULT_SHOP_ID,
   recurringRules: [],
   bills: [],
+  products: [],
+  stockMovements: [],
 });

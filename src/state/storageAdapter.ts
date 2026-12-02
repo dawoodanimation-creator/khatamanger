@@ -1,7 +1,7 @@
 import type { Ledger } from '../models/ledger';
 import { decodeLedger } from '../utils/backup';
-import { STORAGE_KEY } from './storage';
 
+export const STORAGE_KEY = 'khata-preview.ledger.v1';
 export const IDB_MIGRATED_KEY = 'khata-preview.idb_migrated';
 export const IDB_LOAD_CONFIRMED_KEY = 'khata-preview.idb_load_confirmed';
 export const STORAGE_KEY_PRE_IDB = `${STORAGE_KEY}_pre_idb`;

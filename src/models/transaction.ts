@@ -3,9 +3,11 @@ export type TransactionKind = 'credit' | 'payment';
 
 export interface TransactionItem {
   id: string;
+  productId?: string;
   name: string;
-  qty?: string;
+  qty?: string | number;
   pricePaisa?: number;
+  unit?: string;
 }
 
 export interface LedgerTransaction {
