@@ -13,6 +13,8 @@ import { BottomNav } from '../components/BottomNav';
 import { DesktopSidebar } from '../components/DesktopSidebar';
 import { Home } from '../screens/Home';
 import { UiPrefsProvider } from '../state/UiPrefsContext';
+import { demoRecords } from './demo';
+import { translate } from '../i18n';
 import { migrateLedgerToV5 } from './migrationV5';
 import { decodeLedger, encodeLedger } from './backup';
 import { balanceFor } from './balance';
@@ -314,5 +316,47 @@ describe('Phase I (Part E) - Khata Home Filters BottomSheet & Status Chips', () 
     const activeChip = screen.getByRole('button', { name: '> Rs 5,000' });
     fireEvent.click(activeChip);
     expect(screen.getByText('Sajid Ali').closest('[hidden]')).toBeNull();
+  });
+});
+
+describe('Phase I (Part F) - Rich Pakistani Demo Dataset & Invariants', () => {
+  test('demoRecords populates 2 shops, 50 customers, 120 products, sales, expenses, bills and satisfies balance & stock invariants', () => {
+    const demo = demoRecords(key => translate('en', key));
+    const ledger: Ledger = { ...emptyLedger(), ...demo };
+
+    expect(ledger.shops).toHaveLength(2);
+    expect(ledger.customers).toHaveLength(50);
+    expect(ledger.products).toHaveLength(120);
+    expect(ledger.sales?.length).toBeGreaterThanOrEqual(6);
+    expect(ledger.sales?.some(s => !!s.voidedAt)).toBe(true);
+    expect(ledger.sales?.some(s => s.paymentMethod === 'partial')).toBe(true);
+    expect(ledger.expenses?.length).toBeGreaterThanOrEqual(10);
+    expect(ledger.budgets?.length).toBeGreaterThanOrEqual(3);
+    expect(ledger.recurringRules).toHaveLength(2);
+    expect(ledger.bills).toHaveLength(3);
+
+    // Every product has valid 13-digit EAN-13 barcode and stockQty === sum(movements)
+    const mvSumByProduct = new Map<string, number>();
+    for (const mv of ledger.stockMovements ?? []) {
+      mvSumByProduct.set(mv.productId, Number(((mvSumByProduct.get(mv.productId) ?? 0) + mv.qty).toFixed(4)));
+    }
+    for (const p of ledger.products ?? []) {
+      expect(p.barcode).toMatch(/^\d{13}$/);
+      const digits = p.barcode!.split('').map(Number);
+      let sum = 0;
+      for (let i = 0; i < 12; i++) sum += digits[i] * (i % 2 === 0 ? 1 : 3);
+      expect((10 - (sum % 10)) % 10).toBe(digits[12]);
+      expect(p.stockQty).toBe(mvSumByProduct.get(p.id) ?? 0);
+    }
+
+    // Every customer's balance equals sum(credit) - sum(payment)
+    for (const c of ledger.customers) {
+      let expected = 0;
+      for (const tx of ledger.transactions) {
+        if (tx.customerId !== c.id) continue;
+        expected += tx.kind === 'credit' ? tx.amountPaisa : -tx.amountPaisa;
+      }
+      expect(balanceFor(ledger, c.id)).toBe(expected);
+    }
   });
 });

@@ -82,7 +82,7 @@ export interface LedgerState {
   completeSale: (input: mutations.CompleteSaleInput) => Promise<boolean>;
   voidSale: (saleId: string, voidReason?: string) => Promise<boolean>;
   restore: (ledger: Ledger, expected: string | null) => Promise<boolean>;
-  replaceRecords: (ledger: Pick<Ledger, 'customers' | 'transactions'>, expected: string | null) => Promise<boolean>;
+  replaceRecords: (ledger: Pick<Ledger, 'customers' | 'transactions'> & Partial<Ledger>, expected: string | null) => Promise<boolean>;
 }
 
 const LedgerContext = createContext<LedgerState | null>(null);

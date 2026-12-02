@@ -139,7 +139,7 @@ test('demo load and reset ask before replacing records and preserve settings', a
   expect(readLedger(localStorage).customers).toEqual([]);
   await user.click(screen.getByRole('button', { name: 'Load demo data' }));
   await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Load demo data' }));
-  expect(readLedger(localStorage).customers).toHaveLength(3);
+  expect(readLedger(localStorage).customers).toHaveLength(50);
   await user.click(screen.getByRole('button', { name: 'Reset data' }));
   await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Reset data' }));
   expect(readLedger(localStorage).customers).toEqual([]);
@@ -179,7 +179,7 @@ test('export uses a JSON Blob and a named download', async () => {
   const anchor = click.mock.contexts[0] as HTMLAnchorElement;
   expect(anchor.download).toMatch(/^khata-backup-.*\.json$/);
   expect(anchor.href).toBe('blob:preview-test');
-  expect(screen.getByText('Backup download started.')).toBeTruthy();
+  expect(await screen.findByText('Backup download started.')).toBeTruthy();
 });
 
 test('blocked localStorage keeps the unsaved form and existing ledger', async () => {

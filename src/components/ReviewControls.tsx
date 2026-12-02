@@ -2,11 +2,11 @@ import { useRef, useState } from 'react';
 import { FlaskConical, RotateCcw } from 'lucide-react';
 import { useI18n } from '../i18n';
 import { useLedger } from '../state/LedgerContext';
-import { demoRecords } from '../utils/demo';
+import { demoRecords, seedDemoProductPhotos } from '../utils/demo';
 import { Modal } from './Modal';
 export function ReviewControls({ compact = false }: { compact?: boolean }) {
   const { t } = useI18n();
-  const { replaceRecords, revision, writeError } = useLedger();
+  const { replaceRecords, saveProductPhoto, revision, writeError } = useLedger();
   const confirmedRevision = useRef(revision);
   const saving = useRef(false);
   const [busy, setBusy] = useState(false);
@@ -16,8 +16,19 @@ export function ReviewControls({ compact = false }: { compact?: boolean }) {
     if (saving.current) return;
     saving.current = true; setBusy(true);
     try {
-      const saved = await replaceRecords(action === 'demo' ? demoRecords(t) : { customers: [], transactions: [] }, confirmedRevision.current);
-      if (saved) { setMessage(t(action === 'demo' ? 'demoLoaded' : 'dataReset')); setAction(null); }
+      const saved = await replaceRecords(
+        action === 'demo'
+          ? demoRecords(t)
+          : { customers: [], transactions: [], products: [], stockMovements: [], sales: [] },
+        confirmedRevision.current
+      );
+      if (saved) {
+        if (action === 'demo') {
+          await seedDemoProductPhotos(saveProductPhoto).catch(() => {});
+        }
+        setMessage(t(action === 'demo' ? 'demoLoaded' : 'dataReset'));
+        setAction(null);
+      }
       else setMessage(t(writeError()));
     } catch { setMessage(t('error')); }
     finally { saving.current = false; setBusy(false); }
