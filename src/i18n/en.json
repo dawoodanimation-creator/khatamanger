@@ -638,5 +638,7 @@
   "reason_own_use": "Own use",
   "reason_returned_to_supplier": "Returned to supplier",
   "reason_lost": "Lost",
-  "reason_other": "Other"
+  "reason_other": "Other",
+  "modeSwitchLabel": "Workspace mode",
+  "budgetsAndBills": "Budgets & Bills"
 }

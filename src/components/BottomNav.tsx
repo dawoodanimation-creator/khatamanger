@@ -1,77 +1,95 @@
 import { Link, useLocation } from 'react-router';
-import { BookOpen, ReceiptText, Settings, Package } from 'lucide-react';
+import { BookOpen, ReceiptText, Settings, Package, ShoppingCart, BarChart3, Wallet } from 'lucide-react';
 import { useI18n } from '../i18n';
-import { useLedger } from '../state/LedgerContext';
+import { useActiveSection } from '../state/ActiveSectionContext';
 
 export function BottomNav() {
   const { t } = useI18n();
-  const { ledger } = useLedger();
-  const { pathname } = useLocation();
+  const { activeSection } = useActiveSection();
+  const { pathname, search } = useLocation();
 
-  const useMode = ledger.settings.useMode ?? 'both';
-  const showKhata = useMode !== 'expenses';
-  const showExpenses = useMode !== 'khata';
-  const showItems = true;
-
-  const isKhata = pathname === '/' || pathname === '/summary';
-  const isItems = pathname === '/items' || pathname.startsWith('/items');
-  const isExpenses = pathname === '/expenses' || pathname === '/expenses/reports';
+  const isKhataMode = activeSection === 'khata';
+  const isBillsTab = pathname === '/expenses' && search.includes('tab=bills');
+  const isExpensesHome = pathname === '/expenses' && !isBillsTab;
+  const isReports = pathname === '/expenses/reports';
   const isSettings = pathname === '/settings';
 
-  const cols = (showKhata ? 1 : 0) + (showItems ? 1 : 0) + (showExpenses ? 1 : 0) + 1;
+  const items = isKhataMode
+    ? [
+        {
+          to: '/',
+          label: t('navKhata'),
+          icon: BookOpen,
+          active: pathname === '/' || pathname === '/summary',
+        },
+        {
+          to: '/items',
+          label: t('navItems') || 'Items',
+          icon: Package,
+          active: pathname.startsWith('/items'),
+        },
+        {
+          to: '/sales',
+          label: t('sales'),
+          icon: ShoppingCart,
+          active: pathname.startsWith('/sales'),
+        },
+        {
+          to: '/settings',
+          label: t('navSettings'),
+          icon: Settings,
+          active: isSettings,
+        },
+      ]
+    : [
+        {
+          to: '/expenses',
+          label: t('navExpenses'),
+          icon: ReceiptText,
+          active: isExpensesHome,
+        },
+        {
+          to: '/expenses?tab=bills',
+          label: t('budgetsAndBills'),
+          icon: Wallet,
+          active: isBillsTab,
+        },
+        {
+          to: '/expenses/reports',
+          label: t('expenseReports'),
+          icon: BarChart3,
+          active: isReports,
+        },
+        {
+          to: '/settings',
+          label: t('navSettings'),
+          icon: Settings,
+          active: isSettings,
+        },
+      ];
 
   return (
     <nav
       className="bottom-nav v3-bottom-nav"
-      style={{ gridTemplateColumns: `repeat(${cols}, 1fr)` }}
+      style={{ gridTemplateColumns: `repeat(${items.length}, 1fr)` }}
       aria-label="Main navigation"
     >
-      {showKhata && (
-        <Link
-          to="/"
-          className={`bottom-nav-item ${isKhata ? 'is-active' : ''}`}
-          aria-current={isKhata ? 'page' : undefined}
-        >
-          <span className="v3-nav-pill">
-            <BookOpen size={20} aria-hidden="true" />
-          </span>
-          <span>{t('navKhata')}</span>
-        </Link>
-      )}
-      {showItems && (
-        <Link
-          to="/items"
-          className={`bottom-nav-item ${isItems ? 'is-active' : ''}`}
-          aria-current={isItems ? 'page' : undefined}
-        >
-          <span className="v3-nav-pill">
-            <Package size={20} aria-hidden="true" />
-          </span>
-          <span>{t('navItems') || 'Items'}</span>
-        </Link>
-      )}
-      {showExpenses && (
-        <Link
-          to="/expenses"
-          className={`bottom-nav-item ${isExpenses ? 'is-active' : ''}`}
-          aria-current={isExpenses ? 'page' : undefined}
-        >
-          <span className="v3-nav-pill">
-            <ReceiptText size={20} aria-hidden="true" />
-          </span>
-          <span>{t('navExpenses')}</span>
-        </Link>
-      )}
-      <Link
-        to="/settings"
-        className={`bottom-nav-item ${isSettings ? 'is-active' : ''}`}
-        aria-current={isSettings ? 'page' : undefined}
-      >
-        <span className="v3-nav-pill">
-          <Settings size={20} aria-hidden="true" />
-        </span>
-        <span>{t('navSettings')}</span>
-      </Link>
+      {items.map(item => {
+        const Icon = item.icon;
+        return (
+          <Link
+            key={item.to}
+            to={item.to}
+            className={`bottom-nav-item ${item.active ? 'is-active' : ''}`}
+            aria-current={item.active ? 'page' : undefined}
+          >
+            <span className="v3-nav-pill">
+              <Icon size={20} aria-hidden="true" />
+            </span>
+            <span>{item.label}</span>
+          </Link>
+        );
+      })}
     </nav>
   );
 }

@@ -1,66 +1,89 @@
 import { Link, useLocation } from 'react-router';
-import { BookOpen, Package, ReceiptText, BarChart3, Settings, Store } from 'lucide-react';
+import {
+  BookOpen,
+  Package,
+  ReceiptText,
+  BarChart3,
+  Settings,
+  Store,
+  ShoppingCart,
+  Wallet,
+} from 'lucide-react';
 import { useI18n } from '../i18n';
 import { useLedger } from '../state/LedgerContext';
+import { useActiveSection } from '../state/ActiveSectionContext';
 import { getActiveShop } from '../utils/shops';
+import { ModeSegmentedSwitch } from './ModeSegmentedSwitch';
 
 export function DesktopSidebar() {
   const { t } = useI18n();
   const { ledger } = useLedger();
-  const { pathname } = useLocation();
+  const { activeSection } = useActiveSection();
+  const { pathname, search } = useLocation();
 
-  const useMode = ledger.settings.useMode ?? 'both';
-  const showKhata = useMode !== 'expenses';
-  const showExpenses = useMode !== 'khata';
   const activeShop = getActiveShop(ledger);
+  const isKhataMode = activeSection === 'khata';
+  const isBillsTab = pathname === '/expenses' && search.includes('tab=bills');
 
-  const isDashboard = pathname === '/' || pathname === '/summary';
-  const isCustomers = pathname.startsWith('/customers') || pathname.startsWith('/customer/');
-  const isItems = pathname.startsWith('/items');
-  const isExpenses = pathname === '/expenses' || pathname.startsWith('/expenses/new') || pathname.endsWith('/edit');
-  const isReports = pathname === '/expenses/reports' || pathname === '/summary';
-  const isSettings = pathname.startsWith('/settings');
-
-  const navItems = [
-    ...(showKhata
-      ? [
-          {
-            to: '/',
-            label: t('navKhata'),
-            icon: BookOpen,
-            active: isDashboard || isCustomers,
-          },
-        ]
-      : []),
-    {
-      to: '/items',
-      label: t('navItems') || 'Items',
-      icon: Package,
-      active: isItems,
-    },
-    ...(showExpenses
-      ? [
-          {
-            to: '/expenses',
-            label: t('navExpenses'),
-            icon: ReceiptText,
-            active: isExpenses && !isReports,
-          },
-        ]
-      : []),
-    {
-      to: useMode === 'khata' ? '/summary' : '/expenses/reports',
-      label: t('expenseReports'),
-      icon: BarChart3,
-      active: isReports,
-    },
-    {
-      to: '/settings',
-      label: t('navSettings'),
-      icon: Settings,
-      active: isSettings,
-    },
-  ];
+  const navItems = isKhataMode
+    ? [
+        {
+          to: '/',
+          label: t('navKhata'),
+          icon: BookOpen,
+          active: pathname === '/' || pathname.startsWith('/customers') || pathname.startsWith('/customer/'),
+        },
+        {
+          to: '/items',
+          label: t('navItems') || 'Items',
+          icon: Package,
+          active: pathname.startsWith('/items'),
+        },
+        {
+          to: '/sales',
+          label: t('sales'),
+          icon: ShoppingCart,
+          active: pathname.startsWith('/sales'),
+        },
+        {
+          to: '/summary',
+          label: t('monthlySummary'),
+          icon: BarChart3,
+          active: pathname === '/summary',
+        },
+        {
+          to: '/settings',
+          label: t('navSettings'),
+          icon: Settings,
+          active: pathname.startsWith('/settings'),
+        },
+      ]
+    : [
+        {
+          to: '/expenses',
+          label: t('navExpenses'),
+          icon: ReceiptText,
+          active: (pathname === '/expenses' && !isBillsTab) || pathname.startsWith('/expenses/new') || pathname.endsWith('/edit'),
+        },
+        {
+          to: '/expenses?tab=bills',
+          label: t('budgetsAndBills'),
+          icon: Wallet,
+          active: isBillsTab,
+        },
+        {
+          to: '/expenses/reports',
+          label: t('expenseReports'),
+          icon: BarChart3,
+          active: pathname === '/expenses/reports',
+        },
+        {
+          to: '/settings',
+          label: t('navSettings'),
+          icon: Settings,
+          active: pathname.startsWith('/settings'),
+        },
+      ];
 
   return (
     <aside className="desktop-sidebar" aria-label="Primary sidebar navigation">
@@ -72,6 +95,10 @@ export function DesktopSidebar() {
           <strong>{activeShop?.name || t('app')}</strong>
           <span>{t('app')}</span>
         </div>
+      </div>
+
+      <div className="desktop-sidebar-mode-wrap">
+        <ModeSegmentedSwitch compact />
       </div>
 
       <nav className="desktop-sidebar-nav" aria-label="Main sections">

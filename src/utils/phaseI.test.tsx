@@ -1,10 +1,39 @@
-import { describe, expect, test } from 'vitest';
+// @vitest-environment jsdom
+import { afterEach, beforeAll, beforeEach, describe, expect, test } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { emptyLedger, type Ledger } from '../models/ledger';
 import { computeSaleGrossProfit, computeSaleLineTotal } from '../models/sale';
 import { completeSale, voidSale, saveProduct, adjustStock } from '../state/mutations';
+import { LedgerProvider } from '../state/LedgerContext';
+import { ActiveSectionProvider } from '../state/ActiveSectionContext';
+import { STORAGE_KEY } from '../state/storage';
+import { ModeSegmentedSwitch } from '../components/ModeSegmentedSwitch';
+import { BottomNav } from '../components/BottomNav';
+import { DesktopSidebar } from '../components/DesktopSidebar';
 import { migrateLedgerToV5 } from './migrationV5';
 import { decodeLedger, encodeLedger } from './backup';
 import { balanceFor } from './balance';
+
+const storageMap = new Map<string, string>();
+const mockStorage = {
+  getItem: (k: string) => storageMap.get(k) ?? null,
+  setItem: (k: string, v: string) => { storageMap.set(k, String(v)); },
+  removeItem: (k: string) => { storageMap.delete(k); },
+  clear: () => { storageMap.clear(); },
+  key: (i: number) => Array.from(storageMap.keys())[i] ?? null,
+  get length() { return storageMap.size; },
+};
+
+beforeAll(() => {
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, writable: true, value: mockStorage });
+  if (typeof window !== 'undefined') {
+    Object.defineProperty(window, 'localStorage', { configurable: true, writable: true, value: mockStorage });
+  }
+});
+
+beforeEach(() => storageMap.clear());
+afterEach(() => cleanup());
 
 describe('Phase I (Parts A-C) - Sales, Stock In/Out, Gross Profit & Schema v5', () => {
   test('computeSaleLineTotal handles decimal qty and discount in exact integer paisa', () => {
@@ -110,5 +139,116 @@ describe('Phase I (Parts A-C) - Sales, Stock In/Out, Gross Profit & Schema v5', 
     const migrated = migrateLedgerToV5(decoded);
     expect(migrated.products?.[0].stockQty).toBe(19);
     expect(migrated.stockMovements).toHaveLength(5);
+  });
+});
+
+describe('Phase I (Part D) - Khata vs Expenses Mode Switch & Separated Nav', () => {
+  test('renders segmented mode switch when useMode is both and switches BottomNav & DesktopSidebar items (EN)', () => {
+    localStorage.setItem(
+      STORAGE_KEY,
+      encodeLedger({
+        ...emptyLedger(),
+        settings: { language: 'en', darkMode: false, onboarded: true, useMode: 'both' },
+      })
+    );
+
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <LedgerProvider>
+          <ActiveSectionProvider>
+            <ModeSegmentedSwitch />
+            <BottomNav />
+            <DesktopSidebar />
+          </ActiveSectionProvider>
+        </LedgerProvider>
+      </MemoryRouter>
+    );
+
+    // Khata mode active initially
+    const [khataBtn] = screen.getAllByRole('button', { name: 'Khata' });
+    const [expensesBtn] = screen.getAllByRole('button', { name: 'Expenses' });
+    expect(khataBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(expensesBtn.getAttribute('aria-pressed')).toBe('false');
+
+    expect(screen.getAllByRole('link', { name: 'Items' }).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByRole('link', { name: 'Sales' }).length).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByRole('link', { name: 'Budgets & Bills' })).toBeNull();
+
+    // Switch to Expenses mode
+    fireEvent.click(expensesBtn);
+    expect(expensesBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(khataBtn.getAttribute('aria-pressed')).toBe('false');
+    expect(screen.getAllByRole('link', { name: 'Budgets & Bills' }).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByRole('link', { name: 'Expense Reports' }).length).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByRole('link', { name: 'Items' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Sales' })).toBeNull();
+  });
+
+  test('auto-switches to expenses on deep-link /expenses and works in Urdu', () => {
+    localStorage.setItem(
+      STORAGE_KEY,
+      encodeLedger({
+        ...emptyLedger(),
+        settings: { language: 'ur', darkMode: false, onboarded: true, useMode: 'both' },
+      })
+    );
+
+    render(
+      <MemoryRouter initialEntries={['/expenses']}>
+        <LedgerProvider>
+          <ActiveSectionProvider>
+            <ModeSegmentedSwitch />
+            <BottomNav />
+          </ActiveSectionProvider>
+        </LedgerProvider>
+      </MemoryRouter>
+    );
+
+    // Urdu labels: کھاتہ and اخراجات; deep link /expenses selects اخراجات
+    const urExpensesBtn = screen.getByRole('button', { name: 'اخراجات' });
+    expect(urExpensesBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('link', { name: 'بجٹ اور بل' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'اخراجات کی رپورٹس' })).toBeTruthy();
+  });
+
+  test('hides ModeSegmentedSwitch when useMode is khata or expenses only', () => {
+    localStorage.setItem(
+      STORAGE_KEY,
+      encodeLedger({
+        ...emptyLedger(),
+        settings: { language: 'en', darkMode: false, onboarded: true, useMode: 'khata' },
+      })
+    );
+
+    const r1 = render(
+      <MemoryRouter initialEntries={['/']}>
+        <LedgerProvider>
+          <ActiveSectionProvider>
+            <ModeSegmentedSwitch />
+          </ActiveSectionProvider>
+        </LedgerProvider>
+      </MemoryRouter>
+    );
+    expect(screen.queryByRole('group', { name: 'Workspace mode' })).toBeNull();
+    r1.unmount();
+
+    localStorage.setItem(
+      STORAGE_KEY,
+      encodeLedger({
+        ...emptyLedger(),
+        settings: { language: 'en', darkMode: false, onboarded: true, useMode: 'expenses' },
+      })
+    );
+
+    render(
+      <MemoryRouter initialEntries={['/expenses']}>
+        <LedgerProvider>
+          <ActiveSectionProvider>
+            <ModeSegmentedSwitch />
+          </ActiveSectionProvider>
+        </LedgerProvider>
+      </MemoryRouter>
+    );
+    expect(screen.queryByRole('group', { name: 'Workspace mode' })).toBeNull();
   });
 });

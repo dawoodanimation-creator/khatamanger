@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { AlertTriangle, BarChart3, ChevronLeft, ChevronRight, Clock, Plus, SlidersHorizontal, X } from 'lucide-react';
 import { Header } from '../components/Header';
 import { BottomSheet } from '../components/BottomSheet';
@@ -75,8 +75,15 @@ export function ExpensesHome() {
   const [kindFilter, setKindFilter] = useState<'all' | 'expense' | 'income'>('all');
   const [catFilter, setCatFilter] = useState<string>('all');
   const [query, setQuery] = useState('');
+  const [searchParams] = useSearchParams();
   const [showFilterSheet, setShowFilterSheet] = useState(false);
-  const [showBillsModal, setShowBillsModal] = useState(false);
+  const [showBillsModal, setShowBillsModal] = useState(searchParams.get('tab') === 'bills');
+
+  useEffect(() => {
+    if (searchParams.get('tab') === 'bills') {
+      setShowBillsModal(true);
+    }
+  }, [searchParams]);
   const [dismissedSuggestionIds, setDismissedSuggestionIds] = useState<string[]>([]);
   const [deletedUndo, setDeletedUndo] = useState<import('../models/expense').Expense | null>(null);
   const [touchStartX, setTouchStartX] = useState<number | null>(null);

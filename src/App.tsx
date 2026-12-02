@@ -4,6 +4,8 @@ import { BookOpen, ShieldCheck, Lock } from 'lucide-react';
 import { useI18n } from './i18n';
 import { useLedger } from './state/LedgerContext';
 import { UiPrefsProvider } from './state/UiPrefsContext';
+import { ActiveSectionProvider, useActiveSection } from './state/ActiveSectionContext';
+import { ModeSegmentedSwitch } from './components/ModeSegmentedSwitch';
 import { themeVariables, tokens } from './theme/tokens';
 import { Home } from './screens/Home';
 import { Settings } from './screens/Settings';
@@ -34,8 +36,17 @@ const SaleReceiptPrint = lazy(() =>
   import('./screens/SaleReceiptPrint').then(m => ({ default: m.SaleReceiptPrint }))
 );
 export default function App() {
+  return (
+    <ActiveSectionProvider>
+      <AppShell />
+    </ActiveSectionProvider>
+  );
+}
+
+function AppShell() {
   const { t, language, direction } = useI18n();
   const { ledger, loadError, storageError } = useLedger();
+  const { activeSection } = useActiveSection();
   const location = useLocation();
   const navigate = useNavigate();
   const [unlocked, setUnlocked] = useState(false);
@@ -47,8 +58,7 @@ export default function App() {
   const isTabletOrDesktop = useMediaQuery('(min-width: 768px)');
   const isDesktop = useMediaQuery('(min-width: 1024px)');
   const useMode = ledger.settings.useMode ?? 'both';
-  const isExpensesSection = location.pathname.startsWith('/expenses');
-  const sectionKey = isExpensesSection ? 'expenses' : 'khata';
+  const sectionKey = activeSection;
 
   const isLocked = Boolean(ledger.settings.pin && !unlocked);
 
@@ -121,9 +131,14 @@ export default function App() {
     <aside className="preview-intro text-center"><div className="preview-eyebrow flex items-center justify-center gap-3"><span className="preview-dot" />{t('previewLabel')}<span className="stage-badge">{t('previewStep')}</span></div>
       <h2>{t('previewTitle')}</h2><p>{t('previewDescription')}</p>
     </aside>
-    <div className="phone-frame"><div className="phone-screen"><div className="phone-sensor" aria-hidden="true" />
+    <div className="phone-frame"><div className="phone-screen" data-section={sectionKey}><div className="phone-sensor" aria-hidden="true" />
       {isTabletOrDesktop && <DesktopSidebar />}
       <main className="phone-app" data-section={sectionKey} key={location.pathname} id="preview-app" aria-label={t('app')}>
+        {!isLocked && !isTabletOrDesktop && ['/', '/items', '/sales', '/expenses', '/expenses/reports', '/summary', '/settings'].includes(location.pathname) && (
+          <div className="mobile-mode-switch-bar">
+            <ModeSegmentedSwitch />
+          </div>
+        )}
         {isLocked ? (
           <div className="page-content empty-state flex flex-col items-center text-center" style={{ margin: 'auto 0' }}>
             <span className="foundation-icon" style={{ marginBottom: '16px' }}><Lock aria-hidden="true"/></span>

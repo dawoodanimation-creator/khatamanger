@@ -638,5 +638,7 @@
   "reason_own_use": "ذاتی استعمال",
   "reason_returned_to_supplier": "سپلائر کو واپسی",
   "reason_lost": "گمشدہ",
-  "reason_other": "دیگر"
+  "reason_other": "دیگر",
+  "modeSwitchLabel": "ورک اسپیس موڈ",
+  "budgetsAndBills": "بجٹ اور بل"
 }
