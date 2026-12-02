@@ -1,13 +1,14 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
-import { Plus, Download, Printer, Ban, TrendingUp } from 'lucide-react';
+import { Plus, Download, Printer, Ban, TrendingUp, MoreVertical } from 'lucide-react';
 import { Header } from '../components/Header';
 import { Modal } from '../components/Modal';
+import { BottomSheet } from '../components/BottomSheet';
 import { useI18n } from '../i18n';
 import { useLedger } from '../state/LedgerContext';
 import { useUiPrefs } from '../state/UiPrefsContext';
 import { formatMoney } from '../utils/numberFormat';
-import { getActiveShop } from '../utils/shops';
+import { getActiveShop, getShopCustomers } from '../utils/shops';
 import { todayISO, localDate } from '../utils/dates';
 import { downloadCsvFile } from '../utils/csvExport';
 import { computeSaleGrossProfit, type Sale } from '../models/sale';
@@ -49,10 +50,18 @@ export function SalesHistory() {
   const [customFrom, setCustomFrom] = useState(shiftDate(today, -30));
   const [customTo, setCustomTo] = useState(today);
   const [voidTarget, setVoidTarget] = useState<Sale | null>(null);
+  const [menuSale, setMenuSale] = useState<Sale | null>(null);
   const [voidTyped, setVoidTyped] = useState('');
   const [voidReason, setVoidReason] = useState('');
 
   const activeShop = getActiveShop(ledger);
+  const customerNameById = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const c of getShopCustomers(ledger, activeShop.id)) {
+      map.set(c.id, c.name);
+    }
+    return map;
+  }, [ledger, activeShop.id]);
 
   const { fromDate, toDate } = useMemo(() => {
     if (range === 'today') return { fromDate: today, toDate: today };
@@ -177,25 +186,32 @@ export function SalesHistory() {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '10px' }}>
           <div className="v3-card" style={{ padding: '14px' }}>
             <span className="text-xs text-muted">{t('salesLabel')}</span>
-            <strong style={{ display: 'block', fontSize: '18px', color: 'var(--color-primary)' }} dir="ltr">
+            <strong className="amount-nowrap" style={{ display: 'block', fontSize: '18px', color: 'var(--color-primary)', marginTop: '2px' }} dir="ltr">
               {formatMoney(summary.totalSales, 'Rs', prefs.numberFormat)}
             </strong>
           </div>
           <div className="v3-card" style={{ padding: '14px' }}>
             <span className="text-xs text-muted">{t('grossProfit')}</span>
-            <strong style={{ display: 'block', fontSize: '18px', color: 'var(--color-payable)' }} dir="ltr">
+            <strong className="amount-nowrap" style={{ display: 'block', fontSize: '18px', color: 'var(--color-payable)', marginTop: '2px' }} dir="ltr">
               {formatMoney(summary.grossProfit, 'Rs', prefs.numberFormat)}
             </strong>
           </div>
           <div className="v3-card" style={{ padding: '14px' }}>
             <span className="text-xs text-muted">{t('cashVsKhata')}</span>
-            <strong style={{ display: 'block', fontSize: '13px' }} dir="ltr">
-              {formatMoney(summary.cashPaid, 'Rs', prefs.numberFormat)} / {formatMoney(summary.khataPosted, 'Rs', prefs.numberFormat)}
-            </strong>
+            <div style={{ display: 'grid', gap: '2px', marginTop: '4px', fontSize: '12px' }}>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-muted">{t('methodCash')}</span>
+                <strong className="amount-nowrap" dir="ltr">{formatMoney(summary.cashPaid, 'Rs', prefs.numberFormat)}</strong>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-muted">{t('navKhata')}</span>
+                <strong className="amount-nowrap" style={{ color: 'var(--color-owed)' }} dir="ltr">{formatMoney(summary.khataPosted, 'Rs', prefs.numberFormat)}</strong>
+              </div>
+            </div>
           </div>
           <div className="v3-card" style={{ padding: '14px' }}>
             <span className="text-xs text-muted">{t('discountsLabel')}</span>
-            <strong style={{ display: 'block', fontSize: '18px' }} dir="ltr">
+            <strong className="amount-nowrap" style={{ display: 'block', fontSize: '18px', marginTop: '2px' }} dir="ltr">
               {formatMoney(summary.totalDiscounts, 'Rs', prefs.numberFormat)}
             </strong>
           </div>
@@ -210,9 +226,9 @@ export function SalesHistory() {
             </h2>
             <div style={{ display: 'grid', gap: '6px' }}>
               {summary.topItems.map(item => (
-                <div key={item.name} className="flex items-center justify-between text-sm">
-                  <span>{item.name} ({item.qty})</span>
-                  <strong dir="ltr">{formatMoney(item.revenuePaisa, 'Rs', prefs.numberFormat)}</strong>
+                <div key={item.name} className="flex items-center justify-between text-sm gap-2">
+                  <span className="truncate">{item.name} ({item.qty})</span>
+                  <strong className="amount-nowrap" dir="ltr">{formatMoney(item.revenuePaisa, 'Rs', prefs.numberFormat)}</strong>
                 </div>
               ))}
             </div>
@@ -226,55 +242,122 @@ export function SalesHistory() {
           </div>
         ) : (
           <div style={{ display: 'grid', gap: '10px' }}>
-            {filteredSales.map(sale => {
+            {filteredSales.map((sale, idx) => {
               const profit = computeSaleGrossProfit(sale);
+              const saleNum = String(1001 + (filteredSales.length - 1 - idx));
+              const customerLabel = sale.customerId
+                ? customerNameById.get(sale.customerId) || t('walkInCustomer')
+                : t('walkInCustomer');
+              const itemPreview = sale.lines
+                .slice(0, 2)
+                .map(l => l.name)
+                .join(', ');
+              const itemCountText =
+                sale.lines.length === 1
+                  ? t('itemSingular')
+                  : t('itemPlural', { count: String(sale.lines.length) });
+              const timeStr = sale.createdAt
+                ? new Date(sale.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                : '';
+
               return (
-                <div key={sale.id} className="v3-card" style={{ padding: '14px', display: 'grid', gap: '8px', opacity: sale.voidedAt ? 0.65 : 1 }}>
-                  <div className="flex items-center justify-between gap-2">
-                    <div>
-                      <strong style={{ fontSize: '15px' }}>
-                        {localDate(sale.date, language)} · #{sale.id.slice(-6)}
+                <div
+                  key={sale.id}
+                  className="v3-card"
+                  style={{
+                    padding: '12px 14px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '10px',
+                    opacity: sale.voidedAt ? 0.6 : 1,
+                  }}
+                >
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <strong style={{ fontSize: '14px', textDecoration: sale.voidedAt ? 'line-through' : 'none' }}>
+                        {t('saleNumber', { num: saleNum })} · {customerLabel}
                       </strong>
-                      <div className="text-xs text-muted">
-                        {sale.lines.length} {t('items')} · {sale.paymentMethod.toUpperCase()}
-                        {sale.voidedAt && ` · ${t('voided')}`}
-                      </div>
-                    </div>
-                    <div style={{ textAlign: 'end' }}>
-                      <strong style={{ fontSize: '16px' }} dir="ltr">
-                        {formatMoney(sale.totalPaisa, 'Rs', prefs.numberFormat)}
-                      </strong>
-                      {!sale.voidedAt && (
-                        <div className="text-xs" style={{ color: 'var(--color-payable)' }} dir="ltr">
-                          {t('profit')}: {formatMoney(profit, 'Rs', prefs.numberFormat)}
-                        </div>
+                      <span className="budget-state-badge is-ok" style={{ fontSize: '10px', textTransform: 'uppercase' }}>
+                        {sale.paymentMethod}
+                      </span>
+                      {sale.voidedAt && (
+                        <span className="budget-state-badge is-over" style={{ fontSize: '10px' }}>
+                          {t('voided')}
+                        </span>
                       )}
+                    </div>
+                    <div className="text-xs text-muted truncate" style={{ marginTop: '3px' }}>
+                      {[localDate(sale.date, language), timeStr, itemCountText, itemPreview]
+                        .filter(Boolean)
+                        .join(' · ')}
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2">
-                    <Link to={`/sales/${sale.id}/receipt`} className="button button-secondary desktop-compact-btn">
-                      <Printer size={14} aria-hidden="true" />
-                      <span>{t('shareReceipt')}</span>
-                    </Link>
+                  <div style={{ textAlign: 'end', flexShrink: 0 }}>
+                    <strong
+                      className="amount-nowrap"
+                      style={{ fontSize: '15px', textDecoration: sale.voidedAt ? 'line-through' : 'none' }}
+                      dir="ltr"
+                    >
+                      {formatMoney(sale.totalPaisa, 'Rs', prefs.numberFormat)}
+                    </strong>
                     {!sale.voidedAt && (
-                      <button
-                        type="button"
-                        className="button button-secondary desktop-compact-btn"
-                        style={{ color: 'var(--color-owed)' }}
-                        onClick={() => setVoidTarget(sale)}
-                      >
-                        <Ban size={14} aria-hidden="true" />
-                        <span>{t('voidSale')}</span>
-                      </button>
+                      <div className="text-xs amount-nowrap" style={{ color: 'var(--color-muted)' }} dir="ltr">
+                        {t('profit')}: {formatMoney(profit, 'Rs', prefs.numberFormat)}
+                      </div>
                     )}
                   </div>
+
+                  <button
+                    type="button"
+                    className="icon-button"
+                    style={{ width: '44px', height: '44px', flexShrink: 0 }}
+                    aria-label={t('saleReceipt')}
+                    onClick={() => setMenuSale(sale)}
+                  >
+                    <MoreVertical size={18} aria-hidden="true" />
+                  </button>
                 </div>
               );
             })}
           </div>
         )}
       </div>
+
+      {menuSale && (
+        <BottomSheet
+          title={t('saleReceipt')}
+          onDismiss={() => setMenuSale(null)}
+        >
+          <div className="stack" style={{ gap: '10px' }}>
+            <Link
+              to={`/sales/${menuSale.id}/receipt`}
+              className="button button-secondary"
+              style={{ minHeight: '44px', justifyContent: 'flex-start', gap: '10px' }}
+              onClick={() => setMenuSale(null)}
+            >
+              <Printer size={18} aria-hidden="true" />
+              <span>{t('shareReceipt')}</span>
+            </Link>
+            {!menuSale.voidedAt && (
+              <button
+                type="button"
+                className="button button-secondary"
+                style={{ minHeight: '44px', justifyContent: 'flex-start', gap: '10px', color: 'var(--color-owed)' }}
+                onClick={() => {
+                  const target = menuSale;
+                  setMenuSale(null);
+                  setVoidTarget(target);
+                }}
+              >
+                <Ban size={18} aria-hidden="true" />
+                <span>{t('voidSale')}</span>
+              </button>
+            )}
+          </div>
+        </BottomSheet>
+      )}
 
       {voidTarget && (
         <Modal

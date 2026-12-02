@@ -668,5 +668,11 @@
   "sectionStock": "Stock",
   "sectionCodes": "Codes",
   "marginPreview": "Margin Rs {amount} ({pct}%)",
-  "addNewCategory": "+ Add new"
+  "addNewCategory": "+ Add new",
+  "searchOrScan": "Search or scan",
+  "reviewCart": "Review",
+  "itemSingular": "1 item",
+  "itemPlural": "{count} items",
+  "walkInCustomer": "Walk-in",
+  "saleNumber": "Sale #{num}"
 }

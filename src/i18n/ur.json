@@ -668,5 +668,11 @@
   "sectionStock": "اسٹاک",
   "sectionCodes": "کوڈز",
   "marginPreview": "منافع {amount} روپے ({pct}%)",
-  "addNewCategory": "+ نیا شامل کریں"
+  "addNewCategory": "+ نیا شامل کریں",
+  "searchOrScan": "تلاش یا اسکین کریں",
+  "reviewCart": "جائزہ لیں",
+  "itemSingular": "1 شے",
+  "itemPlural": "{count} اشیاء",
+  "walkInCustomer": "عام گاہک",
+  "saleNumber": "فروخت #{num}"
 }
