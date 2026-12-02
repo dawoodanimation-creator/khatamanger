@@ -1,4 +1,5 @@
 import type { Ledger } from '../models/ledger';
+import type { QuarantineItem, SyncOutboxItem } from '../models/journal';
 import { decodeLedger } from '../utils/backup';
 
 export const STORAGE_KEY = 'khata-preview.ledger.v1';
@@ -7,9 +8,14 @@ export const IDB_LOAD_CONFIRMED_KEY = 'khata-preview.idb_load_confirmed';
 export const STORAGE_KEY_PRE_IDB = `${STORAGE_KEY}_pre_idb`;
 
 export const DB_NAME = 'khata_db';
-export const DB_VERSION = 1;
+export const DB_VERSION = 2;
 export const STORE_LEDGER = 'ledger_store';
 export const STORE_PHOTOS = 'photo_store';
+export const STORE_JOURNAL_ENTRIES = 'journalEntries';
+export const STORE_JOURNAL_LINES = 'journalLines';
+export const STORE_ACCOUNTS = 'accounts';
+export const STORE_SYNC_OUTBOX = 'syncOutbox';
+export const STORE_QUARANTINE = 'quarantine';
 
 export interface StorageAdapter {
   name: 'indexeddb' | 'localstorage' | 'memory';
@@ -39,6 +45,21 @@ export function openDatabase(): Promise<IDBDatabase> {
       }
       if (!db.objectStoreNames.contains(STORE_PHOTOS)) {
         db.createObjectStore(STORE_PHOTOS);
+      }
+      if (!db.objectStoreNames.contains(STORE_JOURNAL_ENTRIES)) {
+        db.createObjectStore(STORE_JOURNAL_ENTRIES, { keyPath: 'id' });
+      }
+      if (!db.objectStoreNames.contains(STORE_JOURNAL_LINES)) {
+        db.createObjectStore(STORE_JOURNAL_LINES, { keyPath: 'id' });
+      }
+      if (!db.objectStoreNames.contains(STORE_ACCOUNTS)) {
+        db.createObjectStore(STORE_ACCOUNTS, { keyPath: 'id' });
+      }
+      if (!db.objectStoreNames.contains(STORE_SYNC_OUTBOX)) {
+        db.createObjectStore(STORE_SYNC_OUTBOX, { keyPath: 'id' });
+      }
+      if (!db.objectStoreNames.contains(STORE_QUARANTINE)) {
+        db.createObjectStore(STORE_QUARANTINE, { keyPath: 'id' });
       }
     };
     req.onsuccess = () => resolve(req.result);
@@ -368,4 +389,68 @@ export async function migrateLocalStorageToIndexedDB(
     const errorMsg = err instanceof Error ? err.message : String(err);
     return { migrated: false, error: errorMsg };
   }
+}
+
+// --- Phase 2: Sync Outbox & Quarantine helpers (IndexedDB) ---
+
+async function idbPut<T extends { id: string }>(storeName: string, value: T): Promise<void> {
+  const db = await openDatabase();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, 'readwrite');
+    tx.objectStore(storeName).put(value);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+async function idbGetAll<T>(storeName: string): Promise<T[]> {
+  const db = await openDatabase();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, 'readonly');
+    const req = tx.objectStore(storeName).getAll();
+    req.onsuccess = () => resolve((req.result as T[]) ?? []);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function idbDelete(storeName: string, id: string): Promise<void> {
+  const db = await openDatabase();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, 'readwrite');
+    tx.objectStore(storeName).delete(id);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+export async function enqueueOutbox(item: SyncOutboxItem): Promise<void> {
+  if (typeof indexedDB === 'undefined') return;
+  await idbPut(STORE_SYNC_OUTBOX, item);
+}
+
+export async function getOutboxItems(): Promise<SyncOutboxItem[]> {
+  if (typeof indexedDB === 'undefined') return [];
+  return idbGetAll<SyncOutboxItem>(STORE_SYNC_OUTBOX);
+}
+
+export async function dequeueOutbox(id: string): Promise<void> {
+  if (typeof indexedDB === 'undefined') return;
+  await idbDelete(STORE_SYNC_OUTBOX, id);
+}
+
+export async function moveToQuarantine(item: SyncOutboxItem, reason: string): Promise<void> {
+  if (typeof indexedDB === 'undefined') return;
+  const qItem: QuarantineItem = {
+    id: item.id,
+    payload: item.payload,
+    reason,
+    failedAt: new Date().toISOString(),
+  };
+  await idbPut(STORE_QUARANTINE, qItem);
+  await idbDelete(STORE_SYNC_OUTBOX, item.id);
+}
+
+export async function getQuarantineItems(): Promise<QuarantineItem[]> {
+  if (typeof indexedDB === 'undefined') return [];
+  return idbGetAll<QuarantineItem>(STORE_QUARANTINE);
 }

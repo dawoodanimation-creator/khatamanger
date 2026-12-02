@@ -14,6 +14,7 @@ import { TransactionForm } from './screens/TransactionForm';
 import { Backup } from './screens/Backup';
 import { MonthlySummary } from './screens/MonthlySummary';
 import { ExpensesHome } from './screens/ExpensesHome';
+import { AccountingReports } from './screens/AccountingReports';
 import { ExpenseForm } from './screens/ExpenseForm';
 import { ExpenseReports } from './screens/ExpenseReports';
 import { ExpenseCategoriesSettings } from './screens/ExpenseCategoriesSettings';
@@ -237,6 +238,7 @@ function AppShell() {
             <Route path="/settings/backup" element={<Backup/>}/>
             <Route path="/settings/categories" element={<ExpenseCategoriesSettings/>}/>
             <Route path="/expenses" element={useMode === 'khata' ? <Navigate to="/" replace/> : <ExpensesHome/>}/>
+            <Route path="/accounting-reports" element={<AccountingReports/>}/>
             <Route path="/expenses/new" element={useMode === 'khata' ? <Navigate to="/" replace/> : <ExpenseForm/>}/>
             <Route path="/expenses/:expenseId/edit" element={useMode === 'khata' ? <Navigate to="/" replace/> : <ExpenseForm/>}/>
             <Route path="/expenses/reports" element={useMode === 'khata' ? <Navigate to="/" replace/> : <ExpenseReports/>}/>

@@ -4,6 +4,7 @@ import type { CategoryBudget, Expense, ExpenseCategory } from './expense';
 import type { Product } from './product';
 import type { StockMovement } from './stockMovement';
 import type { Sale } from './sale';
+import type { Account, JournalEntry, JournalLine } from './journal';
 
 export type Language = 'en' | 'ur';
 export type UseMode = 'khata' | 'expenses' | 'both';
@@ -88,12 +89,15 @@ export interface Ledger {
   products?: Product[];
   stockMovements?: StockMovement[];
   sales?: Sale[];
+  accounts?: Account[];
+  journalEntries?: JournalEntry[];
+  journalLines?: JournalLine[];
   isDemo?: boolean;
   demoLoadedAt?: string;
 }
 
 export interface LedgerBackup extends Ledger {
-  schemaVersion: 5;
+  schemaVersion: 5 | 6;
   exportedAt: string;
   photos?: Record<string, string>;
 }

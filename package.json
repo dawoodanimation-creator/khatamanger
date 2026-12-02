@@ -16,6 +16,7 @@
   "dependencies": {
     "@fontsource/inter": "^5.2.6",
     "@fontsource/noto-nastaliq-urdu": "^5.2.5",
+    "@supabase/supabase-js": "^2.120.0",
     "@zxing/browser": "^0.2.1",
     "lucide-react": "^0.468.0",
     "react": "^19.1.1",
