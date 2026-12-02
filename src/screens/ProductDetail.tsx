@@ -10,6 +10,7 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { Header } from '../components/Header';
+import { PageLoading } from '../components/PageLoading';
 import { BottomSheet } from '../components/BottomSheet';
 import { Modal } from '../components/Modal';
 import { useLedger } from '../state/LedgerContext';
@@ -22,7 +23,7 @@ export function ProductDetail() {
   const { t } = useI18n();
   const navigate = useNavigate();
   const { productId } = useParams();
-  const { ledger, deleteProduct, adjustStock, getProductPhoto } = useLedger();
+  const { ledger, isHydrated, deleteProduct, adjustStock, getProductPhoto } = useLedger();
 
   const product = (ledger.products ?? []).find(p => p.id === productId);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
@@ -86,6 +87,7 @@ export function ProductDetail() {
     return productMovements.filter(m => m.reason === movementFilter);
   }, [productMovements, movementFilter]);
 
+  if (!isHydrated) return <PageLoading backTo="/items" />;
   if (!product) {
     return (
       <>

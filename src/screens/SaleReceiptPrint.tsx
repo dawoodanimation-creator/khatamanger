@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useParams, Link } from 'react-router';
 import { Printer } from 'lucide-react';
 import { Header } from '../components/Header';
+import { PageLoading } from '../components/PageLoading';
 import { useI18n } from '../i18n';
 import { useLedger } from '../state/LedgerContext';
 import { useUiPrefs } from '../state/UiPrefsContext';
@@ -11,11 +12,12 @@ import { getActiveShop } from '../utils/shops';
 
 export function SaleReceiptPrint() {
   const { saleId } = useParams();
-  const { ledger } = useLedger();
+  const { ledger, isHydrated } = useLedger();
   const { prefs } = useUiPrefs();
   const { t, language } = useI18n();
   const [paperSize, setPaperSize] = useState<'a4' | '58mm'>('58mm');
 
+  if (!isHydrated) return <PageLoading backTo="/sales" />;
   const sale = (ledger.sales ?? []).find(s => s.id === saleId);
   if (!sale) {
     return (

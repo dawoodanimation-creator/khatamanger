@@ -18,6 +18,8 @@ import { formatMoney } from '../utils/numberFormat';
 import { Header } from '../components/Header';
 import { BottomSheet } from '../components/BottomSheet';
 import { MissingCustomer } from '../components/MissingCustomer';
+import { PageLoading } from '../components/PageLoading';
+import type { Customer } from '../models/customer';
 import { categoriesForShopTypes, quickItemsForShopTypes } from '../utils/shopPresets';
 import type { TransactionItem, TransactionKind } from '../models/transaction';
 import type { Product } from '../models/product';
@@ -51,9 +53,20 @@ function computeDefaultDueDate(defaultDueDays?: number): string {
 
 export function TransactionForm({ kind }: { kind: TransactionKind }) {
   const { customerId } = useParams();
+  const { ledger, isHydrated } = useLedger();
+  const customer = ledger.customers.find(c => c.id === customerId);
+
+  if (!isHydrated) {
+    return <PageLoading backTo={customerId ? customerPath(customerId) : '/'} />;
+  }
+  if (!customer) return <MissingCustomer />;
+
+  return <TransactionFormInner kind={kind} customer={customer} />;
+}
+
+function TransactionFormInner({ kind, customer }: { kind: TransactionKind; customer: Customer }) {
   const { ledger, addTransaction, writeError } = useLedger();
   const { prefs, addCustomUdhaarCategory, recordQuickItems } = useUiPrefs();
-  const customer = ledger.customers.find(c => c.id === customerId);
   const { t, language } = useI18n();
   const navigate = useNavigate();
 
@@ -120,8 +133,6 @@ export function TransactionForm({ kind }: { kind: TransactionKind }) {
       window.visualViewport?.removeEventListener('scroll', handleResize);
     };
   }, []);
-
-  if (!customer) return <MissingCustomer />;
 
   const backTo = customerPath(customer.id);
   const credit = kind === 'credit';
@@ -314,7 +325,7 @@ export function TransactionForm({ kind }: { kind: TransactionKind }) {
       return;
     }
 
-    if (!bypassDuplicate && findRecentDuplicateTransaction(ledger.transactions, customerId!, kind, paisa!)) {
+    if (!bypassDuplicate && findRecentDuplicateTransaction(ledger.transactions, customer.id, kind, paisa!)) {
       setDuplicateConfirm(true);
       return;
     }
@@ -339,7 +350,7 @@ export function TransactionForm({ kind }: { kind: TransactionKind }) {
       const saved = await addTransaction(
         {
           id: transactionId.current,
-          customerId: customerId!,
+          customerId: customer.id,
           kind,
           amountPaisa: paisa!,
           date: `${date}T00:00:00.000`,

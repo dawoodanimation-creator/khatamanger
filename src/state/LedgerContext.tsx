@@ -40,6 +40,7 @@ import * as mutations from './mutations';
 export interface LedgerState {
   writeError: () => TranslationKey;
   ledger: Ledger;
+  isHydrated: boolean;
   revision: string | null;
   loadError: boolean;
   storageError: TranslationKey | null;
@@ -100,6 +101,9 @@ function snapshot() {
 
 export function LedgerProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState(snapshot);
+  const [isHydrated, setIsHydrated] = useState(
+    () => snapshot().raw !== null || getStorageAdapter().name !== 'indexeddb'
+  );
   const errorRef = useRef<TranslationKey>('saveNotCompleted');
   const [storageError, setStorageError] = useState<TranslationKey | null>(null);
 
@@ -175,9 +179,13 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
       }
     }
 
-    initStorage().catch(() => {
-      setStorageFallbackWarning(true);
-    });
+    initStorage()
+      .catch(() => {
+        setStorageFallbackWarning(true);
+      })
+      .finally(() => {
+        setIsHydrated(true);
+      });
 
     try {
       if (typeof localStorage !== 'undefined') {
@@ -309,6 +317,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
   const value: LedgerState = {
     writeError: () => errorRef.current,
     ledger,
+    isHydrated,
     revision: state.raw,
     loadError: state.loadError,
     storageError,

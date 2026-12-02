@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, Route, Routes } from 'react-router';
+import { TransactionForm } from '../screens/TransactionForm';
 import { emptyLedger, type Ledger } from '../models/ledger';
 import { computeSaleGrossProfit, computeSaleLineTotal } from '../models/sale';
 import { completeSale, voidSale, saveProduct, adjustStock } from '../state/mutations';
@@ -358,5 +359,48 @@ describe('Phase I (Part F) - Rich Pakistani Demo Dataset & Invariants', () => {
       }
       expect(balanceFor(ledger, c.id)).toBe(expected);
     }
+  });
+});
+
+describe('Fix Round - TransactionForm Hooks Order & Async Hydration', () => {
+  test('renders TransactionForm without hooks error when customer transitions from missing/empty to populated', () => {
+    localStorage.setItem(
+      STORAGE_KEY,
+      encodeLedger({
+        ...emptyLedger(),
+        settings: { language: 'en', darkMode: false, onboarded: true, useMode: 'both' },
+        customers: [],
+      })
+    );
+
+    render(
+      <MemoryRouter initialEntries={['/customer/c_async/credit']}>
+        <LedgerProvider>
+          <UiPrefsProvider>
+            <Routes>
+              <Route path="/customer/:customerId/credit" element={<TransactionForm kind="credit" />} />
+            </Routes>
+          </UiPrefsProvider>
+        </LedgerProvider>
+      </MemoryRouter>
+    );
+
+    // Initially missing customer screen
+    expect(screen.getByText(/no longer exists/i)).toBeTruthy();
+
+    // Now populate ledger via storage event (simulating async hydration)
+    localStorage.setItem(
+      STORAGE_KEY,
+      encodeLedger({
+        ...emptyLedger(),
+        settings: { language: 'en', darkMode: false, onboarded: true, useMode: 'both' },
+        customers: [{ id: 'c_async', name: 'Async Tariq', phone: '03001112223', note: '', shopId: 'shop_default' }],
+      })
+    );
+    fireEvent(window, new StorageEvent('storage', { key: STORAGE_KEY }));
+
+    // Form renders cleanly with zero React hooks #310 error
+    expect(screen.getByText('Async Tariq')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Save/i })).toBeTruthy();
   });
 });

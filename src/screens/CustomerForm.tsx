@@ -5,6 +5,7 @@ import { Header } from '../components/Header';
 import { Modal } from '../components/Modal';
 import { CustomerContext } from '../components/CustomerContext';
 import { MissingCustomer } from '../components/MissingCustomer';
+import { PageLoading } from '../components/PageLoading';
 import { useI18n, type TranslationKey } from '../i18n';
 import { useLedger } from '../state/LedgerContext';
 import { useUiPrefs } from '../state/UiPrefsContext';
@@ -30,7 +31,7 @@ const BUILTIN_CUSTOMER_CATEGORIES: Array<{ value: string; labelKey: TranslationK
 
 export function CustomerForm() {
   const { customerId } = useParams();
-  const { ledger, saveCustomer, addTransaction, writeError } = useLedger();
+  const { ledger, isHydrated, saveCustomer, addTransaction, writeError } = useLedger();
   const { prefs, addCustomCustomerCategory } = useUiPrefs();
   const existing = customerId ? ledger.customers.find(c => c.id === customerId) : undefined;
   const { t } = useI18n();
@@ -101,6 +102,7 @@ export function CustomerForm() {
     return findCustomerDuplicateMatches(ledger.customers, { id: '', name, phone });
   }, [existing, ledger.customers, name, phone]);
 
+  if (customerId && !isHydrated) return <PageLoading backTo={customerPath(customerId)} />;
   if (customerId && !existing) return <MissingCustomer />;
   const backTo = existing ? customerPath(existing.id) : '/';
 

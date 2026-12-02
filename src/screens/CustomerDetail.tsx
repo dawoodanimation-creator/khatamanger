@@ -48,10 +48,11 @@ import { daysSinceBackup } from '../utils/backupHelper';
 import { buildStatementPdfFileName, statementWhatsAppLink } from '../utils/statementShare';
 import { getAvatarPalette, getInitials } from '../utils/avatar';
 import { getActiveShop } from '../utils/shops';
+import { PageLoading } from '../components/PageLoading';
 
 export function CustomerDetail() {
   const { customerId } = useParams();
-  const { ledger, deleteCustomer, deleteTransaction, addTransaction, saveCustomer, writeError } = useLedger();
+  const { ledger, isHydrated, deleteCustomer, deleteTransaction, addTransaction, saveCustomer, writeError } = useLedger();
   const { prefs, togglePinCustomer } = useUiPrefs();
   const customer = ledger.customers.find(c => c.id === customerId);
   const { t, language, direction } = useI18n();
@@ -102,6 +103,7 @@ export function CustomerDetail() {
     return groups;
   }, [customer, history, language]);
 
+  if (!isHydrated) return <PageLoading backTo="/" />;
   if (!customer) return <MissingCustomer />;
 
   const customerShop =

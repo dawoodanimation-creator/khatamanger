@@ -3,6 +3,7 @@ import { useParams } from 'react-router';
 import { Printer } from 'lucide-react';
 import { Header } from '../components/Header';
 import { MissingCustomer } from '../components/MissingCustomer';
+import { PageLoading } from '../components/PageLoading';
 import { useI18n } from '../i18n';
 import { useLedger } from '../state/LedgerContext';
 import { useUiPrefs } from '../state/UiPrefsContext';
@@ -14,7 +15,7 @@ import { getActiveShop } from '../utils/shops';
 
 export function StatementPrint() {
   const { customerId } = useParams();
-  const { ledger } = useLedger();
+  const { ledger, isHydrated } = useLedger();
   const { prefs } = useUiPrefs();
   const { t, language } = useI18n();
 
@@ -24,6 +25,7 @@ export function StatementPrint() {
     [ledger, customer]
   );
 
+  if (!isHydrated) return <PageLoading backTo={customerId ? customerPath(customerId) : '/'} />;
   if (!customer) return <MissingCustomer />;
 
   const balance = balanceFor(ledger, customer.id);
