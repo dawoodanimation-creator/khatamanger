@@ -7,7 +7,6 @@ import {
   Clock,
   MessageCircle,
   MessageSquare,
-  Plus,
   Search,
   ShoppingCart,
   SlidersHorizontal,
@@ -502,16 +501,6 @@ export function Home() {
           </div>
         )}
       </div>
-
-      {/* Round 56px Floating Action Button */}
-      <Link
-        className="v3-fab"
-        to="/customers/new"
-        aria-label={t('addFirstCustomer')}
-        title={t('addCustomer')}
-      >
-        <Plus size={24} aria-hidden="true" />
-      </Link>
 
       {/* Bulk Overdue Reminders Checklist Sheet */}
       {showBulkRemindSheet && (

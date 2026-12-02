@@ -651,5 +651,7 @@
   "resetFilters": "Reset",
   "catVip": "VIP",
   "attentionAlerts": "{count} alerts",
-  "attentionTitle": "Needs attention"
+  "attentionTitle": "Needs attention",
+  "navBillsShort": "Bills",
+  "navReportsShort": "Reports"
 }

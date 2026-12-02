@@ -651,5 +651,7 @@
   "resetFilters": "ری سیٹ",
   "catVip": "وی آئی پی",
   "attentionAlerts": "{count} انتباہات",
-  "attentionTitle": "توجہ درکار ہے"
+  "attentionTitle": "توجہ درکار ہے",
+  "navBillsShort": "بلز",
+  "navReportsShort": "رپورٹس"
 }

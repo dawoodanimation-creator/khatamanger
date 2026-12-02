@@ -14,29 +14,33 @@ export function BottomNav() {
   const isReports = pathname === '/expenses/reports';
   const isSettings = pathname === '/settings';
 
-  const items = isKhataMode
+  const items: Array<{ to: string; label: string; fullLabel: string; icon: typeof BookOpen; active: boolean }> = isKhataMode
     ? [
         {
           to: '/',
           label: t('navKhata'),
+          fullLabel: t('navKhata'),
           icon: BookOpen,
           active: pathname === '/' || pathname === '/summary',
         },
         {
           to: '/items',
           label: t('navItems') || 'Items',
+          fullLabel: t('navItems') || 'Items',
           icon: Package,
           active: pathname.startsWith('/items'),
         },
         {
           to: '/sales',
           label: t('sales'),
+          fullLabel: t('sales'),
           icon: ShoppingCart,
           active: pathname.startsWith('/sales'),
         },
         {
           to: '/settings',
           label: t('navSettings'),
+          fullLabel: t('navSettings'),
           icon: Settings,
           active: isSettings,
         },
@@ -45,24 +49,28 @@ export function BottomNav() {
         {
           to: '/expenses',
           label: t('navExpenses'),
+          fullLabel: t('navExpenses'),
           icon: ReceiptText,
           active: isExpensesHome,
         },
         {
           to: '/expenses?tab=bills',
-          label: t('budgetsAndBills'),
+          label: t('navBillsShort'),
+          fullLabel: t('budgetsAndBills'),
           icon: Wallet,
           active: isBillsTab,
         },
         {
           to: '/expenses/reports',
-          label: t('expenseReports'),
+          label: t('navReportsShort'),
+          fullLabel: t('expenseReports'),
           icon: BarChart3,
           active: isReports,
         },
         {
           to: '/settings',
           label: t('navSettings'),
+          fullLabel: t('navSettings'),
           icon: Settings,
           active: isSettings,
         },
@@ -82,11 +90,13 @@ export function BottomNav() {
             to={item.to}
             className={`bottom-nav-item ${item.active ? 'is-active' : ''}`}
             aria-current={item.active ? 'page' : undefined}
+            aria-label={item.fullLabel}
+            title={item.fullLabel}
           >
             <span className="v3-nav-pill">
               <Icon size={20} aria-hidden="true" />
             </span>
-            <span>{item.label}</span>
+            <span className="bottom-nav-label">{item.label}</span>
           </Link>
         );
       })}

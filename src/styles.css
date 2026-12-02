@@ -3637,4 +3637,49 @@ a.desktop-kpi-card:hover {
     margin-top: 8px;
     margin-bottom: 6px;
   }
+  .page-content,
+  .home-content {
+    padding-bottom: calc(72px + 56px + 16px) !important;
+  }
+}
+.bottom-nav-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  font-size: 11px;
+  line-height: 1.2;
+}
+.customer-balance,
+.v3-row-amount,
+.v3-hero-amount,
+.amount-nowrap {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.section-heading {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-muted);
+  margin: 16px 0 8px;
+}
+.home-status-scroll-wrap {
+  position: relative;
+}
+.home-status-scroll-wrap::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 28px;
+  pointer-events: none;
+  background: linear-gradient(to left, var(--color-bg) 0%, transparent 100%);
+}
+[dir='rtl'] .home-status-scroll-wrap::after {
+  right: auto;
+  left: 0;
+  background: linear-gradient(to right, var(--color-bg) 0%, transparent 100%);
 }
