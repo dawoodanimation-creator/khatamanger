@@ -3,6 +3,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, test } from 'vitest
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { encodeCode128B, code128ToSvgBars } from './code128';
+import { computeChartAxisScale } from '../components/SalesExpensesChart';
 import {
   computeEan13CheckDigit,
   generateUniqueShopBarcode,
@@ -214,7 +215,7 @@ describe('Phase H - Desktop tables, Code128 encoder, and barcode labels', () => 
     );
 
     const tableContainer = screen.getByLabelText('Products & Stock');
-    const searchInput = screen.getByPlaceholderText(/Search name, barcode/i);
+    const searchInput = screen.getByPlaceholderText(/Search items/i);
 
     fireEvent.keyDown(tableContainer, { key: '/' });
     expect(document.activeElement).toBe(searchInput);
@@ -223,5 +224,23 @@ describe('Phase H - Desktop tables, Code128 encoder, and barcode labels', () => 
     fireEvent.keyDown(searchInput, { key: 'ArrowDown' });
     fireEvent.keyDown(tableContainer, { key: 'Enter' });
     expect(screen.getByText('Detail Opened')).toBeTruthy();
+  });
+
+  test('SalesExpensesChart caps y-axis at 95th percentile on large outlier', () => {
+    const normal = Array.from({ length: 10 }, (_, i) => ({
+      date: `2026-11-${String(i + 1).padStart(2, '0')}`,
+      label: `Nov ${i + 1}`,
+      salesPaisa: 10000 + i * 500,
+      expensesPaisa: 5000,
+    }));
+    expect(computeChartAxisScale(normal).isCapped).toBe(false);
+
+    const withOutlier = [
+      ...normal,
+      { date: '2026-11-20', label: 'Nov 20', salesPaisa: 500000, expensesPaisa: 5000 },
+    ];
+    const res = computeChartAxisScale(withOutlier);
+    expect(res.isCapped).toBe(true);
+    expect(res.axisMaxPaisa).toBeLessThan(500000);
   });
 });

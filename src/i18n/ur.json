@@ -584,5 +584,8 @@
   "selectProductPrompt": "تفصیلات دیکھنے کے لیے شے منتخب کریں",
   "installOnComputer": "اس کمپیوٹر پر انسٹال کریں",
   "appInstalled": "ایپ کے طور پر انسٹال ہے",
-  "installReadyHint": "ڈیسک ٹاپ ایپ کے طور پر آف لائن چلتا ہے"
+  "installReadyHint": "ڈیسک ٹاپ ایپ کے طور پر آف لائن چلتا ہے",
+  "searchItemsShort": "اشیاء تلاش کریں",
+  "searchCustomersShort": "گاہک تلاش کریں",
+  "chartCappedNote": "زیادہ سے زیادہ حد 95ویں فیصد پر؛ صحیح رقم کے لیے بار پر جائیں"
 }

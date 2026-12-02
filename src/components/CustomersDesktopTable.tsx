@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Search, Plus, Columns3, ArrowUpDown, AlertCircle } from 'lucide-react';
 import { useI18n } from '../i18n';
@@ -9,6 +9,7 @@ import { calculateCustomerOverdue } from '../utils/overdue';
 import { formatMoney } from '../utils/numberFormat';
 import { getActiveShop, getShopCustomers, getShopTransactions } from '../utils/shops';
 import { customerPath } from '../utils/routes';
+import { useMediaQuery } from '../utils/useMediaQuery';
 import {
   computeVirtualWindow,
   filterAndSortRows,
@@ -17,6 +18,7 @@ import {
 } from '../utils/tableUtils';
 
 type CustomerSortKey = 'name' | 'balance' | 'phone' | 'category';
+type CustomerColKey = 'phone' | 'category' | 'overdue';
 
 interface CustomersDesktopTableProps {
   selectedCustomerId?: string;
@@ -33,6 +35,7 @@ export function CustomersDesktopTable({
   const navigate = useNavigate();
   const { ledger } = useLedger();
   const { prefs } = useUiPrefs();
+  const isWideDesktop = useMediaQuery('(min-width: 1280px)');
 
   const searchRef = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -40,13 +43,16 @@ export function CustomersDesktopTable({
   const [sortBy, setSortBy] = useState<CustomerSortKey>('name');
   const [sortDir, setSortDir] = useState<SortDirection>('asc');
   const [scrollTop, setScrollTop] = useState(0);
+  const [hasHorizOverflow, setHasHorizOverflow] = useState(false);
   const [activeRow, setActiveRow] = useState(-1);
   const [showColMenu, setShowColMenu] = useState(false);
-  const [visibleCols, setVisibleCols] = useState({
-    phone: true,
-    category: true,
-    overdue: true,
-  });
+  const [userCols, setUserCols] = useState<Partial<Record<CustomerColKey, boolean>>>({});
+
+  const visibleCols = {
+    phone: userCols.phone ?? true,
+    category: userCols.category ?? isWideDesktop,
+    overdue: userCols.overdue ?? isWideDesktop,
+  };
 
   const activeShop = getActiveShop(ledger);
   const shopCustomers = useMemo(
@@ -99,6 +105,19 @@ export function CustomersDesktopTable({
       sortDir
     );
   }, [enriched, query, sortBy, sortDir]);
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const check = () => setHasHorizOverflow(el.scrollWidth > el.clientWidth + 2);
+    check();
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(check);
+      ro.observe(el);
+      return () => ro.disconnect();
+    }
+    return undefined;
+  }, [rows.length, visibleCols.phone, visibleCols.category, visibleCols.overdue]);
 
   const viewportHeight = 520;
   const win = computeVirtualWindow(rows.length, scrollTop, viewportHeight, ROW_HEIGHT, 8);
@@ -158,11 +177,20 @@ export function CustomersDesktopTable({
     }
   }
 
+  const colCount =
+    2 +
+    (visibleCols.phone ? 1 : 0) +
+    (visibleCols.category ? 1 : 0) +
+    (visibleCols.overdue ? 1 : 0);
+
   return (
     <div className="desktop-table-shell" onKeyDown={handleContainerKeyDown}>
       {/* Toolbar */}
       <div className="desktop-table-toolbar">
-        <div className="search-field flex items-center gap-2" style={{ marginTop: 0, flex: 1, minHeight: '40px', height: '40px' }}>
+        <div
+          className="search-field flex items-center gap-2"
+          style={{ marginTop: 0, flex: '1 1 180px', minWidth: '160px', minHeight: '40px', height: '40px' }}
+        >
           <Search size={16} className="search-icon" aria-hidden="true" />
           <input
             ref={searchRef}
@@ -172,8 +200,8 @@ export function CustomersDesktopTable({
               setQuery(e.target.value);
               setActiveRow(-1);
             }}
-            placeholder={`${t('search')} (/)`}
-            aria-label={t('search')}
+            placeholder={t('searchCustomersShort')}
+            aria-label={t('searchCustomersShort')}
           />
         </div>
 
@@ -194,7 +222,7 @@ export function CustomersDesktopTable({
                   <input
                     type="checkbox"
                     checked={visibleCols[col]}
-                    onChange={e => setVisibleCols(prev => ({ ...prev, [col]: e.target.checked }))}
+                    onChange={e => setUserCols(prev => ({ ...prev, [col]: e.target.checked }))}
                   />
                   <span>{col === 'phone' ? t('phone') : col === 'category' ? t('category') : t('filterOverdue')}</span>
                 </label>
@@ -213,22 +241,25 @@ export function CustomersDesktopTable({
       <div
         ref={scrollRef}
         tabIndex={0}
-        className="desktop-table-scroll"
+        className={`desktop-table-scroll ${hasHorizOverflow ? 'has-horiz-scroll' : ''}`}
         style={{ maxHeight: `${viewportHeight}px` }}
-        onScroll={e => setScrollTop(e.currentTarget.scrollTop)}
+        onScroll={e => {
+          setScrollTop(e.currentTarget.scrollTop);
+          setHasHorizOverflow(e.currentTarget.scrollWidth > e.currentTarget.clientWidth + 2);
+        }}
         aria-label={t('customers')}
       >
         <table className="desktop-data-table">
           <thead>
             <tr>
-              <th>
+              <th className="col-flex-name">
                 <button type="button" className="desktop-sort-btn" onClick={() => toggleSort('name')}>
                   <span>{t('name')}</span>
                   <ArrowUpDown size={13} aria-hidden="true" />
                 </button>
               </th>
               {visibleCols.phone && (
-                <th>
+                <th className="col-compact">
                   <button type="button" className="desktop-sort-btn" onClick={() => toggleSort('phone')}>
                     <span>{t('phone')}</span>
                     <ArrowUpDown size={13} aria-hidden="true" />
@@ -236,15 +267,15 @@ export function CustomersDesktopTable({
                 </th>
               )}
               {visibleCols.category && (
-                <th>
+                <th className="col-compact">
                   <button type="button" className="desktop-sort-btn" onClick={() => toggleSort('category')}>
                     <span>{t('category')}</span>
                     <ArrowUpDown size={13} aria-hidden="true" />
                   </button>
                 </th>
               )}
-              {visibleCols.overdue && <th>{t('statusLabel')}</th>}
-              <th style={{ textAlign: 'end' }}>
+              {visibleCols.overdue && <th className="col-compact">{t('statusLabel')}</th>}
+              <th className="col-compact-end" style={{ textAlign: 'end' }}>
                 <button
                   type="button"
                   className="desktop-sort-btn"
@@ -260,7 +291,7 @@ export function CustomersDesktopTable({
           <tbody>
             {win.offsetTop > 0 && (
               <tr aria-hidden="true" style={{ height: `${win.offsetTop}px` }}>
-                <td colSpan={5} style={{ padding: 0, border: 0 }} />
+                <td colSpan={colCount} style={{ padding: 0, border: 0 }} />
               </tr>
             )}
             {visibleSlice.map((row, idx) => {
@@ -278,19 +309,19 @@ export function CustomersDesktopTable({
                     openRow(row.customer.id);
                   }}
                 >
-                  <td>
+                  <td className="col-flex-name">
                     <strong className="desktop-cell-primary">{row.customer.name}</strong>
                   </td>
                   {visibleCols.phone && (
-                    <td dir="ltr" className="text-muted">
+                    <td dir="ltr" className="text-muted col-compact">
                       {row.customer.phone}
                     </td>
                   )}
                   {visibleCols.category && (
-                    <td className="text-muted">{row.customer.category || '—'}</td>
+                    <td className="text-muted col-compact">{row.customer.category || '—'}</td>
                   )}
                   {visibleCols.overdue && (
-                    <td>
+                    <td className="col-compact">
                       {row.isOverdue ? (
                         <span className="desktop-stock-pill" data-status="out">
                           <AlertCircle size={12} aria-hidden="true" /> {t('filterOverdue')}
@@ -300,7 +331,7 @@ export function CustomersDesktopTable({
                       )}
                     </td>
                   )}
-                  <td style={{ textAlign: 'end', fontWeight: 700 }} dir="ltr">
+                  <td className="col-compact-end" style={{ textAlign: 'end', fontWeight: 700 }} dir="ltr">
                     <span
                       style={{
                         color:
@@ -326,7 +357,7 @@ export function CustomersDesktopTable({
                   height: `${Math.max(0, win.totalHeight - (win.offsetTop + visibleSlice.length * ROW_HEIGHT))}px`,
                 }}
               >
-                <td colSpan={5} style={{ padding: 0, border: 0 }} />
+                <td colSpan={colCount} style={{ padding: 0, border: 0 }} />
               </tr>
             )}
           </tbody>

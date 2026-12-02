@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import {
   Search,
@@ -20,6 +20,7 @@ import { formatStockQty, getStockStatus } from '../utils/stock';
 import { exportProductsToCsv } from '../utils/productCsv';
 import { downloadCsvFile } from '../utils/csvExport';
 import { generateUniqueShopBarcode } from '../utils/barcodeLabels';
+import { useMediaQuery } from '../utils/useMediaQuery';
 import {
   computeVirtualWindow,
   filterAndSortRows,
@@ -30,6 +31,7 @@ import { Modal } from './Modal';
 import type { Product } from '../models/product';
 
 type ItemSortKey = 'name' | 'category' | 'salePrice' | 'stock';
+type ItemColKey = 'barcode' | 'sku' | 'category' | 'costPrice' | 'salePrice' | 'stock';
 
 interface ItemsDesktopTableProps {
   selectedProductId?: string;
@@ -48,6 +50,8 @@ export function ItemsDesktopTable({
   const navigate = useNavigate();
   const { ledger, saveProduct, adjustStock, deleteProduct } = useLedger();
   const { prefs } = useUiPrefs();
+  const isWideDesktop = useMediaQuery('(min-width: 1280px)');
+  const isExtraWide = useMediaQuery('(min-width: 1360px)');
 
   const searchRef = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -56,16 +60,19 @@ export function ItemsDesktopTable({
   const [sortBy, setSortBy] = useState<ItemSortKey>('name');
   const [sortDir, setSortDir] = useState<SortDirection>('asc');
   const [scrollTop, setScrollTop] = useState(0);
+  const [hasHorizOverflow, setHasHorizOverflow] = useState(false);
   const [activeRow, setActiveRow] = useState(-1);
   const [showColMenu, setShowColMenu] = useState(false);
-  const [visibleCols, setVisibleCols] = useState({
-    barcode: true,
-    sku: false,
-    category: true,
-    costPrice: false,
-    salePrice: true,
-    stock: true,
-  });
+  const [userCols, setUserCols] = useState<Partial<Record<ItemColKey, boolean>>>({});
+
+  const visibleCols = {
+    barcode: userCols.barcode ?? isExtraWide,
+    sku: userCols.sku ?? false,
+    category: userCols.category ?? isWideDesktop,
+    costPrice: userCols.costPrice ?? false,
+    salePrice: userCols.salePrice ?? true,
+    stock: userCols.stock ?? true,
+  };
 
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [editingCell, setEditingCell] = useState<{
@@ -118,6 +125,19 @@ export function ItemsDesktopTable({
       sortDir
     );
   }, [shopProducts, lowStockOnly, query, sortBy, sortDir]);
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const check = () => setHasHorizOverflow(el.scrollWidth > el.clientWidth + 2);
+    check();
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(check);
+      ro.observe(el);
+      return () => ro.disconnect();
+    }
+    return undefined;
+  }, [rows.length, visibleCols.barcode, visibleCols.sku, visibleCols.category, visibleCols.costPrice, visibleCols.salePrice, visibleCols.stock]);
 
   const viewportHeight = 520;
   const win = computeVirtualWindow(rows.length, scrollTop, viewportHeight, ROW_HEIGHT, 8);
@@ -324,7 +344,10 @@ export function ItemsDesktopTable({
     <div className="desktop-table-shell" onKeyDown={handleContainerKeyDown}>
       {/* Toolbar */}
       <div className="desktop-table-toolbar">
-        <div className="search-field flex items-center gap-2" style={{ marginTop: 0, flex: 1, minHeight: '40px', height: '40px' }}>
+        <div
+          className="search-field flex items-center gap-2"
+          style={{ marginTop: 0, flex: '1 1 180px', minWidth: '150px', minHeight: '40px', height: '40px' }}
+        >
           <Search size={16} className="search-icon" aria-hidden="true" />
           <input
             ref={searchRef}
@@ -334,8 +357,8 @@ export function ItemsDesktopTable({
               setQuery(e.target.value);
               setActiveRow(-1);
             }}
-            placeholder={`${t('searchItemsPlaceholder')} (/)`}
-            aria-label={t('searchItemsPlaceholder')}
+            placeholder={t('searchItemsShort')}
+            aria-label={t('searchItemsShort')}
           />
         </div>
 
@@ -343,7 +366,7 @@ export function ItemsDesktopTable({
           type="button"
           className={`filter-chip ${lowStockOnly ? 'filter-chip-active' : ''}`}
           onClick={() => setLowStockOnly(v => !v)}
-          style={{ minHeight: '36px', height: '36px' }}
+          style={{ minHeight: '36px', height: '36px', padding: '0 12px' }}
         >
           <span>{t('lowStock')}</span>
         </button>
@@ -374,7 +397,7 @@ export function ItemsDesktopTable({
                   <input
                     type="checkbox"
                     checked={visibleCols[col]}
-                    onChange={e => setVisibleCols(prev => ({ ...prev, [col]: e.target.checked }))}
+                    onChange={e => setUserCols(prev => ({ ...prev, [col]: e.target.checked }))}
                   />
                   <span>{label}</span>
                 </label>
@@ -429,15 +452,18 @@ export function ItemsDesktopTable({
       <div
         ref={scrollRef}
         tabIndex={0}
-        className="desktop-table-scroll"
+        className={`desktop-table-scroll ${hasHorizOverflow ? 'has-horiz-scroll' : ''}`}
         style={{ maxHeight: `${viewportHeight}px` }}
-        onScroll={e => setScrollTop(e.currentTarget.scrollTop)}
+        onScroll={e => {
+          setScrollTop(e.currentTarget.scrollTop);
+          setHasHorizOverflow(e.currentTarget.scrollWidth > e.currentTarget.clientWidth + 2);
+        }}
         aria-label={t('items')}
       >
         <table className="desktop-data-table">
           <thead>
             <tr>
-              <th style={{ width: '40px' }}>
+              <th style={{ width: '34px' }}>
                 <input
                   type="checkbox"
                   checked={allVisibleSelected}
@@ -445,25 +471,29 @@ export function ItemsDesktopTable({
                   aria-label={t('selectAll')}
                 />
               </th>
-              <th>
+              <th className="col-flex-name">
                 <button type="button" className="desktop-sort-btn" onClick={() => toggleSort('name')}>
                   <span>{t('productName')}</span>
                   <ArrowUpDown size={13} aria-hidden="true" />
                 </button>
               </th>
-              {visibleCols.barcode && <th>{t('barcode')}</th>}
-              {visibleCols.sku && <th>{t('sku')}</th>}
+              {visibleCols.barcode && <th className="col-compact">{t('barcode')}</th>}
+              {visibleCols.sku && <th className="col-compact">{t('sku')}</th>}
               {visibleCols.category && (
-                <th>
+                <th className="col-compact">
                   <button type="button" className="desktop-sort-btn" onClick={() => toggleSort('category')}>
                     <span>{t('category')}</span>
                     <ArrowUpDown size={13} aria-hidden="true" />
                   </button>
                 </th>
               )}
-              {visibleCols.costPrice && <th style={{ textAlign: 'end' }}>{t('costPrice')}</th>}
+              {visibleCols.costPrice && (
+                <th className="col-compact-end" style={{ textAlign: 'end' }}>
+                  {t('costPrice')}
+                </th>
+              )}
               {visibleCols.salePrice && (
-                <th style={{ textAlign: 'end' }}>
+                <th className="col-compact-end" style={{ textAlign: 'end' }}>
                   <button
                     type="button"
                     className="desktop-sort-btn"
@@ -476,7 +506,7 @@ export function ItemsDesktopTable({
                 </th>
               )}
               {visibleCols.stock && (
-                <th style={{ textAlign: 'end' }}>
+                <th className="col-compact-end" style={{ textAlign: 'end' }}>
                   <button
                     type="button"
                     className="desktop-sort-btn"
@@ -516,7 +546,7 @@ export function ItemsDesktopTable({
                     openRow(p.id);
                   }}
                 >
-                  <td onClick={e => e.stopPropagation()}>
+                  <td style={{ width: '34px' }} onClick={e => e.stopPropagation()}>
                     <input
                       type="checkbox"
                       checked={selectedIds.has(p.id)}
@@ -524,27 +554,31 @@ export function ItemsDesktopTable({
                       aria-label={p.name}
                     />
                   </td>
-                  <td>
+                  <td className="col-flex-name">
                     <strong className="desktop-cell-primary">{p.name}</strong>
                   </td>
                   {visibleCols.barcode && (
-                    <td dir="ltr" className="text-muted text-xs">
+                    <td dir="ltr" className="text-muted text-xs col-compact">
                       {p.barcode || '—'}
                     </td>
                   )}
                   {visibleCols.sku && (
-                    <td dir="ltr" className="text-muted text-xs">
+                    <td dir="ltr" className="text-muted text-xs col-compact">
                       {p.sku || '—'}
                     </td>
                   )}
-                  {visibleCols.category && <td className="text-muted">{p.category || '—'}</td>}
+                  {visibleCols.category && (
+                    <td className="text-muted col-compact">{p.category || '—'}</td>
+                  )}
                   {visibleCols.costPrice && (
-                    <td style={{ textAlign: 'end' }} dir="ltr" className="text-muted">
-                      {formatMoney(p.costPricePaisa, 'Rs', prefs.numberFormat)}
+                    <td className="col-compact-end" style={{ textAlign: 'end' }} dir="ltr">
+                      <span className="text-muted">
+                        {formatMoney(p.costPricePaisa, 'Rs', prefs.numberFormat)}
+                      </span>
                     </td>
                   )}
                   {visibleCols.salePrice && (
-                    <td style={{ textAlign: 'end' }} dir="ltr" onClick={e => e.stopPropagation()}>
+                    <td className="col-compact-end" style={{ textAlign: 'end' }} dir="ltr" onClick={e => e.stopPropagation()}>
                       {isEditingPrice ? (
                         <input
                           type="number"
@@ -581,7 +615,7 @@ export function ItemsDesktopTable({
                     </td>
                   )}
                   {visibleCols.stock && (
-                    <td style={{ textAlign: 'end' }} onClick={e => e.stopPropagation()}>
+                    <td className="col-compact-end" style={{ textAlign: 'end' }} onClick={e => e.stopPropagation()}>
                       {isEditingStock ? (
                         <input
                           type="number"

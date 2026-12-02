@@ -27,7 +27,9 @@ export function CustomersWorkspace() {
           <CustomerDetail />
         ) : (
           <div className="v3-card desktop-empty-detail">
-            <BookOpen size={36} style={{ color: 'var(--color-primary)' }} aria-hidden="true" />
+            <span className="desktop-empty-icon" aria-hidden="true">
+              <BookOpen size={36} />
+            </span>
             <h2>{t('selectCustomerPrompt')}</h2>
             <p className="text-muted text-sm">{t('keyboardNavHint')}</p>
           </div>
@@ -60,7 +62,9 @@ export function ItemsWorkspace({ detailMode = false }: { detailMode?: boolean })
           <ProductDetail />
         ) : (
           <div className="v3-card desktop-empty-detail">
-            <Package size={36} style={{ color: 'var(--color-primary)' }} aria-hidden="true" />
+            <span className="desktop-empty-icon" aria-hidden="true">
+              <Package size={36} />
+            </span>
             <h2>{t('selectProductPrompt')}</h2>
             <p className="text-muted text-sm">{t('keyboardNavHint')}</p>
           </div>

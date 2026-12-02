@@ -584,5 +584,8 @@
   "selectProductPrompt": "Select a product to view details",
   "installOnComputer": "Install on this computer",
   "appInstalled": "Installed as app",
-  "installReadyHint": "Works offline as a desktop app"
+  "installReadyHint": "Works offline as a desktop app",
+  "searchItemsShort": "Search items",
+  "searchCustomersShort": "Search customers",
+  "chartCappedNote": "Y-axis capped at 95th percentile; hover or focus a bar for exact values"
 }
