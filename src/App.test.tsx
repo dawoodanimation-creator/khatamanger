@@ -125,7 +125,7 @@ test('reminder dialog contains the exact message and functional share URLs', asy
   const user = userEvent.setup();
   open('/customers/ali', seeded());
   const modal = screen.getByRole('region', { name: 'Send balance reminder' });
-  expect(within(modal).getByText('Assalam o Alaikum Ali, aap ka Rs 100.10 baqaya hai. Meherbani farma kar ada kar dein. Shukriya.')).toBeTruthy();
+  expect(within(modal).getByText('Assalam o Alaikum Ali, aap ka Rs 100.10 baqaya hai. Meherbani farma kar ada kar dein. Shukriya. (My Shop)')).toBeTruthy();
   await user.click(within(modal).getByRole('button', { name: 'WhatsApp' }));
   expect(screen.getByRole('link', { name: 'Send via WhatsApp' }).getAttribute('href')).toContain('https://wa.me/923001234567?text=');
   expect(screen.getByRole('link', { name: 'Send via SMS' }).getAttribute('href')).toContain('sms:03001234567?body=');
