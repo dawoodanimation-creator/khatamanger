@@ -8,7 +8,6 @@ import { themeVariables, tokens } from './theme/tokens';
 import { Home } from './screens/Home';
 import { Settings } from './screens/Settings';
 import { CustomerForm } from './screens/CustomerForm';
-import { CustomerDetail } from './screens/CustomerDetail';
 import { TransactionForm } from './screens/TransactionForm';
 import { Backup } from './screens/Backup';
 import { MonthlySummary } from './screens/MonthlySummary';
@@ -16,13 +15,18 @@ import { ExpensesHome } from './screens/ExpensesHome';
 import { ExpenseForm } from './screens/ExpenseForm';
 import { ExpenseReports } from './screens/ExpenseReports';
 import { ExpenseCategoriesSettings } from './screens/ExpenseCategoriesSettings';
-import { Items } from './screens/Items';
 import { ProductForm } from './screens/ProductForm';
-import { ProductDetail } from './screens/ProductDetail';
+import { CustomersWorkspace, ItemsWorkspace } from './screens/DesktopWorkspaces';
+import { DesktopDashboard } from './components/DesktopDashboard';
+import { DesktopSidebar } from './components/DesktopSidebar';
 import { BottomNav } from './components/BottomNav';
 import { Onboarding } from './components/Onboarding';
+import { useMediaQuery } from './utils/useMediaQuery';
 const StatementPrint = lazy(() =>
   import('./screens/StatementPrint').then(m => ({ default: m.StatementPrint }))
+);
+const BarcodeLabelsPrint = lazy(() =>
+  import('./screens/BarcodeLabelsPrint').then(m => ({ default: m.BarcodeLabelsPrint }))
 );
 export default function App() {
   const { t, language, direction } = useI18n();
@@ -34,6 +38,8 @@ export default function App() {
   const [swUpdateReady, setSwUpdateReady] = useState(false);
   const [onboardingDismissed, setOnboardingDismissed] = useState(false);
   const sectionScroll = useRef<Record<string, number>>({});
+  const isTabletOrDesktop = useMediaQuery('(min-width: 768px)');
+  const isDesktop = useMediaQuery('(min-width: 1024px)');
   const useMode = ledger.settings.useMode ?? 'both';
   const isExpensesSection = location.pathname.startsWith('/expenses');
   const sectionKey = isExpensesSection ? 'expenses' : 'khata';
@@ -90,6 +96,7 @@ export default function App() {
       <h2>{t('previewTitle')}</h2><p>{t('previewDescription')}</p>
     </aside>
     <div className="phone-frame"><div className="phone-screen"><div className="phone-sensor" aria-hidden="true" />
+      {isTabletOrDesktop && <DesktopSidebar />}
       <main className="phone-app" data-section={sectionKey} key={location.pathname} id="preview-app" aria-label={t('app')}>
         {isLocked ? (
           <div className="page-content empty-state flex flex-col items-center text-center" style={{ margin: 'auto 0' }}>
@@ -135,11 +142,12 @@ export default function App() {
           </div>
         ) : loadError && location.pathname !== '/settings/backup' ? <div className="page-content empty-state"><BookOpen/><h1>{t('loadError')}</h1><p>{t('previewStorageError')}</p><Link className="button button-primary" to="/settings/backup">{t('import')}</Link></div>
           : <><Routes>
-            <Route path="/" element={useMode === 'expenses' && ledger.settings.onboarded ? <Navigate to="/expenses" replace/> : <Home/>}/>
+            <Route path="/" element={useMode === 'expenses' && ledger.settings.onboarded ? <Navigate to="/expenses" replace/> : (isDesktop ? <DesktopDashboard/> : <Home/>)}/>
             <Route path="/settings" element={<Settings/>}/>
             <Route path="/summary" element={useMode === 'expenses' ? <Navigate to="/expenses/reports" replace/> : <MonthlySummary/>}/>
+            <Route path="/customers" element={<CustomersWorkspace/>}/>
             <Route path="/customers/new" element={<CustomerForm/>}/>
-            <Route path="/customer/:customerId" element={<CustomerDetail/>}/>
+            <Route path="/customer/:customerId" element={<CustomersWorkspace/>}/>
             <Route path="/customer/:customerId/edit" element={<CustomerForm/>}/>
             <Route path="/customer/:customerId/credit" element={<TransactionForm kind="credit"/>}/>
             <Route path="/customer/:customerId/payment" element={<TransactionForm kind="payment"/>}/>
@@ -151,7 +159,7 @@ export default function App() {
                 </Suspense>
               }
             />
-            <Route path="/customers/:customerId" element={<CustomerDetail/>}/>
+            <Route path="/customers/:customerId" element={<CustomersWorkspace/>}/>
             <Route path="/customers/:customerId/edit" element={<CustomerForm/>}/>
             <Route path="/customers/:customerId/credit" element={<TransactionForm kind="credit"/>}/>
             <Route path="/customers/:customerId/payment" element={<TransactionForm kind="payment"/>}/>
@@ -163,9 +171,17 @@ export default function App() {
                 </Suspense>
               }
             />
-            <Route path="/items" element={<Items />} />
+            <Route path="/items" element={<ItemsWorkspace />} />
             <Route path="/items/new" element={<ProductForm />} />
-            <Route path="/items/:productId" element={<ProductDetail />} />
+            <Route
+              path="/items/labels"
+              element={
+                <Suspense fallback={<div className="page-content" />}>
+                  <BarcodeLabelsPrint />
+                </Suspense>
+              }
+            />
+            <Route path="/items/:productId" element={<ItemsWorkspace detailMode />} />
             <Route path="/items/:productId/edit" element={<ProductForm />} />
             <Route path="/settings/backup" element={<Backup/>}/>
             <Route path="/settings/categories" element={<ExpenseCategoriesSettings/>}/>
@@ -175,7 +191,7 @@ export default function App() {
             <Route path="/expenses/reports" element={useMode === 'khata' ? <Navigate to="/" replace/> : <ExpenseReports/>}/>
             <Route path="*" element={<div className="page-content empty-state"><h1>{t('notFound')}</h1><Link to="/" className="button button-primary">{t('home')}</Link></div>}/>
           </Routes>
-          {['/', '/items', '/expenses', '/settings', '/summary', '/expenses/reports'].includes(location.pathname) && <BottomNav/>}
+          {!isTabletOrDesktop && ['/', '/items', '/expenses', '/settings', '/summary', '/expenses/reports'].includes(location.pathname) && <BottomNav/>}
           {!onboardingDismissed && !ledger.settings.onboarded && ledger.customers.length === 0 && ledger.transactions.length === 0 && (ledger.expenses?.length ?? 0) === 0 && location.pathname === '/' && (
             <Onboarding onDismissed={() => setOnboardingDismissed(true)}/>
           )}

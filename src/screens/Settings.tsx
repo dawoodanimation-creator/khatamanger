@@ -20,6 +20,7 @@ import {
   Hash,
   Receipt,
   RefreshCw,
+  MonitorDown,
 } from 'lucide-react';
 import { Link } from 'react-router';
 import { Backup } from './Backup';
@@ -40,6 +41,7 @@ import { daysSinceBackup, shouldShowBackupBanner } from '../utils/backupHelper';
 import { downloadBackup } from '../utils/files';
 import { resizeQrImageFile } from '../utils/imageResize';
 import { getActiveShop } from '../utils/shops';
+import { usePwaInstall } from '../utils/usePwaInstall';
 import type { UseMode } from '../models/ledger';
 
 declare const __COMMIT_HASH__: string;
@@ -76,6 +78,7 @@ export function Settings() {
   const [devOpen, setDevOpen] = useState(false);
 
   const activeShop = getActiveShop(ledger);
+  const { canInstall, isInstalled, promptInstall } = usePwaInstall();
 
   function toggleShopType(id: string) {
     const next = shopTypes.includes(id)
@@ -420,6 +423,27 @@ export function Settings() {
       <section className="settings-group v3-rise" style={{ '--rise-idx': 5 } as React.CSSProperties}>
         <h2 className="v3-settings-group-label">{t('about')}</h2>
         <div className="v3-list-card">
+          {(canInstall || isInstalled) && (
+            <button
+              type="button"
+              className="v3-setting-row"
+              disabled={isInstalled}
+              onClick={() => void promptInstall()}
+            >
+              <span className="v3-cat-circle-40 v3-tint-green">
+                <MonitorDown size={20} aria-hidden="true" />
+              </span>
+              <span className="v3-setting-meta">
+                <strong className="v3-setting-title">
+                  {isInstalled ? t('appInstalled') : t('installOnComputer')}
+                </strong>
+                <span className="v3-setting-sub">{t('installReadyHint')}</span>
+              </span>
+              {!isInstalled && (
+                <ChevronRight size={18} className="text-muted shrink-0" aria-hidden="true" />
+              )}
+            </button>
+          )}
           <div className="v3-setting-row">
             <span className="v3-cat-circle-40 v3-tint-neutral">
               <Info size={20} aria-hidden="true" />
