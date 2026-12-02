@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
   AlertTriangle,
-  ArrowUpDown,
   BarChart3,
   Bell,
   ChevronDown,
@@ -11,6 +10,7 @@ import {
   Plus,
   Search,
   ShoppingCart,
+  SlidersHorizontal,
   Store,
   UserPlus,
   X,
@@ -47,6 +47,8 @@ export function Home() {
   const [filter, setFilter] = useState<CustomerFilter>('all');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [udhaarCatFilter, setUdhaarCatFilter] = useState<string>('all');
+  const [balanceRangeFilter, setBalanceRangeFilter] = useState<'all' | 'gt1000' | 'gt5000' | 'gt10000'>('all');
+  const [showFilterSheet, setShowFilterSheet] = useState(false);
   const [showBulkRemindSheet, setShowBulkRemindSheet] = useState(false);
   const [showShopSwitcher, setShowShopSwitcher] = useState(false);
   const [showBillsModal, setShowBillsModal] = useState(false);
@@ -165,13 +167,17 @@ export function Home() {
       }
 
       const bal = index.balances.get(c.id) ?? 0;
+      if (balanceRangeFilter === 'gt1000' && Math.abs(bal) <= 100000) return false;
+      if (balanceRangeFilter === 'gt5000' && Math.abs(bal) <= 500000) return false;
+      if (balanceRangeFilter === 'gt10000' && Math.abs(bal) <= 1000000) return false;
+
       if (filter === 'receive') return bal > 0;
       if (filter === 'pay') return bal < 0;
       if (filter === 'settled') return bal === 0;
       if (filter === 'overdue') return overdueByCustomer.has(c.id);
       return true;
     });
-  }, [sorted, query, filter, categoryFilter, udhaarCatFilter, index.balances, index.histories, overdueByCustomer]);
+  }, [sorted, query, filter, categoryFilter, udhaarCatFilter, balanceRangeFilter, index.balances, index.histories, overdueByCustomer]);
 
   const pinnedSet = useMemo(() => new Set(prefs.pinnedCustomerIds), [prefs.pinnedCustomerIds]);
   const showBackupBanner = shouldShowBackupBanner(
@@ -190,13 +196,21 @@ export function Home() {
     setFilter('all');
     setCategoryFilter('all');
     setUdhaarCatFilter('all');
+    setBalanceRangeFilter('all');
   }
+
+  const hasAdvancedFilters =
+    categoryFilter !== 'all' ||
+    udhaarCatFilter !== 'all' ||
+    balanceRangeFilter !== 'all' ||
+    prefs.sortOrder !== 'recent';
 
   const hasFilterOrSearch =
     query.trim().length > 0 ||
     filter !== 'all' ||
     categoryFilter !== 'all' ||
-    udhaarCatFilter !== 'all';
+    udhaarCatFilter !== 'all' ||
+    balanceRangeFilter !== 'all';
 
   const shopTitle = activeShop.name.trim() || t('app');
   const hasMultipleShops = (ledger.shops?.length ?? 1) >= 2;
@@ -354,83 +368,79 @@ export function Home() {
           </div>
 
           {shopCustomers.length > 0 && (
-            <div className="sort-control-wrapper" title={t('sortBy')}>
-              <ArrowUpDown size={18} className="text-muted" aria-hidden="true" />
-              <select
-                className="sort-select-minimal"
-                aria-label={t('sortBy')}
-                value={prefs.sortOrder}
-                onChange={e => setSortOrder(e.target.value as SortOrder)}
-              >
-                <option value="recent">{t('sortRecent')}</option>
-                <option value="highest">{t('sortHighest')}</option>
-                <option value="name">{t('sortName')}</option>
-                <option value="oldest">{t('sortOldest')}</option>
-              </select>
-            </div>
+            <button
+              type="button"
+              className={`home-filter-trigger-btn ${hasAdvancedFilters ? 'is-active' : ''}`}
+              aria-label={t('filters')}
+              onClick={() => setShowFilterSheet(true)}
+            >
+              <SlidersHorizontal size={16} aria-hidden="true" />
+              <span>{t('filters')}</span>
+              {hasAdvancedFilters && <span className="home-filter-dot" aria-hidden="true" />}
+            </button>
           )}
         </div>
 
-        {/* Filters: Simple underlined text tabs */}
+        {/* Status Tabs with horizontal scroll + edge fade */}
         {shopCustomers.length > 0 && (
           <FilterChips current={filter} onChange={setFilter} counts={counts} />
         )}
 
-        {/* Optional Customer Category Filter Chips */}
-        {availableCategories.length > 0 && (
-          <div
-            className="home-category-filter-row"
-            role="group"
-            aria-label={t('category')}
-          >
-            <button
-              type="button"
-              className={`choice-chip ${categoryFilter === 'all' ? 'is-active' : ''}`}
-              aria-pressed={categoryFilter === 'all'}
-              onClick={() => setCategoryFilter('all')}
-            >
-              {t('allCategories')}
-            </button>
-            {availableCategories.map(cat => (
+        {/* Active Advanced Filter Chips (removable) */}
+        {(categoryFilter !== 'all' || udhaarCatFilter !== 'all' || balanceRangeFilter !== 'all' || prefs.sortOrder !== 'recent') && (
+          <div className="home-active-filters-row" role="region" aria-label={t('filters')}>
+            {categoryFilter !== 'all' && (
               <button
-                key={cat}
                 type="button"
-                className={`choice-chip ${categoryFilter === cat ? 'is-active' : ''}`}
-                aria-pressed={categoryFilter === cat}
-                onClick={() => setCategoryFilter(categoryFilter === cat ? 'all' : cat)}
+                className="home-active-filter-chip"
+                onClick={() => setCategoryFilter('all')}
               >
-                {categoryLabels[cat] ?? cat}
+                <span>{categoryLabels[categoryFilter] ?? categoryFilter}</span>
+                <X size={13} aria-hidden="true" />
               </button>
-            ))}
-          </div>
-        )}
-
-        {/* Optional Udhaar Category Filter Chips */}
-        {availableUdhaarCategories.length > 0 && (
-          <div
-            className="home-category-filter-row"
-            role="group"
-            aria-label={t('udhaarCategoryFilter')}
-          >
-            <button
-              type="button"
-              className={`choice-chip ${udhaarCatFilter === 'all' ? 'is-active' : ''}`}
-              aria-pressed={udhaarCatFilter === 'all'}
-              onClick={() => setUdhaarCatFilter('all')}
-            >
-              {t('udhaarCategoryFilter')}: {t('filterAll')}
-            </button>
-            {availableUdhaarCategories.map(cat => (
+            )}
+            {udhaarCatFilter !== 'all' && (
               <button
-                key={cat}
                 type="button"
-                className={`choice-chip ${udhaarCatFilter === cat ? 'is-active' : ''}`}
-                aria-pressed={udhaarCatFilter === cat}
-                onClick={() => setUdhaarCatFilter(udhaarCatFilter === cat ? 'all' : cat)}
+                className="home-active-filter-chip"
+                onClick={() => setUdhaarCatFilter('all')}
               >
-                {cat}
+                <span>{udhaarCatFilter}</span>
+                <X size={13} aria-hidden="true" />
               </button>
-            ))}
+            )}
+            {balanceRangeFilter !== 'all' && (
+              <button
+                type="button"
+                className="home-active-filter-chip"
+                onClick={() => setBalanceRangeFilter('all')}
+              >
+                <span>
+                  {balanceRangeFilter === 'gt1000'
+                    ? t('balanceGt1000')
+                    : balanceRangeFilter === 'gt5000'
+                    ? t('balanceGt5000')
+                    : t('balanceGt10000')}
+                </span>
+                <X size={13} aria-hidden="true" />
+              </button>
+            )}
+            {prefs.sortOrder !== 'recent' && (
+              <button
+                type="button"
+                className="home-active-filter-chip"
+                onClick={() => setSortOrder('recent')}
+              >
+                <span>
+                  {prefs.sortOrder === 'highest'
+                    ? t('sortHighest')
+                    : prefs.sortOrder === 'name'
+                    ? t('sortName')
+                    : t('sortOldest')}
+                </span>
+                <X size={13} aria-hidden="true" />
+              </button>
+            )}
           </div>
         )}
 
@@ -590,6 +600,149 @@ export function Home() {
         isOpen={showBillsModal}
         onClose={() => setShowBillsModal(false)}
       />
+
+      {/* Customer Filters BottomSheet */}
+      {showFilterSheet && (
+        <BottomSheet
+          title={t('filters')}
+          onDismiss={() => setShowFilterSheet(false)}
+          actions={
+            <div style={{ display: 'flex', gap: '8px', width: '100%' }}>
+              <button
+                type="button"
+                className="button button-secondary"
+                onClick={() => {
+                  setCategoryFilter('all');
+                  setUdhaarCatFilter('all');
+                  setBalanceRangeFilter('all');
+                  setSortOrder('recent');
+                }}
+              >
+                {t('resetFilters')}
+              </button>
+              <button
+                type="button"
+                className="button button-primary"
+                onClick={() => setShowFilterSheet(false)}
+              >
+                {t('applyFilters')}
+              </button>
+            </div>
+          }
+        >
+          <div className="stack" style={{ gap: '16px' }}>
+            {availableCategories.length > 0 && (
+              <div>
+                <div className="text-muted" style={{ fontSize: '0.85rem', fontWeight: 600, marginBottom: '8px' }}>
+                  {t('category')}
+                </div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                  <button
+                    type="button"
+                    className={`choice-chip ${categoryFilter === 'all' ? 'is-active' : ''}`}
+                    aria-pressed={categoryFilter === 'all'}
+                    onClick={() => setCategoryFilter('all')}
+                  >
+                    {t('allCategories')}
+                  </button>
+                  {availableCategories.map(cat => (
+                    <button
+                      key={cat}
+                      type="button"
+                      className={`choice-chip ${categoryFilter === cat ? 'is-active' : ''}`}
+                      aria-pressed={categoryFilter === cat}
+                      onClick={() => setCategoryFilter(categoryFilter === cat ? 'all' : cat)}
+                    >
+                      {categoryLabels[cat] ?? cat}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {availableUdhaarCategories.length > 0 && (
+              <div>
+                <div className="text-muted" style={{ fontSize: '0.85rem', fontWeight: 600, marginBottom: '8px' }}>
+                  {t('udhaarCategoryFilter')}
+                </div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                  <button
+                    type="button"
+                    className={`choice-chip ${udhaarCatFilter === 'all' ? 'is-active' : ''}`}
+                    aria-pressed={udhaarCatFilter === 'all'}
+                    onClick={() => setUdhaarCatFilter('all')}
+                  >
+                    {t('filterAll')}
+                  </button>
+                  {availableUdhaarCategories.map(cat => (
+                    <button
+                      key={cat}
+                      type="button"
+                      className={`choice-chip ${udhaarCatFilter === cat ? 'is-active' : ''}`}
+                      aria-pressed={udhaarCatFilter === cat}
+                      onClick={() => setUdhaarCatFilter(udhaarCatFilter === cat ? 'all' : cat)}
+                    >
+                      {cat}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div>
+              <div className="text-muted" style={{ fontSize: '0.85rem', fontWeight: 600, marginBottom: '8px' }}>
+                {t('balanceRange')}
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                {(
+                  [
+                    ['all', t('balanceAny')],
+                    ['gt1000', t('balanceGt1000')],
+                    ['gt5000', t('balanceGt5000')],
+                    ['gt10000', t('balanceGt10000')],
+                  ] as const
+                ).map(([val, label]) => (
+                  <button
+                    key={val}
+                    type="button"
+                    className={`choice-chip ${balanceRangeFilter === val ? 'is-active' : ''}`}
+                    aria-pressed={balanceRangeFilter === val}
+                    onClick={() => setBalanceRangeFilter(val)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <div className="text-muted" style={{ fontSize: '0.85rem', fontWeight: 600, marginBottom: '8px' }}>
+                {t('sortBy')}
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                {(
+                  [
+                    ['recent', t('sortRecent')],
+                    ['highest', t('sortHighest')],
+                    ['name', t('sortName')],
+                    ['oldest', t('sortOldest')],
+                  ] as const
+                ).map(([val, label]) => (
+                  <button
+                    key={val}
+                    type="button"
+                    className={`choice-chip ${prefs.sortOrder === val ? 'is-active' : ''}`}
+                    aria-pressed={prefs.sortOrder === val}
+                    onClick={() => setSortOrder(val as SortOrder)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </BottomSheet>
+      )}
     </>
   );
 }

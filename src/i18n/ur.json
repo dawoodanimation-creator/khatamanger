@@ -640,5 +640,13 @@
   "reason_lost": "گمشدہ",
   "reason_other": "دیگر",
   "modeSwitchLabel": "ورک اسپیس موڈ",
-  "budgetsAndBills": "بجٹ اور بل"
+  "budgetsAndBills": "بجٹ اور بل",
+  "filters": "فلٹرز",
+  "balanceRange": "بیلنس کی حد",
+  "balanceAny": "کوئی بھی بیلنس",
+  "balanceGt1000": "> 1,000 روپے",
+  "balanceGt5000": "> 5,000 روپے",
+  "balanceGt10000": "> 10,000 روپے",
+  "applyFilters": "مکمل",
+  "resetFilters": "ری سیٹ"
 }

@@ -28,23 +28,25 @@ export function FilterChips({ current, onChange, counts }: FilterChipsProps) {
   ];
 
   return (
-    <div className="v3-filter-scroll" role="radiogroup" aria-label="Customer filters">
-      {chips.map(chip => {
-        const isActive = current === chip.id;
-        return (
-          <button
-            key={chip.id}
-            type="button"
-            role="radio"
-            aria-checked={isActive}
-            className={`v3-pill-btn ${isActive ? 'is-active v3-pill-bounce' : ''}`}
-            onClick={() => onChange(chip.id)}
-          >
-            <span>{chip.label}</span>
-            <span className="v3-pill-count">{chip.count}</span>
-          </button>
-        );
-      })}
+    <div className="home-status-scroll-wrap">
+      <div className="home-status-scroll" role="radiogroup" aria-label="Customer filters">
+        {chips.map(chip => {
+          const isActive = current === chip.id;
+          return (
+            <button
+              key={chip.id}
+              type="button"
+              role="radio"
+              aria-checked={isActive}
+              className={`home-status-chip ${isActive ? 'is-active' : ''}`}
+              onClick={() => onChange(chip.id)}
+            >
+              <span>{chip.label}</span>
+              <span className="home-status-badge">{chip.count}</span>
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }

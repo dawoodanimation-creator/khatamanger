@@ -11,6 +11,8 @@ import { STORAGE_KEY } from '../state/storage';
 import { ModeSegmentedSwitch } from '../components/ModeSegmentedSwitch';
 import { BottomNav } from '../components/BottomNav';
 import { DesktopSidebar } from '../components/DesktopSidebar';
+import { Home } from '../screens/Home';
+import { UiPrefsProvider } from '../state/UiPrefsContext';
 import { migrateLedgerToV5 } from './migrationV5';
 import { decodeLedger, encodeLedger } from './backup';
 import { balanceFor } from './balance';
@@ -250,5 +252,67 @@ describe('Phase I (Part D) - Khata vs Expenses Mode Switch & Separated Nav', () 
       </MemoryRouter>
     );
     expect(screen.queryByRole('group', { name: 'Workspace mode' })).toBeNull();
+  });
+});
+
+describe('Phase I (Part E) - Khata Home Filters BottomSheet & Status Chips', () => {
+  test('renders status scroll chips and opens Filters BottomSheet for category, balance range & sort', () => {
+    // HTMLDialogElement.showModal mock for jsdom
+    if (typeof HTMLDialogElement !== 'undefined' && !HTMLDialogElement.prototype.showModal) {
+      HTMLDialogElement.prototype.showModal = function () {
+        this.setAttribute('open', '');
+      };
+      HTMLDialogElement.prototype.close = function () {
+        this.removeAttribute('open');
+      };
+    }
+
+    localStorage.setItem(
+      STORAGE_KEY,
+      encodeLedger({
+        ...emptyLedger(),
+        settings: { language: 'en', darkMode: false, onboarded: true, useMode: 'both' },
+        customers: [
+          { id: 'c1', name: 'Bilal Khan', phone: '03001112233', note: '', shopId: 'shop_default', category: 'regular' },
+          { id: 'c2', name: 'Sajid Ali', phone: '03004445566', note: '', shopId: 'shop_default', category: 'wholesale' },
+        ],
+        transactions: [
+          { id: 't1', customerId: 'c1', shopId: 'shop_default', kind: 'credit', amountPaisa: 600000, date: '2026-12-01', note: '', createdAt: '2026-12-01T10:00:00Z' },
+          { id: 't2', customerId: 'c2', shopId: 'shop_default', kind: 'credit', amountPaisa: 50000, date: '2026-12-01', note: '', createdAt: '2026-12-01T11:00:00Z' },
+        ],
+      })
+    );
+
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <LedgerProvider>
+          <UiPrefsProvider>
+            <ActiveSectionProvider>
+              <Home />
+            </ActiveSectionProvider>
+          </UiPrefsProvider>
+        </LedgerProvider>
+      </MemoryRouter>
+    );
+
+    expect(screen.getByText('Bilal Khan')).toBeTruthy();
+    expect(screen.getByText('Sajid Ali')).toBeTruthy();
+
+    // Open Filters BottomSheet
+    const filtersBtn = screen.getByRole('button', { name: 'Filters' });
+    fireEvent.click(filtersBtn);
+
+    // Filter by > Rs 5,000
+    fireEvent.click(screen.getByRole('button', { name: '> Rs 5,000' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+
+    // Only Bilal Khan (Rs 6,000) should remain visible (non-matches have hidden attr)
+    expect(screen.getByText('Bilal Khan').closest('[hidden]')).toBeNull();
+    expect(screen.getByText('Sajid Ali').closest('[hidden]')).toBeTruthy();
+
+    // Active filter chip should be shown and removable
+    const activeChip = screen.getByRole('button', { name: '> Rs 5,000' });
+    fireEvent.click(activeChip);
+    expect(screen.getByText('Sajid Ali').closest('[hidden]')).toBeNull();
   });
 });
