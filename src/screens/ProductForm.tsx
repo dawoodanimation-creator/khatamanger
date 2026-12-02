@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { Save, ScanBarcode } from 'lucide-react';
 import { Header } from '../components/Header';
@@ -38,6 +38,28 @@ export function ProductForm() {
   const [lowStockLevel, setLowStockLevel] = useState(
     existingProduct ? String(existingProduct.lowStockLevel) : '5'
   );
+  const [showNewCat, setShowNewCat] = useState(false);
+  const [newCatInput, setNewCatInput] = useState('');
+
+  const existingCategories = useMemo(() => {
+    const set = new Set<string>();
+    for (const p of ledger.products ?? []) {
+      if ((p.shopId === activeShopId || (!p.shopId && activeShopId === 'shop_default')) && p.category?.trim()) {
+        set.add(p.category.trim());
+      }
+    }
+    if (category.trim()) set.add(category.trim());
+    return Array.from(set).sort();
+  }, [ledger.products, activeShopId, category]);
+
+  const marginInfo = useMemo(() => {
+    const cost = parseFloat(costPrice);
+    const sale = parseFloat(salePrice);
+    if (isNaN(cost) || isNaN(sale) || sale <= 0) return null;
+    const diff = sale - cost;
+    const pct = Math.round((diff / sale) * 100);
+    return { diff: diff.toFixed(diff % 1 === 0 ? 0 : 2), pct };
+  }, [costPrice, salePrice]);
   const [initialStock, setInitialStock] = useState('0');
   const [note, setNote] = useState(existingProduct?.note || '');
   const [photoBlob, setPhotoBlob] = useState<Blob | null>(null);
@@ -137,7 +159,7 @@ export function ProductForm() {
       <form
         className="page-content"
         onSubmit={handleSubmit}
-        style={{ paddingBottom: '96px', display: 'grid', gap: '16px' }}
+        style={{ paddingBottom: '120px', display: 'grid', gap: '16px' }}
       >
         {error && (
           <div className="v3-amber-chip" role="alert">
@@ -145,71 +167,228 @@ export function ProductForm() {
           </div>
         )}
 
-        {/* Photo Picker */}
-        <ProductPhotoPicker
-          photoId={existingProduct?.photoId}
-          category={category}
-          onChange={blob => {
-            if (blob) {
-              setPhotoBlob(blob);
-              setPhotoRemoved(false);
-            } else {
-              setPhotoBlob(null);
-              setPhotoRemoved(true);
-            }
-          }}
-        />
-
-        {/* Product Name */}
-        <div className="form-field">
-          <label htmlFor="product-name">{t('productName') || 'Product Name'} *</label>
-          <input
-            id="product-name"
-            type="text"
-            className="form-control-input"
-            value={name}
-            onChange={e => setName(e.target.value)}
-            placeholder="e.g. Milk 1L, Sugar, Rice"
-            required
-            dir="auto"
-            data-entry-focus
+        {/* Basic Card */}
+        <section className="v3-form-card" style={{ padding: '16px', display: 'grid', gap: '14px' }}>
+          <h2 className="section-heading" style={{ margin: 0 }}>{t('sectionBasic')}</h2>
+          <ProductPhotoPicker
+            photoId={existingProduct?.photoId}
+            category={category}
+            onChange={blob => {
+              if (blob) {
+                setPhotoBlob(blob);
+                setPhotoRemoved(false);
+              } else {
+                setPhotoBlob(null);
+                setPhotoRemoved(true);
+              }
+            }}
           />
-        </div>
 
-        {/* Barcode with Scan button */}
-        <div className="form-field">
-          <label htmlFor="product-barcode">{t('barcode') || 'Barcode'}</label>
-          <div className="flex items-center gap-2">
+          <div className="form-field">
+            <label htmlFor="product-name">{t('productName') || 'Product Name'} *</label>
             <input
-              id="product-barcode"
+              id="product-name"
               type="text"
               className="form-control-input"
-              value={barcode}
-              onChange={e => setBarcode(e.target.value)}
-              placeholder="e.g. 896400012345"
-              dir="ltr"
-              style={{ flex: 1 }}
+              value={name}
+              onChange={e => setName(e.target.value)}
+              placeholder="e.g. Milk 1L, Sugar, Rice"
+              required
+              dir="auto"
+              data-entry-focus
             />
-            <button
-              type="button"
-              onClick={() => setIsScannerOpen(true)}
-              className="button button-secondary"
-              style={{
-                width: 'auto',
-                minHeight: '52px',
-                padding: '0 16px',
-                flexShrink: 0,
-              }}
-              title={t('scanBarcode') || 'Scan Barcode'}
-            >
-              <ScanBarcode size={18} aria-hidden="true" />
-              <span>{t('scan') || 'Scan'}</span>
-            </button>
           </div>
-        </div>
 
-        {/* SKU and Category Row */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+          <div className="form-field">
+            <label htmlFor="product-category">{t('category') || 'Category'}</label>
+            <div className="home-status-scroll-wrap">
+              <div className="v3-filter-scroll" role="group" aria-label={t('category') || 'Category'}>
+                {existingCategories.map(cat => {
+                  const active = category === cat;
+                  return (
+                    <button
+                      key={cat}
+                      type="button"
+                      className={`v3-pill-btn ${active ? 'is-active' : ''}`}
+                      aria-pressed={active}
+                      onClick={() => setCategory(active ? '' : cat)}
+                    >
+                      {cat}
+                    </button>
+                  );
+                })}
+                <button
+                  type="button"
+                  className="v3-pill-btn choice-chip-add"
+                  onClick={() => setShowNewCat(v => !v)}
+                >
+                  {t('addNewCategory')}
+                </button>
+              </div>
+            </div>
+            {showNewCat && (
+              <div className="flex items-center gap-2" style={{ marginTop: '8px' }}>
+                <input
+                  id="product-category"
+                  type="text"
+                  className="form-control-input"
+                  value={newCatInput}
+                  onChange={e => setNewCatInput(e.target.value)}
+                  placeholder="e.g. Grocery, Drinks"
+                  dir="auto"
+                  style={{ flex: 1 }}
+                />
+                <button
+                  type="button"
+                  className="button button-secondary"
+                  style={{ width: 'auto', minHeight: '44px', padding: '0 14px' }}
+                  onClick={() => {
+                    const clean = newCatInput.trim();
+                    if (clean) {
+                      setCategory(clean);
+                      setNewCatInput('');
+                      setShowNewCat(false);
+                    }
+                  }}
+                >
+                  {t('applyFilters')}
+                </button>
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* Pricing Card */}
+        <section className="v3-form-card" style={{ padding: '16px', display: 'grid', gap: '12px' }}>
+          <h2 className="section-heading" style={{ margin: 0 }}>{t('sectionPricing')}</h2>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+            <div className="form-field">
+              <label htmlFor="product-cost-price">{t('costPrice') || 'Cost Price (Rs)'}</label>
+              <input
+                id="product-cost-price"
+                type="number"
+                min="0"
+                step="any"
+                className="form-control-input"
+                value={costPrice}
+                onChange={e => setCostPrice(e.target.value)}
+                placeholder="0.00"
+                dir="ltr"
+              />
+            </div>
+
+            <div className="form-field">
+              <label htmlFor="product-sale-price">{t('salePrice') || 'Sale Price (Rs)'} *</label>
+              <input
+                id="product-sale-price"
+                type="number"
+                min="0"
+                step="any"
+                className="form-control-input"
+                value={salePrice}
+                onChange={e => setSalePrice(e.target.value)}
+                placeholder="0.00"
+                required
+                dir="ltr"
+              />
+            </div>
+          </div>
+          {marginInfo && (
+            <div className="text-xs font-semibold" style={{ color: Number(marginInfo.diff) >= 0 ? 'var(--color-payable)' : 'var(--color-owed)' }} dir="auto">
+              {t('marginPreview', { amount: marginInfo.diff, pct: String(marginInfo.pct) })}
+            </div>
+          )}
+        </section>
+
+        {/* Stock Card */}
+        <section className="v3-form-card" style={{ padding: '16px', display: 'grid', gap: '12px' }}>
+          <h2 className="section-heading" style={{ margin: 0 }}>{t('sectionStock')}</h2>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+            <div className="form-field">
+              <label htmlFor="product-unit">{t('unit') || 'Unit'}</label>
+              <select
+                id="product-unit"
+                className="form-control-input"
+                value={unit}
+                onChange={e => setUnit(e.target.value as ProductUnit)}
+                style={{ backgroundColor: 'var(--color-surface)', color: 'var(--color-text)', padding: '0 12px' }}
+              >
+                <option value="pcs">{t('unitPcs') || 'Pieces (pcs)'}</option>
+                <option value="kg">{t('unitKg') || 'Kilogram (kg)'}</option>
+                <option value="g">{t('unitG') || 'Gram (g)'}</option>
+                <option value="litre">{t('unitLitre') || 'Litre (L)'}</option>
+                <option value="dozen">{t('unitDozen') || 'Dozen'}</option>
+                <option value="packet">{t('unitPacket') || 'Packet'}</option>
+              </select>
+            </div>
+
+            <div className="form-field">
+              <label htmlFor="product-low-stock">{t('lowStockAlertLevel') || 'Low Stock Alert'}</label>
+              <input
+                id="product-low-stock"
+                type="number"
+                min="0"
+                step="any"
+                className="form-control-input"
+                value={lowStockLevel}
+                onChange={e => setLowStockLevel(e.target.value)}
+                placeholder="5"
+                dir="ltr"
+              />
+            </div>
+          </div>
+
+          {!isEdit && (
+            <div className="form-field">
+              <label htmlFor="product-initial-stock">{t('initialStockQty') || 'Initial Stock Quantity'}</label>
+              <input
+                id="product-initial-stock"
+                type="number"
+                step="any"
+                className="form-control-input"
+                value={initialStock}
+                onChange={e => setInitialStock(e.target.value)}
+                placeholder="0"
+                dir="ltr"
+              />
+            </div>
+          )}
+        </section>
+
+        {/* Codes & Notes Card */}
+        <section className="v3-form-card" style={{ padding: '16px', display: 'grid', gap: '12px' }}>
+          <h2 className="section-heading" style={{ margin: 0 }}>{t('sectionCodes')}</h2>
+          <div className="form-field">
+            <label htmlFor="product-barcode">{t('barcode') || 'Barcode'}</label>
+            <div className="flex items-center gap-2">
+              <input
+                id="product-barcode"
+                type="text"
+                className="form-control-input"
+                value={barcode}
+                onChange={e => setBarcode(e.target.value)}
+                placeholder="e.g. 896400012345"
+                dir="ltr"
+                style={{ flex: 1 }}
+              />
+              <button
+                type="button"
+                onClick={() => setIsScannerOpen(true)}
+                className="button button-secondary"
+                style={{
+                  width: 'auto',
+                  minHeight: '52px',
+                  padding: '0 16px',
+                  flexShrink: 0,
+                }}
+                title={t('scanBarcode') || 'Scan Barcode'}
+              >
+                <ScanBarcode size={18} aria-hidden="true" />
+                <span>{t('scan') || 'Scan'}</span>
+              </button>
+            </div>
+          </div>
+
           <div className="form-field">
             <label htmlFor="product-sku">{t('sku') || 'SKU'}</label>
             <input
@@ -224,129 +403,31 @@ export function ProductForm() {
           </div>
 
           <div className="form-field">
-            <label htmlFor="product-category">{t('category') || 'Category'}</label>
-            <input
-              id="product-category"
-              type="text"
-              className="form-control-input"
-              value={category}
-              onChange={e => setCategory(e.target.value)}
-              placeholder="e.g. Grocery, Drinks"
+            <label htmlFor="product-note">{t('notes') || 'Notes'}</label>
+            <textarea
+              id="product-note"
+              className="form-control-textarea"
+              rows={2}
+              value={note}
+              onChange={e => setNote(e.target.value)}
+              placeholder={t('productNotePlaceholder') || 'Optional details, brand, supplier...'}
               dir="auto"
             />
           </div>
+        </section>
+
+        {/* Sticky Save Bar */}
+        <div className="customer-form-sticky-bar v3-sticky-bar-72">
+          <button
+            type="submit"
+            disabled={isSubmitting}
+            className="button button-primary v3-btn-52"
+            style={{ width: '100%' }}
+          >
+            <Save size={18} aria-hidden="true" />
+            <span>{isSubmitting ? t('saving') || 'Saving...' : t('saveProduct') || 'Save Product'}</span>
+          </button>
         </div>
-
-        {/* Unit and Low Stock Level */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-          <div className="form-field">
-            <label htmlFor="product-unit">{t('unit') || 'Unit'}</label>
-            <select
-              id="product-unit"
-              className="form-control-input"
-              value={unit}
-              onChange={e => setUnit(e.target.value as ProductUnit)}
-              style={{ backgroundColor: 'var(--color-surface)', color: 'var(--color-text)', padding: '0 12px' }}
-            >
-              <option value="pcs">{t('unitPcs') || 'Pieces (pcs)'}</option>
-              <option value="kg">{t('unitKg') || 'Kilogram (kg)'}</option>
-              <option value="g">{t('unitG') || 'Gram (g)'}</option>
-              <option value="litre">{t('unitLitre') || 'Litre (L)'}</option>
-              <option value="dozen">{t('unitDozen') || 'Dozen'}</option>
-              <option value="packet">{t('unitPacket') || 'Packet'}</option>
-            </select>
-          </div>
-
-          <div className="form-field">
-            <label htmlFor="product-low-stock">{t('lowStockAlertLevel') || 'Low Stock Alert'}</label>
-            <input
-              id="product-low-stock"
-              type="number"
-              min="0"
-              step="any"
-              className="form-control-input"
-              value={lowStockLevel}
-              onChange={e => setLowStockLevel(e.target.value)}
-              placeholder="5"
-              dir="ltr"
-            />
-          </div>
-        </div>
-
-        {/* Pricing: Cost Price and Sale Price */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-          <div className="form-field">
-            <label htmlFor="product-cost-price">{t('costPrice') || 'Cost Price (Rs)'}</label>
-            <input
-              id="product-cost-price"
-              type="number"
-              min="0"
-              step="any"
-              className="form-control-input"
-              value={costPrice}
-              onChange={e => setCostPrice(e.target.value)}
-              placeholder="0.00"
-              dir="ltr"
-            />
-          </div>
-
-          <div className="form-field">
-            <label htmlFor="product-sale-price">{t('salePrice') || 'Sale Price (Rs)'} *</label>
-            <input
-              id="product-sale-price"
-              type="number"
-              min="0"
-              step="any"
-              className="form-control-input"
-              value={salePrice}
-              onChange={e => setSalePrice(e.target.value)}
-              placeholder="0.00"
-              required
-              dir="ltr"
-            />
-          </div>
-        </div>
-
-        {/* Initial Stock (Only on creation) */}
-        {!isEdit && (
-          <div className="form-field">
-            <label htmlFor="product-initial-stock">{t('initialStockQty') || 'Initial Stock Quantity'}</label>
-            <input
-              id="product-initial-stock"
-              type="number"
-              step="any"
-              className="form-control-input"
-              value={initialStock}
-              onChange={e => setInitialStock(e.target.value)}
-              placeholder="0"
-              dir="ltr"
-            />
-          </div>
-        )}
-
-        {/* Note / Description */}
-        <div className="form-field">
-          <label htmlFor="product-note">{t('notes') || 'Notes'}</label>
-          <textarea
-            id="product-note"
-            className="form-control-textarea"
-            rows={2}
-            value={note}
-            onChange={e => setNote(e.target.value)}
-            placeholder={t('productNotePlaceholder') || 'Optional details, brand, supplier...'}
-            dir="auto"
-          />
-        </div>
-
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className="button button-primary"
-          style={{ marginTop: '4px' }}
-        >
-          <Save size={18} aria-hidden="true" />
-          <span>{isSubmitting ? t('saving') || 'Saving...' : t('saveProduct') || 'Save Product'}</span>
-        </button>
       </form>
 
       {/* Barcode scanner sheet */}

@@ -660,5 +660,13 @@
   "exportDataHeading": "ڈیٹا برآمد کریں",
   "importDataHeading": "درآمد کریں",
   "backupStatusUpToDate": "تازہ ترین",
-  "backupStatusDue": "بیک اپ درکار"
+  "backupStatusDue": "بیک اپ درکار",
+  "showCodes": "کوڈ دکھائیں",
+  "compactView": "مختصر",
+  "sectionBasic": "بنیادی معلومات",
+  "sectionPricing": "قیمت",
+  "sectionStock": "اسٹاک",
+  "sectionCodes": "کوڈز",
+  "marginPreview": "منافع {amount} روپے ({pct}%)",
+  "addNewCategory": "+ نیا شامل کریں"
 }

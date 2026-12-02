@@ -16,6 +16,7 @@ import { getStockStatus, formatStockQty } from '../utils/stock';
 import { formatMoney } from '../utils/numberFormat';
 import { BarcodeScannerModal } from '../components/BarcodeScannerModal';
 import { useBarcodeScannerHardware } from '../utils/useBarcodeScannerHardware';
+import { getAvatarPalette, getInitials } from '../utils/avatar';
 
 export function Items() {
   const { t } = useI18n();
@@ -32,6 +33,8 @@ export function Items() {
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
   const [pageLimit, setPageLimit] = useState(50);
   const [isScannerOpen, setIsScannerOpen] = useState(false);
+  const [showCodes, setShowCodes] = useState(false);
+  const [compactView, setCompactView] = useState(false);
 
   const [photoUrls, setPhotoUrls] = useState<Record<string, string>>({});
 
@@ -147,7 +150,7 @@ export function Items() {
       <div className="flex items-center justify-between gap-3" style={{ marginBottom: '14px' }}>
         <div style={{ minWidth: 0 }}>
           <h1 style={{ fontSize: 'var(--type-size-title)', fontWeight: 700, margin: 0, lineHeight: 1.25 }}>
-            {t('items') || 'Products & Stock'}
+            {t('navItems') || 'Items'}
           </h1>
           <p style={{ fontSize: 'var(--type-size-xs)', color: 'var(--color-muted)', marginTop: '2px' }}>
             {shopProducts.length} {t('products') || 'products'}
@@ -156,16 +159,11 @@ export function Items() {
         <div className="flex items-center gap-2" style={{ flexShrink: 0 }}>
           <Link
             to="/sales/new"
-            className="button button-secondary"
-            style={{
-              width: 'auto',
-              minHeight: '44px',
-              padding: '0 12px',
-              whiteSpace: 'nowrap',
-            }}
+            className="icon-button"
+            aria-label={t('newSale')}
+            title={t('newSale')}
           >
-            <ShoppingCart size={17} aria-hidden="true" />
-            <span>{t('newSale')}</span>
+            <ShoppingCart size={20} aria-hidden="true" />
           </Link>
           <Link
             to="/items/new"
@@ -396,10 +394,30 @@ export function Items() {
           </Link>
         </div>
       ) : (
-        <div style={{ display: 'grid', gap: '10px' }}>
+        <>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '12px' }}>
+          <button
+            type="button"
+            className={`choice-chip ${showCodes ? 'is-active' : ''}`}
+            aria-pressed={showCodes}
+            onClick={() => setShowCodes(v => !v)}
+          >
+            {t('showCodes')}
+          </button>
+          <button
+            type="button"
+            className={`choice-chip ${compactView ? 'is-active' : ''}`}
+            aria-pressed={compactView}
+            onClick={() => setCompactView(v => !v)}
+          >
+            {t('compactView')}
+          </button>
+        </div>
+        <div style={{ display: 'grid', gap: compactView ? '6px' : '10px' }}>
           {visibleProducts.map(product => {
             const status = getStockStatus(product);
             const photoUrl = product.photoId ? photoUrls[product.photoId] : null;
+            const pal = getAvatarPalette(product.name, ledger.settings.darkMode);
 
             return (
               <Link
@@ -409,25 +427,27 @@ export function Items() {
                 style={{
                   display: 'flex',
                   alignItems: 'center',
-                  padding: '12px 14px',
+                  padding: compactView ? '8px 12px' : '12px 14px',
                   textDecoration: 'none',
                   color: 'inherit',
                   gap: '12px',
-                  minHeight: '68px',
+                  minHeight: compactView ? '56px' : '68px',
                 }}
               >
-                {/* Thumbnail */}
+                {/* Thumbnail or Colored Initial Tile */}
                 <div
                   style={{
-                    width: '48px',
-                    height: '48px',
+                    width: compactView ? '40px' : '48px',
+                    height: compactView ? '40px' : '48px',
                     borderRadius: '12px',
                     overflow: 'hidden',
-                    backgroundColor: 'var(--color-primary-soft)',
-                    color: 'var(--color-primary)',
+                    backgroundColor: photoUrl ? 'var(--color-primary-soft)' : pal.bg,
+                    color: photoUrl ? 'var(--color-primary)' : pal.fg,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
+                    fontWeight: 700,
+                    fontSize: compactView ? '14px' : '16px',
                     flexShrink: 0,
                   }}
                 >
@@ -438,7 +458,7 @@ export function Items() {
                       style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                     />
                   ) : (
-                    <Package size={22} aria-hidden="true" />
+                    getInitials(product.name)
                   )}
                 </div>
 
@@ -447,11 +467,13 @@ export function Items() {
                   <h3
                     style={{
                       margin: 0,
-                      fontSize: '15px',
+                      fontSize: compactView ? '14px' : '15px',
                       fontWeight: 600,
+                      lineHeight: 1.3,
+                      display: '-webkit-box',
+                      WebkitLineClamp: 2,
+                      WebkitBoxOrient: 'vertical',
                       overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap',
                       color: 'var(--color-text)',
                     }}
                   >
@@ -471,14 +493,14 @@ export function Items() {
                     }}
                   >
                     {product.category && <span>{product.category}</span>}
-                    {product.sku && <span>SKU: {product.sku}</span>}
-                    {product.barcode && <span dir="ltr">#{product.barcode}</span>}
+                    {showCodes && product.sku && <span>SKU: {product.sku}</span>}
+                    {showCodes && product.barcode && <span dir="ltr">#{product.barcode}</span>}
                   </div>
                 </div>
 
                 {/* Right: Stock Badge & Sale Price */}
                 <div style={{ textAlign: 'end', flexShrink: 0 }}>
-                  <div style={{ fontSize: '15px', fontWeight: 700, color: 'var(--color-text)' }} dir="ltr">
+                  <div className="amount-nowrap" style={{ fontSize: '15px', fontWeight: 700, color: 'var(--color-text)' }} dir="ltr">
                     {formatMoney(product.salePricePaisa, 'Rs')}
                   </div>
 
@@ -547,6 +569,7 @@ export function Items() {
             </button>
           )}
         </div>
+        </>
       )}
 
       {/* Barcode scanner sheet */}

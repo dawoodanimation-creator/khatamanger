@@ -660,5 +660,13 @@
   "exportDataHeading": "Export data",
   "importDataHeading": "Import",
   "backupStatusUpToDate": "Up to date",
-  "backupStatusDue": "Due"
+  "backupStatusDue": "Due",
+  "showCodes": "Show codes",
+  "compactView": "Compact",
+  "sectionBasic": "Basic",
+  "sectionPricing": "Pricing",
+  "sectionStock": "Stock",
+  "sectionCodes": "Codes",
+  "marginPreview": "Margin Rs {amount} ({pct}%)",
+  "addNewCategory": "+ Add new"
 }
