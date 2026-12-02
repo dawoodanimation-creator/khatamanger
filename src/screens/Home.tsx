@@ -24,6 +24,12 @@ import { CustomerCard } from '../components/CustomerCard';
 import { ShopSwitcherModal } from '../components/ShopSwitcherModal';
 import { BillsModal } from '../components/BillsModal';
 import { DemoBanner } from '../components/DemoBanner';
+import {
+  PRESET_CUSTOMER_CATEGORIES,
+  getUdhaarCategoryOptions,
+  translateCustomerCategory,
+} from '../utils/khataCategories';
+import { getAbVariant } from '../utils/abVariant';
 import { useLedger } from '../state/LedgerContext';
 import { useUiPrefs } from '../state/UiPrefsContext';
 import { useI18n } from '../i18n';
@@ -49,6 +55,7 @@ export function Home() {
   const [udhaarCatFilter, setUdhaarCatFilter] = useState<string>('all');
   const [balanceRangeFilter, setBalanceRangeFilter] = useState<'all' | 'gt1000' | 'gt5000' | 'gt10000'>('all');
   const [showFilterSheet, setShowFilterSheet] = useState(false);
+  const [showAllCatsInAb, setShowAllCatsInAb] = useState(false);
   const [showAttentionSheet, setShowAttentionSheet] = useState(false);
   const [attentionDismissed, setAttentionDismissed] = useState(false);
   const [showBulkRemindSheet, setShowBulkRemindSheet] = useState(false);
@@ -122,33 +129,68 @@ export function Home() {
     return { all: shopCustomers.length, receive, pay, settled, overdue };
   }, [shopCustomers, index.balances, overdueByCustomer]);
 
-  const availableCategories = useMemo(() => {
-    const set = new Set<string>();
+  const customerCategoryOptions = useMemo(() => {
+    const countsByKey = new Map<string, { value: string; count: number }>();
     for (const c of shopCustomers) {
-      if (c.category?.trim()) set.add(c.category.trim());
+      const clean = c.category?.trim();
+      if (!clean) continue;
+      const key = clean.toLowerCase();
+      const prev = countsByKey.get(key);
+      countsByKey.set(key, { value: prev?.value ?? clean, count: (prev?.count ?? 0) + 1 });
     }
-    return Array.from(set);
-  }, [shopCustomers]);
 
-  const categoryLabels: Record<string, string> = {
-    regular: t('catRegular'),
-    wholesale: t('catWholesale'),
-    vip: t('catVip'),
-    family: t('catFamily'),
-    'friend/neighbour': t('catFriend'),
-    staff: t('catStaff'),
-    supplier: t('catSupplier'),
-  };
-  const getCategoryLabel = (cat: string) =>
-    categoryLabels[cat.trim().toLowerCase()] ?? (cat.charAt(0).toUpperCase() + cat.slice(1));
+    const seen = new Set<string>();
+    const options: Array<{ value: string; label: string; count: number }> = [];
+    const addOpt = (value: string, label: string) => {
+      const key = value.trim().toLowerCase();
+      if (!key || seen.has(key)) return;
+      seen.add(key);
+      options.push({ value, label, count: countsByKey.get(key)?.count ?? 0 });
+    };
 
-  const availableUdhaarCategories = useMemo(() => {
-    const set = new Set<string>();
+    for (const preset of PRESET_CUSTOMER_CATEGORIES) {
+      addOpt(preset.value, t(preset.labelKey));
+    }
+    for (const custom of prefs.customCustomerCategories ?? []) {
+      addOpt(custom, custom);
+    }
+    for (const cfg of ledger.customerCategories ?? []) {
+      if (!cfg.hidden) {
+        addOpt(cfg.nameEn, language === 'ur' ? cfg.nameUr : cfg.nameEn);
+      }
+    }
+    for (const { value } of countsByKey.values()) {
+      addOpt(value, translateCustomerCategory(value, t));
+    }
+    return options;
+  }, [shopCustomers, prefs.customCustomerCategories, ledger.customerCategories, language, t]);
+
+  const getCategoryLabel = (cat: string) => translateCustomerCategory(cat, t);
+
+  const udhaarCategoryOptions = useMemo(() => {
+    const usedValues = new Map<string, number>();
     for (const tx of shopTransactions) {
-      if (tx.kind === 'credit' && tx.category?.trim()) set.add(tx.category.trim());
+      if (tx.kind === 'credit' && tx.category?.trim()) {
+        const clean = tx.category.trim();
+        usedValues.set(clean, (usedValues.get(clean) ?? 0) + 1);
+      }
     }
-    return Array.from(set);
-  }, [shopTransactions]);
+    return getUdhaarCategoryOptions({
+      shopTypes: ledger.settings.shopTypes,
+      customShopTypes: ledger.settings.customShopTypes,
+      customUdhaarCategories: prefs.customUdhaarCategories,
+      usedValues,
+      language,
+      t,
+    });
+  }, [
+    shopTransactions,
+    ledger.settings.shopTypes,
+    ledger.settings.customShopTypes,
+    prefs.customUdhaarCategories,
+    language,
+    t,
+  ]);
 
   const matchingCustomers = useMemo(() => {
     const search = query.trim().toLowerCase();
@@ -160,13 +202,22 @@ export function Home() {
         (c.address ? c.address.toLowerCase().includes(search) : false);
       if (!matchesSearch) return false;
 
-      if (categoryFilter !== 'all' && c.category !== categoryFilter) {
+      if (
+        categoryFilter !== 'all' &&
+        (c.category?.trim().toLowerCase() ?? '') !== categoryFilter.toLowerCase()
+      ) {
         return false;
       }
 
       if (udhaarCatFilter !== 'all') {
         const hist = index.histories.get(c.id) ?? [];
-        if (!hist.some(h => h.transaction.kind === 'credit' && h.transaction.category === udhaarCatFilter)) {
+        if (
+          !hist.some(
+            h =>
+              h.transaction.kind === 'credit' &&
+              (h.transaction.category?.trim().toLowerCase() ?? '') === udhaarCatFilter.toLowerCase()
+          )
+        ) {
           return false;
         }
       }
@@ -676,63 +727,96 @@ export function Home() {
           }
         >
           <div className="stack" style={{ gap: '20px' }}>
-            {availableCategories.length > 0 && (
-              <div>
-                <div className="text-muted" style={{ fontSize: '0.85rem', fontWeight: 600, marginTop: '4px', marginBottom: '10px' }}>
-                  {t('category')}
-                </div>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                  <button
-                    type="button"
-                    className={`choice-chip ${categoryFilter === 'all' ? 'is-active' : ''}`}
-                    aria-pressed={categoryFilter === 'all'}
-                    onClick={() => setCategoryFilter('all')}
-                  >
-                    {t('allCategories')}
-                  </button>
-                  {availableCategories.map(cat => (
-                    <button
-                      key={cat}
-                      type="button"
-                      className={`choice-chip ${categoryFilter === cat ? 'is-active' : ''}`}
-                      aria-pressed={categoryFilter === cat}
-                      onClick={() => setCategoryFilter(categoryFilter === cat ? 'all' : cat)}
-                    >
-                      {getCategoryLabel(cat)}
-                    </button>
-                  ))}
-                </div>
+            <div>
+              <div className="text-muted" style={{ fontSize: '0.85rem', fontWeight: 600, marginTop: '4px', marginBottom: '10px' }}>
+                {t('category')}
               </div>
-            )}
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                <button
+                  type="button"
+                  className={`choice-chip ${categoryFilter === 'all' ? 'is-active' : ''}`}
+                  aria-pressed={categoryFilter === 'all'}
+                  onClick={() => setCategoryFilter('all')}
+                >
+                  {t('allCategories')}
+                </button>
+                {(() => {
+                  const isAbB = import.meta.env.DEV && getAbVariant() === 'B';
+                  const usedOnly = customerCategoryOptions.filter(o => o.count > 0);
+                  const visibleCats =
+                    isAbB && !showAllCatsInAb && usedOnly.length > 0
+                      ? usedOnly
+                      : customerCategoryOptions;
+                  return (
+                    <>
+                      {visibleCats.map(opt => {
+                        const active = categoryFilter.toLowerCase() === opt.value.toLowerCase();
+                        return (
+                          <button
+                            key={opt.value}
+                            type="button"
+                            className={`choice-chip ${active ? 'is-active' : ''}`}
+                            aria-pressed={active}
+                            onClick={() => setCategoryFilter(active ? 'all' : opt.value)}
+                          >
+                            <span>{opt.label}</span>
+                            {opt.count > 0 && (
+                              <span className="home-status-badge" style={{ marginInlineStart: '4px' }}>
+                                {opt.count}
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                      {isAbB && !showAllCatsInAb && usedOnly.length > 0 && usedOnly.length < customerCategoryOptions.length && (
+                        <button
+                          type="button"
+                          className="choice-chip choice-chip-add"
+                          onClick={() => setShowAllCatsInAb(true)}
+                        >
+                          + {t('more')}
+                        </button>
+                      )}
+                    </>
+                  );
+                })()}
+              </div>
+            </div>
 
-            {availableUdhaarCategories.length > 0 && (
-              <div>
-                <div className="text-muted" style={{ fontSize: '0.85rem', fontWeight: 600, marginBottom: '8px' }}>
-                  {t('udhaarCategoryFilter')}
-                </div>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                  <button
-                    type="button"
-                    className={`choice-chip ${udhaarCatFilter === 'all' ? 'is-active' : ''}`}
-                    aria-pressed={udhaarCatFilter === 'all'}
-                    onClick={() => setUdhaarCatFilter('all')}
-                  >
-                    {t('filterAll')}
-                  </button>
-                  {availableUdhaarCategories.map(cat => (
-                    <button
-                      key={cat}
-                      type="button"
-                      className={`choice-chip ${udhaarCatFilter === cat ? 'is-active' : ''}`}
-                      aria-pressed={udhaarCatFilter === cat}
-                      onClick={() => setUdhaarCatFilter(udhaarCatFilter === cat ? 'all' : cat)}
-                    >
-                      {cat}
-                    </button>
-                  ))}
-                </div>
+            <div>
+              <div className="text-muted" style={{ fontSize: '0.85rem', fontWeight: 600, marginBottom: '8px' }}>
+                {t('udhaarCategoryFilter')}
               </div>
-            )}
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                <button
+                  type="button"
+                  className={`choice-chip ${udhaarCatFilter === 'all' ? 'is-active' : ''}`}
+                  aria-pressed={udhaarCatFilter === 'all'}
+                  onClick={() => setUdhaarCatFilter('all')}
+                >
+                  {t('filterAll')}
+                </button>
+                {udhaarCategoryOptions.map(opt => {
+                  const active = udhaarCatFilter.toLowerCase() === opt.value.toLowerCase();
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      className={`choice-chip ${active ? 'is-active' : ''}`}
+                      aria-pressed={active}
+                      onClick={() => setUdhaarCatFilter(active ? 'all' : opt.value)}
+                    >
+                      <span>{opt.label}</span>
+                      {opt.count > 0 && (
+                        <span className="home-status-badge" style={{ marginInlineStart: '4px' }}>
+                          {opt.count}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
 
             <div>
               <div className="text-muted" style={{ fontSize: '0.85rem', fontWeight: 600, marginBottom: '8px' }}>

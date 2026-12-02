@@ -49,6 +49,7 @@ import { buildStatementPdfFileName, statementWhatsAppLink } from '../utils/state
 import { getAvatarPalette, getInitials } from '../utils/avatar';
 import { getActiveShop } from '../utils/shops';
 import { PageLoading } from '../components/PageLoading';
+import { translateCustomerCategory } from '../utils/khataCategories';
 
 export function CustomerDetail() {
   const { customerId } = useParams();
@@ -138,16 +139,8 @@ export function CustomerDetail() {
     activeProfile
   );
 
-  const categoryLabels: Record<string, string> = {
-    Regular: t('catRegular'),
-    Wholesale: t('catWholesale'),
-    Family: t('catFamily'),
-    'Friend/Neighbour': t('catFriend'),
-    Staff: t('catStaff'),
-    Supplier: t('catSupplier'),
-  };
   const categoryDisplay = customer.category
-    ? categoryLabels[customer.category] ?? customer.category
+    ? translateCustomerCategory(customer.category, t)
     : null;
   const creditLimit = customer.creditLimitPaisa;
   const usedCredit = Math.max(0, balance);

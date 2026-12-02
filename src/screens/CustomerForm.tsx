@@ -19,15 +19,7 @@ import { formatPakistaniPhoneInput, validPhone } from '../utils/phone';
 import { getAvatarPalette, getInitials } from '../utils/avatar';
 import { parseAmount } from '../utils/money';
 import { todayISO, validEntryDate } from '../utils/dates';
-
-const BUILTIN_CUSTOMER_CATEGORIES: Array<{ value: string; labelKey: TranslationKey }> = [
-  { value: 'Regular', labelKey: 'catRegular' },
-  { value: 'Wholesale', labelKey: 'catWholesale' },
-  { value: 'Family', labelKey: 'catFamily' },
-  { value: 'Friend/Neighbour', labelKey: 'catFriend' },
-  { value: 'Staff', labelKey: 'catStaff' },
-  { value: 'Supplier', labelKey: 'catSupplier' },
-];
+import { PRESET_CUSTOMER_CATEGORIES } from '../utils/khataCategories';
 
 export function CustomerForm() {
   const { customerId } = useParams();
@@ -329,9 +321,9 @@ export function CustomerForm() {
   }
 
   const allCategories = [
-    ...BUILTIN_CUSTOMER_CATEGORIES.map(c => ({ value: c.value, label: t(c.labelKey) })),
+    ...PRESET_CUSTOMER_CATEGORIES.map(c => ({ value: c.value, label: t(c.labelKey) })),
     ...(prefs.customCustomerCategories ?? [])
-      .filter(c => !BUILTIN_CUSTOMER_CATEGORIES.some(b => b.value.toLowerCase() === c.toLowerCase()))
+      .filter(c => !PRESET_CUSTOMER_CATEGORIES.some(b => b.value.toLowerCase() === c.toLowerCase()))
       .map(c => ({ value: c, label: c })),
   ];
 
