@@ -539,7 +539,14 @@ export function Home() {
                     language === 'ur' ? 'ur' : 'roman',
                     c.name,
                     formatted,
-                    ledger.settings.profile
+                    {
+                      ...(activeShop.profile || ledger.settings.profile),
+                      shopName:
+                        activeShop.profile?.shopName?.trim() ||
+                        activeShop.name?.trim() ||
+                        ledger.settings.profile?.shopName?.trim() ||
+                        'My Shop',
+                    }
                   );
                   const wa = buildWhatsAppUrl(c.whatsappPhone || c.phone, msg);
                   const sms = buildSmsUrl(c.phone, msg);

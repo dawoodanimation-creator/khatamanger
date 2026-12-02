@@ -108,7 +108,11 @@ export function CustomerDetail() {
 
   const customerShop =
     (ledger.shops ?? []).find(s => s.id === customer.shopId) || getActiveShop(ledger);
-  const activeProfile = customerShop?.profile || ledger.settings.profile;
+  const rawProfile = customerShop?.profile || ledger.settings.profile;
+  const activeProfile = {
+    ...rawProfile,
+    shopName: rawProfile?.shopName?.trim() || customerShop?.name?.trim() || 'My Shop',
+  };
 
   const initials = getInitials(customer.name);
   const waCustomer = customer.whatsappPhone

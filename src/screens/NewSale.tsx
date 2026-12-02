@@ -227,8 +227,10 @@ export function NewSale() {
     const whatsappPhone = linkedCustomer
       ? comparablePhone(linkedCustomer.whatsappPhone || linkedCustomer.phone)
       : '';
+    const shopDisplayName =
+      activeShop.profile?.shopName?.trim() || activeShop.name?.trim() || 'My Shop';
     const receiptText = savedSale
-      ? `${activeShop.name}\n${t('saleReceipt')} (${savedSale.date})\n` +
+      ? `${shopDisplayName}\n${t('saleReceipt')} (${savedSale.date})\n` +
         savedSale.lines
           .map(l => `• ${l.name} x${l.qty} = ${formatMoney(l.lineTotalPaisa, 'Rs', prefs.numberFormat)}`)
           .join('\n') +

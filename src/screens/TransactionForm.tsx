@@ -116,6 +116,15 @@ function TransactionFormInner({ kind, customer }: { kind: TransactionKind; custo
   const expectedCustomer = useRef(customer);
   const saving = useRef(false);
   const transactionId = useRef<string | null>(null);
+  const itemsSectionRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (!showItems) return;
+    const timer = setTimeout(() => {
+      itemsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }, 60);
+    return () => clearTimeout(timer);
+  }, [showItems]);
 
   // Keep Save bar above mobile keyboard using visualViewport
   useEffect(() => {
@@ -772,7 +781,11 @@ function TransactionFormInner({ kind, customer }: { kind: TransactionKind; custo
               <span>{t('items')}</span>
             </button>
           ) : credit && (
-            <section className="items-section-block">
+            <section
+              ref={itemsSectionRef}
+              className="items-section-block"
+              style={{ paddingBottom: '96px', scrollMarginBottom: '110px' }}
+            >
               <div className="flex items-center justify-between">
                 <span className="text-sm font-medium">{t('items')}</span>
                 <button

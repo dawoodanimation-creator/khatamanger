@@ -21,7 +21,7 @@ export function buildReminderByLanguage(
   formattedAmount: string,
   profile?: ProfileSettings
 ): string {
-  const shop = profile?.shopName?.trim() || (lang === 'ur' ? 'کھاتہ' : 'Khata Manager');
+  const shop = profile?.shopName?.trim() || (lang === 'ur' ? 'میری دکان' : 'My Shop');
   const payNum = profile?.paymentNumber?.trim();
 
   if (lang === 'ur') {
@@ -45,7 +45,7 @@ export function formatReminderWithTemplate(
   if (!template || !template.trim()) {
     return translate('en', 'reminderTemplate', { name: customerName, amount: formattedAmount });
   }
-  const shop = profile?.shopName?.trim() || 'Khata Manager';
+  const shop = profile?.shopName?.trim() || 'My Shop';
   const payNum = profile?.paymentNumber?.trim() || '';
   let msg = template
     .replace(/\{name\}/g, customerName)

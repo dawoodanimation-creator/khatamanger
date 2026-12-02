@@ -99,7 +99,7 @@ export function SaleReceiptPrint() {
         >
           <div style={{ textAlign: 'center', marginBottom: '12px', borderBottom: '1px dashed #cbd5e1', paddingBottom: '8px' }}>
             <strong style={{ fontSize: paperSize === '58mm' ? '14px' : '20px', display: 'block' }}>
-              {profile?.shopName?.trim() || shop.name}
+              {profile?.shopName?.trim() || shop.name?.trim() || 'My Shop'}
             </strong>
             {profile?.phone && <span dir="ltr">{profile.phone}</span>}
             <div style={{ fontSize: '11px', color: '#475569', marginTop: '4px' }}>
