@@ -1,4 +1,4 @@
-PREVIEW LINK: https://calibration-encryption-agree-taste.trycloudflare.com
-COMMIT: 26c85eb
+PREVIEW LINK: https://shelf-off-assistance-nature.trycloudflare.com
+COMMIT: dfb3bad
 LOCAL: http://localhost:4173/ | http://192.168.18.216:4173/
-DROP ZIP: preview-26c85eb.zip
+DROP ZIP: preview-dfb3bad.zip
