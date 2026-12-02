@@ -3883,3 +3883,50 @@ a.desktop-kpi-card:hover {
   background: #06281a;
   color: #ffffff;
 }
+.demo-banner {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  border-radius: 14px;
+  border: 1px solid var(--color-primary);
+  background: var(--color-primary-soft);
+}
+.demo-banner-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.demo-banner-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-primary);
+}
+.demo-banner-dismiss {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  margin: -6px -6px -6px 0;
+  border-radius: var(--radius-pill);
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  cursor: pointer;
+}
+.demo-banner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.demo-banner-btn {
+  flex: 1 1 130px;
+  min-height: 44px !important;
+  font-size: 13px !important;
+  padding: 0 12px !important;
+}

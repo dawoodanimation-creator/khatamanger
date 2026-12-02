@@ -556,6 +556,10 @@ export function decodeLedger(source: string): Ledger {
     products,
     stockMovements,
     sales,
+    ...(j.isDemo === true ? { isDemo: true } : {}),
+    ...(typeof j.demoLoadedAt === 'string' && j.demoLoadedAt
+      ? { demoLoadedAt: j.demoLoadedAt }
+      : {}),
   };
 }
 

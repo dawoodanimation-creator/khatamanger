@@ -5,6 +5,7 @@ import { Header } from '../components/Header';
 import { BottomSheet } from '../components/BottomSheet';
 import { ExpenseCategoryIcon } from '../components/ExpenseCategoryIcon';
 import { BillsModal } from '../components/BillsModal';
+import { DemoBanner } from '../components/DemoBanner';
 import { useI18n } from '../i18n';
 import { useLedger } from '../state/LedgerContext';
 import { useUiPrefs } from '../state/UiPrefsContext';
@@ -190,6 +191,7 @@ export function ExpensesHome() {
       />
 
       <div className="page-content home-content v3-page-content">
+        <DemoBanner mode="banner" />
         {/* Bill Reminders Alert Chips */}
         {billSummary.totalAttentionCount > 0 && (
           <div className="flex flex-wrap gap-2 mb-3" role="region" aria-label={t('billsTitle')}>

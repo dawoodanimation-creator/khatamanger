@@ -88,6 +88,8 @@ export interface Ledger {
   products?: Product[];
   stockMovements?: StockMovement[];
   sales?: Sale[];
+  isDemo?: boolean;
+  demoLoadedAt?: string;
 }
 
 export interface LedgerBackup extends Ledger {

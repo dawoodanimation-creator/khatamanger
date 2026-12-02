@@ -23,6 +23,7 @@ import { FilterChips, type CustomerFilter } from '../components/FilterChips';
 import { CustomerCard } from '../components/CustomerCard';
 import { ShopSwitcherModal } from '../components/ShopSwitcherModal';
 import { BillsModal } from '../components/BillsModal';
+import { DemoBanner } from '../components/DemoBanner';
 import { useLedger } from '../state/LedgerContext';
 import { useUiPrefs } from '../state/UiPrefsContext';
 import { useI18n } from '../i18n';
@@ -226,23 +227,27 @@ export function Home() {
         title={shopTitle}
         home
         titleExtra={
-          hasMultipleShops ? (
-            <button
-              type="button"
-              data-testid="shop-switcher-chip"
-              className="v3-shop-switcher-chip flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-surface border border-border hover:border-primary text-text transition-colors"
-              style={{ minHeight: '44px', minWidth: '44px' }}
-              aria-label={t('switchShop')}
-              onClick={() => setShowShopSwitcher(true)}
-            >
-              <Store size={14} className="text-primary" aria-hidden="true" />
-              <ChevronDown size={14} className="text-muted" aria-hidden="true" />
-            </button>
-          ) : undefined
+          <div className="flex items-center gap-2">
+            {hasMultipleShops && (
+              <button
+                type="button"
+                data-testid="shop-switcher-chip"
+                className="v3-shop-switcher-chip flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-surface border border-border hover:border-primary text-text transition-colors"
+                style={{ minHeight: '44px', minWidth: '44px' }}
+                aria-label={t('switchShop')}
+                onClick={() => setShowShopSwitcher(true)}
+              >
+                <Store size={14} className="text-primary" aria-hidden="true" />
+                <ChevronDown size={14} className="text-muted" aria-hidden="true" />
+              </button>
+            )}
+            <DemoBanner mode="chip" />
+          </div>
         }
       />
 
       <div className="page-content home-content v3-page-content">
+        <DemoBanner mode="banner" />
         {/* Single Dismissible Attention Row (merges low-stock, overdue & due-soon alerts) */}
         {(() => {
           const alertCount =

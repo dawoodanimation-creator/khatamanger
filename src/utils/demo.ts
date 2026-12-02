@@ -1,4 +1,4 @@
-import type { Ledger, Shop, BillReminder, RecurringExpenseRule } from '../models/ledger';
+import { DEFAULT_SHOP_ID, type Ledger, type Shop, type BillReminder, type RecurringExpenseRule } from '../models/ledger';
 import type { Customer } from '../models/customer';
 import type { LedgerTransaction, TransactionItem, TransactionKind } from '../models/transaction';
 import type { Product, ProductUnit } from '../models/product';
@@ -134,7 +134,7 @@ export function demoRecords(
     'Arslan Tariq',
   ];
 
-  const cats = ['regular', 'wholesale', 'vip'];
+  const cats = ['Regular', 'Wholesale', 'VIP'];
   const customers: Customer[] = [
     // Preserve core test customers in shop_default with exact IDs
     {
@@ -143,7 +143,7 @@ export function demoRecords(
       name: t('demoAli'),
       phone: '03001234567',
       note: t('demoCustomerNote'),
-      category: 'regular',
+      category: 'Regular',
       creditLimitPaisa: 1000000,
       lastRemindedAt: isoOffset(3, 14),
     },
@@ -153,7 +153,7 @@ export function demoRecords(
       name: t('demoSana'),
       phone: '03011234567',
       note: 'نقد ادائیگی ترجیح',
-      category: 'vip',
+      category: 'VIP',
     },
     {
       id: 'demo-bilal',
@@ -161,7 +161,7 @@ export function demoRecords(
       name: t('demoBilal'),
       phone: '03021234567',
       note: '',
-      category: 'regular',
+      category: 'Regular',
     },
   ];
 
@@ -654,5 +654,75 @@ export function demoRecords(
     budgets,
     recurringRules,
     bills,
+    isDemo: true,
+    demoLoadedAt: new Date().toISOString(),
   };
+}
+
+export function emptyResetPatch(
+  ledger: Ledger
+): Pick<Ledger, 'customers' | 'transactions'> & Partial<Ledger> {
+  return {
+    shops: [
+      {
+        id: DEFAULT_SHOP_ID,
+        name: ledger.settings.profile?.shopName?.trim() || 'My Shop',
+        ...(ledger.settings.profile ? { profile: ledger.settings.profile } : {}),
+        createdAt: ledger.shops?.[0]?.createdAt || new Date().toISOString(),
+      },
+    ],
+    activeShopId: DEFAULT_SHOP_ID,
+    customers: [],
+    transactions: [],
+    products: [],
+    stockMovements: [],
+    sales: [],
+    expenses: [],
+    budgets: [],
+    recurringRules: [],
+    bills: [],
+    isDemo: false,
+    demoLoadedAt: undefined,
+  };
+}
+
+export function hasRealRecords(ledger: Ledger): boolean {
+  if (ledger.isDemo) return false;
+  return (
+    ledger.customers.length > 0 ||
+    ledger.transactions.length > 0 ||
+    (ledger.products?.length ?? 0) > 0 ||
+    (ledger.sales?.length ?? 0) > 0 ||
+    (ledger.expenses?.length ?? 0) > 0 ||
+    (ledger.bills?.length ?? 0) > 0 ||
+    (ledger.recurringRules?.length ?? 0) > 0
+  );
+}
+
+export function countRecordsAfterDemo(ledger: Ledger): number {
+  const since = ledger.demoLoadedAt;
+  let count = 0;
+  for (const c of ledger.customers) {
+    if (!c.id.startsWith('demo-')) count++;
+  }
+  if (!since) return count;
+  for (const tx of ledger.transactions) {
+    if (tx.createdAt > since) count++;
+  }
+  for (const p of ledger.products ?? []) {
+    if (p.createdAt > since) count++;
+  }
+  for (const s of ledger.sales ?? []) {
+    if (s.createdAt > since) count++;
+  }
+  for (const e of ledger.expenses ?? []) {
+    if (e.createdAt > since) count++;
+  }
+  for (const b of ledger.bills ?? []) {
+    if (b.createdAt > since) count++;
+  }
+  for (const r of ledger.recurringRules ?? []) {
+    if (r.createdAt > since) count++;
+  }
+  return count;
 }

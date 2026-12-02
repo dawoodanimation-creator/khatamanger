@@ -674,5 +674,14 @@
   "itemSingular": "1 item",
   "itemPlural": "{count} items",
   "walkInCustomer": "Walk-in",
-  "saleNumber": "Sale #{num}"
+  "saleNumber": "Sale #{num}",
+  "demoBannerText": "Demo data is loaded",
+  "clearDemoData": "Clear demo data",
+  "keepStartUsing": "Keep & start using",
+  "clearDemoTitle": "Clear demo data?",
+  "clearDemoBody": "This removes all demo customers, items, sales, expenses, bills, and photos. Your language, theme, and PIN stay unchanged.",
+  "clearDemoExtraWarn": "Warning: {count} record(s) added after loading demo data will also be removed.",
+  "downloadBackupFirst": "Download backup first",
+  "resetAllData": "Reset all data",
+  "resetAllWarning": "This permanently clears all customers, entries, items, sales, expenses, bills, budgets, and photos. Language, theme, and PIN are kept."
 }

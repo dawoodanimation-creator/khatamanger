@@ -25,6 +25,7 @@ import {
 import { Link } from 'react-router';
 import { Backup } from './Backup';
 import { ReviewControls } from '../components/ReviewControls';
+import { DemoBanner } from '../components/DemoBanner';
 import { BottomSheet } from '../components/BottomSheet';
 import { Modal } from '../components/Modal';
 import { ShopSwitcherModal } from '../components/ShopSwitcherModal';
@@ -162,6 +163,8 @@ export function Settings() {
           <span className="v3-amber-text">{t('idbUnavailableWarning')}</span>
         </div>
       )}
+
+      <DemoBanner mode="banner" />
 
       {/* PROFILE */}
       <section className="settings-group v3-rise" style={{ '--rise-idx': 1 } as React.CSSProperties}>
@@ -468,26 +471,24 @@ export function Settings() {
         <p className="muted-copy text-center offline-notice">{t('offline')}</p>
       </section>
 
-      {/* Developer Controls — ONLY in dev builds */}
-      {import.meta.env.DEV && (
-        <section className="settings-group developer-section" id="preview-controls">
-          <button
-            type="button"
-            className="developer-toggle-btn"
-            onClick={() => setDevOpen(p => !p)}
-            aria-expanded={devOpen}
-          >
-            <div className="flex items-center gap-2">
-              <FlaskConical size={18} className="text-muted" aria-hidden="true" />
-              <span>{t('developerOptions')}</span>
-            </div>
-            {devOpen ? <ChevronUp size={16} aria-hidden="true" /> : <ChevronDown size={16} aria-hidden="true" />}
-          </button>
-          <div className={`developer-body ${devOpen ? 'expanded' : ''}`}>
-            <ReviewControls />
+      {/* Data & Demo Reset Controls — always accessible */}
+      <section className="settings-group developer-section" id="preview-controls">
+        <button
+          type="button"
+          className="developer-toggle-btn"
+          onClick={() => setDevOpen(p => !p)}
+          aria-expanded={devOpen}
+        >
+          <div className="flex items-center gap-2">
+            <FlaskConical size={18} className="text-muted" aria-hidden="true" />
+            <span>{t('developerOptions')}</span>
           </div>
-        </section>
-      )}
+          {devOpen ? <ChevronUp size={16} aria-hidden="true" /> : <ChevronDown size={16} aria-hidden="true" />}
+        </button>
+        <div className={`developer-body ${devOpen ? 'expanded' : ''}`}>
+          <ReviewControls />
+        </div>
+      </section>
 
       {/* Embedded hidden Backup? No, /settings/backup route handles full Backup & CSV */}
       {false && <Backup embedded />}

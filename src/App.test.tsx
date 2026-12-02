@@ -140,8 +140,8 @@ test('demo load and reset ask before replacing records and preserve settings', a
   await user.click(screen.getByRole('button', { name: 'Load demo data' }));
   await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Load demo data' }));
   expect(readLedger(localStorage).customers).toHaveLength(50);
-  await user.click(screen.getByRole('button', { name: 'Reset data' }));
-  await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Reset data' }));
+  await user.click(screen.getByRole('button', { name: 'Reset all data' }));
+  await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Reset all data' }));
   expect(readLedger(localStorage).customers).toEqual([]);
   expect(readLedger(localStorage).settings.darkMode).toBe(true);
 });

@@ -80,6 +80,7 @@ export interface LedgerState {
   getProductPhoto: (photoId: string) => Promise<Blob | null>;
   deleteProductPhoto: (photoId: string) => Promise<void>;
   getAllProductPhotos: () => Promise<Record<string, Blob>>;
+  clearAllProductPhotos: () => Promise<void>;
   completeSale: (input: mutations.CompleteSaleInput) => Promise<boolean>;
   voidSale: (saleId: string, voidReason?: string) => Promise<boolean>;
   restore: (ledger: Ledger, expected: string | null) => Promise<boolean>;
@@ -422,6 +423,15 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
         return adapter.getAllBlobs();
       }
       return {};
+    },
+    clearAllProductPhotos: async () => {
+      const adapter = getStorageAdapter();
+      if (adapter.getAllBlobs && adapter.deleteBlob) {
+        const all = await adapter.getAllBlobs();
+        for (const id of Object.keys(all)) {
+          await adapter.deleteBlob(id);
+        }
+      }
     },
     completeSale: input => commit(data => mutations.completeSale(data, input)),
     voidSale: (saleId, voidReason) => commit(data => mutations.voidSale(data, saleId, voidReason)),
