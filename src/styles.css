@@ -3506,8 +3506,8 @@ a.desktop-kpi-card:hover {
   color: var(--color-text);
 }
 .home-status-chip.is-active .home-status-badge {
-  background: rgba(255, 255, 255, 0.24);
-  color: var(--color-on-primary);
+  background: rgba(0, 0, 0, 0.22);
+  color: #ffffff;
 }
 .home-filter-trigger-btn {
   position: relative;
