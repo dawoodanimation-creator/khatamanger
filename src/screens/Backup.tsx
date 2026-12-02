@@ -238,16 +238,33 @@ export function Backup({ embedded = false }: { embedded?: boolean }) {
           </p>
         )}
 
-        {/* Backup Actions Card */}
+        {/* Primary Backup & Restore Card */}
         <div className="backup-card">
+          <div className="flex items-center justify-between gap-2" style={{ marginBottom: '8px' }}>
+            <p className="text-xs text-muted last-backup-text" style={{ margin: 0 }}>
+              {t('lastBackup', {
+                date: prefs.lastBackupAt
+                  ? localDate(prefs.lastBackupAt.slice(0, 10), language)
+                  : t('never'),
+              })}
+            </p>
+            <span
+              className={`budget-state-badge ${
+                !prefs.lastBackupAt
+                  ? 'is-warning'
+                  : (Date.now() - Date.parse(prefs.lastBackupAt)) / 86400000 >= 7
+                  ? 'is-over'
+                  : 'is-ok'
+              }`}
+            >
+              {!prefs.lastBackupAt
+                ? t('never')
+                : (Date.now() - Date.parse(prefs.lastBackupAt)) / 86400000 >= 7
+                ? t('backupStatusDue')
+                : t('backupStatusUpToDate')}
+            </span>
+          </div>
           <p className="backup-description-text">{t('backupHelp')}</p>
-          <p className="text-xs text-muted last-backup-text">
-            {t('lastBackup', {
-              date: prefs.lastBackupAt
-                ? localDate(prefs.lastBackupAt.slice(0, 10), language)
-                : t('never'),
-            })}
-          </p>
 
           <div className="backup-buttons-row">
             <button
@@ -272,74 +289,94 @@ export function Backup({ embedded = false }: { embedded?: boolean }) {
               <Upload size={18} aria-hidden="true" />
               <span>{t('import')}</span>
             </button>
+          </div>
 
-            <div className="csv-export-row">
-              <button
-                type="button"
-                className="button button-secondary csv-export-btn"
-                disabled={busy || loadError}
-                onClick={exportCustomersCsv}
-              >
+          <h2 className="section-heading">{t('exportDataHeading')}</h2>
+          <div className="settings-group-card">
+            <button
+              type="button"
+              className="setting-row"
+              disabled={busy || loadError}
+              onClick={exportCustomersCsv}
+            >
+              <span className="flex items-center gap-2">
                 <FileSpreadsheet size={16} aria-hidden="true" />
                 <span>{t('exportCsvCustomers')}</span>
-              </button>
-              <button
-                type="button"
-                className="button button-secondary csv-export-btn"
-                disabled={busy || loadError}
-                onClick={exportTransactionsCsv}
-              >
+              </span>
+              <Download size={16} className="text-muted" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className="setting-row"
+              disabled={busy || loadError}
+              onClick={exportTransactionsCsv}
+            >
+              <span className="flex items-center gap-2">
                 <FileSpreadsheet size={16} aria-hidden="true" />
                 <span>{t('exportCsvTransactions')}</span>
-              </button>
-              <button
-                type="button"
-                className="button button-secondary csv-export-btn"
-                disabled={busy || loadError}
-                onClick={exportExpensesCsv}
-              >
+              </span>
+              <Download size={16} className="text-muted" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className="setting-row"
+              disabled={busy || loadError}
+              onClick={exportExpensesCsv}
+            >
+              <span className="flex items-center gap-2">
                 <FileSpreadsheet size={16} aria-hidden="true" />
                 <span>{t('exportCsvExpenses')}</span>
-              </button>
-              <button
-                type="button"
-                className="button button-secondary csv-export-btn"
-                disabled={busy || loadError}
-                onClick={exportProductsCsvAction}
-              >
+              </span>
+              <Download size={16} className="text-muted" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className="setting-row"
+              disabled={busy || loadError}
+              onClick={exportProductsCsvAction}
+            >
+              <span className="flex items-center gap-2">
                 <FileSpreadsheet size={16} aria-hidden="true" />
                 <span>{t('exportCsvProducts') || 'Export Products CSV'}</span>
-              </button>
-              <button
-                type="button"
-                className="button button-secondary csv-export-btn"
-                disabled={busy || loadError}
-                onClick={() => csvInput.current?.click()}
-              >
+              </span>
+              <Download size={16} className="text-muted" aria-hidden="true" />
+            </button>
+          </div>
+
+          <h2 className="section-heading">{t('importDataHeading')}</h2>
+          <div className="settings-group-card">
+            <button
+              type="button"
+              className="setting-row"
+              disabled={busy || loadError}
+              onClick={() => csvInput.current?.click()}
+            >
+              <span className="flex items-center gap-2">
                 <Upload size={16} aria-hidden="true" />
                 <span>{t('importCsvProducts') || 'Import Products CSV'}</span>
-              </button>
-            </div>
-
-            <input
-              ref={input}
-              type="file"
-              tabIndex={-1}
-              className="sr-only"
-              accept=".json,application/json"
-              aria-label={t('import')}
-              onChange={pickFile}
-            />
-            <input
-              ref={csvInput}
-              type="file"
-              tabIndex={-1}
-              className="sr-only"
-              accept=".csv,text/csv"
-              aria-label="Import products CSV"
-              onChange={pickCsvFile}
-            />
+              </span>
+              <Upload size={16} className="text-muted" aria-hidden="true" />
+            </button>
           </div>
+
+          <input
+            ref={input}
+            type="file"
+            tabIndex={-1}
+            className="sr-only"
+            accept=".json,application/json"
+            aria-label={t('import')}
+            onChange={pickFile}
+          />
+          <input
+            ref={csvInput}
+            type="file"
+            tabIndex={-1}
+            className="sr-only"
+            accept=".csv,text/csv"
+            aria-label="Import products CSV"
+            onChange={pickCsvFile}
+          />
 
           {busy && (
             <p role="status" className="inline-message">

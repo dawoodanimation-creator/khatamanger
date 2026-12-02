@@ -169,7 +169,7 @@ export function MonthlySummary() {
                             </bdi>
                           </div>
                           <div className="category-bar-track" aria-hidden="true">
-                            <div className="category-bar-fill" style={{ width: `${pct}%` }} />
+                            <div className="category-bar-fill monthly-bar-credit" style={{ width: `${pct}%` }} />
                           </div>
                         </div>
                       );

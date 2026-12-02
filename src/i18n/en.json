@@ -223,8 +223,8 @@
   "monthlySummary": "Monthly Summary",
   "thisMonth": "This Month",
   "lastMonth": "Last Month",
-  "totalGiven": "Total given",
-  "totalReceived": "Total received",
+  "totalGiven": "Given (udhaar)",
+  "totalReceived": "Received (payments)",
   "netBalance": "Net",
   "topCustomers": "Top 5 customers by balance",
   "noMonthlyData": "No transactions in this period.",
@@ -653,5 +653,12 @@
   "attentionAlerts": "{count} alerts",
   "attentionTitle": "Needs attention",
   "navBillsShort": "Bills",
-  "navReportsShort": "Reports"
+  "navReportsShort": "Reports",
+  "budgetStateOk": "OK",
+  "budgetStateNear": "Near limit",
+  "budgetStateExceeded": "Exceeded",
+  "exportDataHeading": "Export data",
+  "importDataHeading": "Import",
+  "backupStatusUpToDate": "Up to date",
+  "backupStatusDue": "Due"
 }

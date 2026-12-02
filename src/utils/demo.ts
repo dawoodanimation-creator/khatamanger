@@ -544,23 +544,37 @@ export function demoRecords(
   recordDemoSale({ id: 'sale-demo-5', shopId: 'shop_mobile', daysAgo: 0, productIdx: 1, qty: 3, paymentMethod: 'easypaisa' });
   recordDemoSale({ id: 'sale-demo-6', shopId: 'shop_mobile', daysAgo: 2, productIdx: 2, qty: 1, paymentMethod: 'bank' });
 
-  // --- Expenses: 3 months + 1 exceeded budget + 2 recurring + 3 bills ---
+  function monthDayStr(monthsAgo: number, targetDay: number): string {
+    const now = new Date();
+    const d = new Date(now.getFullYear(), now.getMonth() - monthsAgo, 1);
+    const maxDay =
+      monthsAgo === 0
+        ? Math.max(1, now.getDate())
+        : new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+    const day = Math.min(targetDay, maxDay);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+  }
+
+  // --- Expenses: current month + 2 previous months, 1 exceeded budget + 1 near-limit + 2 recurring + 3 bills ---
   const expenses: Expense[] = [
-    { id: 'exp-1', kind: 'expense', amountPaisa: 1850000, categoryId: 'rashan', date: dayOffsetStr(2), createdAt: isoOffset(2), paymentMethod: 'Cash', note: 'Monthly grocery & tea' },
-    { id: 'exp-2', kind: 'expense', amountPaisa: 1200000, categoryId: 'rashan', date: dayOffsetStr(6), createdAt: isoOffset(6), paymentMethod: 'Cash', note: 'Flour & Sugar bulk' },
-    { id: 'exp-3', kind: 'expense', amountPaisa: 1450000, categoryId: 'bills', date: dayOffsetStr(4), createdAt: isoOffset(4), paymentMethod: 'Easypaisa', note: 'LESCO Electricity Bill' },
-    { id: 'exp-4', kind: 'expense', amountPaisa: 350000, categoryId: 'internet', date: dayOffsetStr(8), createdAt: isoOffset(8), paymentMethod: 'JazzCash', note: 'PTCL Fiber' },
-    { id: 'exp-5', kind: 'expense', amountPaisa: 2500000, categoryId: 'rent', date: dayOffsetStr(12), createdAt: isoOffset(12), paymentMethod: 'Bank', note: 'Shop monthly rent' },
-    { id: 'exp-6', kind: 'expense', amountPaisa: 420000, categoryId: 'transport', date: dayOffsetStr(15), createdAt: isoOffset(15), paymentMethod: 'Cash', note: 'Rickshaw & delivery fuel' },
-    { id: 'exp-7', kind: 'income', amountPaisa: 4500000, categoryId: 'sale', date: dayOffsetStr(3), createdAt: isoOffset(3), paymentMethod: 'Cash', note: 'Counter cash sales' },
-    // Prior months
-    { id: 'exp-8', kind: 'expense', amountPaisa: 2400000, categoryId: 'rent', date: dayOffsetStr(40), createdAt: isoOffset(40), paymentMethod: 'Bank', note: 'Last month rent' },
-    { id: 'exp-9', kind: 'expense', amountPaisa: 1150000, categoryId: 'bills', date: dayOffsetStr(38), createdAt: isoOffset(38), paymentMethod: 'Easypaisa', note: 'Electricity bill' },
-    { id: 'exp-10', kind: 'expense', amountPaisa: 1900000, categoryId: 'rashan', date: dayOffsetStr(68), createdAt: isoOffset(68), paymentMethod: 'Cash', note: '2 months ago rashan' },
-    { id: 'exp-11', kind: 'income', amountPaisa: 3800000, categoryId: 'sale', date: dayOffsetStr(35), createdAt: isoOffset(35), paymentMethod: 'Cash', note: 'Last month counter sales' },
+    // Current month (always in current YYYY-MM)
+    { id: 'exp-1', kind: 'expense', amountPaisa: 1850000, categoryId: 'rashan', date: monthDayStr(0, 1), createdAt: isoOffset(1), paymentMethod: 'Cash', note: 'Monthly grocery & tea' },
+    { id: 'exp-2', kind: 'expense', amountPaisa: 1200000, categoryId: 'rashan', date: monthDayStr(0, 2), createdAt: isoOffset(0), paymentMethod: 'Cash', note: 'Flour & Sugar bulk' },
+    { id: 'exp-3', kind: 'expense', amountPaisa: 1750000, categoryId: 'bills', date: monthDayStr(0, 1), createdAt: isoOffset(1), paymentMethod: 'Easypaisa', note: 'LESCO Electricity Bill' },
+    { id: 'exp-4', kind: 'expense', amountPaisa: 350000, categoryId: 'internet', date: monthDayStr(0, 2), createdAt: isoOffset(0), paymentMethod: 'JazzCash', note: 'PTCL Fiber' },
+    { id: 'exp-5', kind: 'expense', amountPaisa: 2500000, categoryId: 'rent', date: monthDayStr(0, 1), createdAt: isoOffset(1), paymentMethod: 'Bank', note: 'Shop monthly rent' },
+    { id: 'exp-6', kind: 'expense', amountPaisa: 420000, categoryId: 'transport', date: monthDayStr(0, 2), createdAt: isoOffset(0), paymentMethod: 'Cash', note: 'Rickshaw & delivery fuel' },
+    { id: 'exp-7', kind: 'income', amountPaisa: 4500000, categoryId: 'sale', date: monthDayStr(0, 2), createdAt: isoOffset(0), paymentMethod: 'Cash', note: 'Counter cash sales' },
+    // Prior month (-1)
+    { id: 'exp-8', kind: 'expense', amountPaisa: 2400000, categoryId: 'rent', date: monthDayStr(1, 5), createdAt: isoOffset(30), paymentMethod: 'Bank', note: 'Last month rent' },
+    { id: 'exp-9', kind: 'expense', amountPaisa: 1150000, categoryId: 'bills', date: monthDayStr(1, 12), createdAt: isoOffset(25), paymentMethod: 'Easypaisa', note: 'Electricity bill' },
+    { id: 'exp-10', kind: 'income', amountPaisa: 3800000, categoryId: 'sale', date: monthDayStr(1, 18), createdAt: isoOffset(20), paymentMethod: 'Cash', note: 'Last month counter sales' },
+    // Two months ago (-2)
+    { id: 'exp-11', kind: 'expense', amountPaisa: 1900000, categoryId: 'rashan', date: monthDayStr(2, 10), createdAt: isoOffset(60), paymentMethod: 'Cash', note: '2 months ago rashan' },
+    { id: 'exp-12', kind: 'income', amountPaisa: 3200000, categoryId: 'sale', date: monthDayStr(2, 15), createdAt: isoOffset(55), paymentMethod: 'Cash', note: '2 months ago sales' },
   ];
 
-  // rashan limit is 2,500,000 paisa (Rs 25,000), current month spend is 3,050,000 (Rs 30,500) -> exceeded!
+  // rashan: 3,050,000 / 2,500,000 (122% exceeded), bills: 1,750,000 / 2,000,000 (87.5% near), transport: 420,000 / 800,000 (52.5% ok)
   const budgets: CategoryBudget[] = [
     { categoryId: 'rashan', limitPaisa: 2500000 },
     { categoryId: 'bills', limitPaisa: 2000000 },

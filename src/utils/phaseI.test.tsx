@@ -336,6 +336,29 @@ describe('Phase I (Part F) - Rich Pakistani Demo Dataset & Invariants', () => {
     expect(ledger.recurringRules).toHaveLength(2);
     expect(ledger.bills).toHaveLength(3);
 
+    // E1: Demo data must include current-month expenses & income plus 1 exceeded + 1 near-limit budget
+    const now = new Date();
+    const curMonthPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    const curMonthExpenses = (ledger.expenses ?? []).filter(
+      e => e.kind === 'expense' && e.date.startsWith(curMonthPrefix)
+    );
+    const curMonthIncome = (ledger.expenses ?? []).filter(
+      e => e.kind === 'income' && e.date.startsWith(curMonthPrefix)
+    );
+    expect(curMonthExpenses.length).toBeGreaterThanOrEqual(4);
+    expect(curMonthIncome.length).toBeGreaterThanOrEqual(1);
+    const spentByCat = new Map<string, number>();
+    for (const e of curMonthExpenses) {
+      spentByCat.set(e.categoryId, (spentByCat.get(e.categoryId) ?? 0) + e.amountPaisa);
+    }
+    const exceeded = (ledger.budgets ?? []).filter(b => (spentByCat.get(b.categoryId) ?? 0) >= b.limitPaisa);
+    const near = (ledger.budgets ?? []).filter(b => {
+      const s = spentByCat.get(b.categoryId) ?? 0;
+      return s >= b.limitPaisa * 0.8 && s < b.limitPaisa;
+    });
+    expect(exceeded.length).toBeGreaterThanOrEqual(1);
+    expect(near.length).toBeGreaterThanOrEqual(1);
+
     // Every product has valid 13-digit EAN-13 barcode and stockQty === sum(movements)
     const mvSumByProduct = new Map<string, number>();
     for (const mv of ledger.stockMovements ?? []) {

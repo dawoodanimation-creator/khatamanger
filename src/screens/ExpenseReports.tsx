@@ -185,19 +185,25 @@ export function ExpenseReports() {
                   const spent = spentByCat.get(b.categoryId) ?? 0;
                   const ratio = b.limitPaisa > 0 ? spent / b.limitPaisa : 0;
                   const statusClass =
-                    ratio >= 1 ? 'is-over' : ratio >= 0.8 ? 'is-warning' : '';
+                    ratio >= 1 ? 'is-over' : ratio >= 0.8 ? 'is-warning' : 'is-ok';
+                  const stateLabel =
+                    ratio >= 1
+                      ? t('budgetStateExceeded')
+                      : ratio >= 0.8
+                      ? t('budgetStateNear')
+                      : t('budgetStateOk');
                   return (
                     <div key={b.categoryId} className="credit-limit-wrap" style={{ marginTop: 0 }}>
                       <div className={`credit-limit-header ${statusClass}`}>
-                        <span dir="auto">{getCategoryLabel(cat, language, b.categoryId)}</span>
-                        <bdi dir="ltr">
-                          {t('budgetUsed', {
-                            used: moneyText(spent),
-                            limit: moneyText(b.limitPaisa),
-                          })}
+                        <span className="flex items-center gap-2 min-w-0">
+                          <span dir="auto" className="truncate">{getCategoryLabel(cat, language, b.categoryId)}</span>
+                          <span className={`budget-state-badge ${statusClass}`}>{stateLabel}</span>
+                        </span>
+                        <bdi dir="ltr" className="amount-nowrap">
+                          {moneyText(spent)} / {moneyText(b.limitPaisa)}
                         </bdi>
                       </div>
-                      <div className="credit-limit-track" aria-hidden="true">
+                      <div className="credit-limit-track budget-track-thick" aria-hidden="true">
                         <div
                           className={`credit-limit-fill ${statusClass}`}
                           style={{ width: `${Math.min(100, Math.round(ratio * 100))}%` }}

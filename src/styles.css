@@ -3683,3 +3683,27 @@ a.desktop-kpi-card:hover {
   left: 0;
   background: linear-gradient(to right, var(--color-bg) 0%, transparent 100%);
 }
+.budget-track-thick {
+  height: 8px !important;
+}
+.budget-state-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.budget-state-badge.is-ok {
+  background: var(--color-payable-soft);
+  color: var(--color-payable);
+}
+.budget-state-badge.is-warning {
+  background: color-mix(in srgb, var(--color-warning) 16%, transparent);
+  color: var(--color-warning);
+}
+.budget-state-badge.is-over {
+  background: var(--color-owed-soft);
+  color: var(--color-owed);
+}

@@ -223,8 +223,8 @@
   "monthlySummary": "ماہانہ خلاصہ",
   "thisMonth": "اس مہینے",
   "lastMonth": "پچھلے مہینے",
-  "totalGiven": "کل ادھار دیا",
-  "totalReceived": "کل وصولی",
+  "totalGiven": "دیا (ادھار)",
+  "totalReceived": "وصول (ادائیگیاں)",
   "netBalance": "خالص فرق",
   "topCustomers": "سب سے زیادہ بقایا والے 5 گاہک",
   "noMonthlyData": "اس مدت میں کوئی لین دین نہیں۔",
@@ -653,5 +653,12 @@
   "attentionAlerts": "{count} انتباہات",
   "attentionTitle": "توجہ درکار ہے",
   "navBillsShort": "بلز",
-  "navReportsShort": "رپورٹس"
+  "navReportsShort": "رپورٹس",
+  "budgetStateOk": "مناسب",
+  "budgetStateNear": "حد کے قریب",
+  "budgetStateExceeded": "حد سے زیادہ",
+  "exportDataHeading": "ڈیٹا برآمد کریں",
+  "importDataHeading": "درآمد کریں",
+  "backupStatusUpToDate": "تازہ ترین",
+  "backupStatusDue": "بیک اپ درکار"
 }
