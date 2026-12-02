@@ -301,8 +301,8 @@ export function CustomerDetail() {
             {creditLimit && creditLimit > 0 && (
               <div className="credit-limit-wrap">
                 <div className={`credit-limit-header ${limitClass}`}>
-                  <span>{t('creditLimit')}</span>
-                  <bdi dir="ltr">
+                  <span>{t('creditLimit')} ({Math.round(limitRatio * 100)}%)</span>
+                  <bdi dir="ltr" className="amount-nowrap">
                     {t('creditLimitUsage', {
                       used: formatMoney(usedCredit, t('currencyLabel'), prefs.numberFormat),
                       limit: formatMoney(creditLimit, t('currencyLabel'), prefs.numberFormat),
@@ -478,9 +478,7 @@ export function CustomerDetail() {
                     const itemCount = transaction.items?.length || 0;
                     const metaSub = [
                       localDate(transaction.date, language),
-                      transaction.category,
-                      transaction.paymentMethod,
-                      transaction.note,
+                      transaction.category || transaction.paymentMethod,
                     ]
                       .filter(Boolean)
                       .join(' · ');
@@ -521,10 +519,15 @@ export function CustomerDetail() {
                           </span>
 
                           <div className="entry-title-col">
-                            <strong className="entry-type-title">
+                            <strong className="entry-type-title truncate">
                               {t(isCredit ? 'credit' : 'payment')}
                             </strong>
-                            <span className="entry-date-text">{metaSub}</span>
+                            {transaction.note && (
+                              <span className="entry-note-sub" dir="auto">
+                                {transaction.note}
+                              </span>
+                            )}
+                            <span className="entry-date-text truncate">{metaSub}</span>
                             {overdueResult.overdueCredits.has(transaction.id) && (
                               <span className="overdue-pill-inline">
                                 {t('overdue')} · {overdueResult.overdueCredits.get(transaction.id)!.dueDate}

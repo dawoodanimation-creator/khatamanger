@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useMemo, type FormEvent, type KeyboardEvent } from 'react';
 import { useNavigate, useParams, Link } from 'react-router';
-import { Check, BookUser, ChevronDown, ChevronUp, User } from 'lucide-react';
+import { Check, BookUser, ChevronDown, ChevronUp } from 'lucide-react';
 import { Header } from '../components/Header';
 import { Modal } from '../components/Modal';
 import { CustomerContext } from '../components/CustomerContext';
@@ -358,23 +358,23 @@ export function CustomerForm() {
       />
 
       <form className="page-content customer-form-page" onSubmit={e => void submit(e)} noValidate>
-        {/* Live 72px Avatar Preview */}
-        <div className="v3-avatar-preview-center">
-          {(() => {
-            const pal = name.trim()
-              ? getAvatarPalette(name.trim(), ledger.settings.darkMode)
-              : null;
-            return (
-              <div
-                className="v3-avatar-72"
-                style={pal ? { backgroundColor: pal.bg, color: pal.fg } : undefined}
-                aria-hidden="true"
-              >
-                {name.trim() ? previewInitials : <User size={28} />}
-              </div>
-            );
-          })()}
-        </div>
+        {/* Live 72px Avatar Preview (appears once name is typed) */}
+        {name.trim().length > 0 && (
+          <div className="v3-avatar-preview-center">
+            {(() => {
+              const pal = getAvatarPalette(name.trim(), ledger.settings.darkMode);
+              return (
+                <div
+                  className="v3-avatar-72"
+                  style={{ backgroundColor: pal.bg, color: pal.fg }}
+                  aria-hidden="true"
+                >
+                  {previewInitials}
+                </div>
+              );
+            })()}
+          </div>
+        )}
 
         {/* Non-blocking Live Duplicate Check */}
         {!existing && !showSuccess && liveDuplicates.length > 0 && (
@@ -472,10 +472,11 @@ export function CustomerForm() {
           )}
         </div>
 
-        {/* Category Chips (ONE horizontally scrollable pill row) */}
+        {/* Category Chips (ONE horizontally scrollable pill row with edge fade) */}
         <div className="form-field">
           <label>{t('category')}</label>
-          <div className="v3-filter-scroll" role="group" aria-label={t('category')}>
+          <div className="home-status-scroll-wrap">
+            <div className="v3-filter-scroll" role="group" aria-label={t('category')}>
             {allCategories.map(cat => {
               const active = category === cat.value;
               return (
@@ -499,6 +500,7 @@ export function CustomerForm() {
             >
               <span>{t('customCategory')}</span>
             </button>
+            </div>
           </div>
           {showCustomCat && (
             <div className="custom-chip-inline">
@@ -778,25 +780,32 @@ export function CustomerForm() {
           </p>
         )}
 
-        {!existing && (
-          <div style={{ textAlign: 'center', marginTop: '4px' }}>
+        {/* Sticky Bar with Save + secondary Save & Udhaar */}
+        <div
+          className="customer-form-sticky-bar v3-sticky-bar-72"
+          style={{
+            bottom: viewportBottom ? `${viewportBottom}px` : undefined,
+            display: 'flex',
+            gap: '10px',
+          }}
+        >
+          {!existing && (
             <button
               type="button"
-              className="v3-text-btn"
+              className="button button-secondary v3-btn-52"
+              style={{ flex: '1 1 0', whiteSpace: 'nowrap' }}
               disabled={busy}
               onClick={() => void submit(undefined, undefined, true)}
             >
               {t('saveAndAddUdhaar')}
             </button>
-          </div>
-        )}
-
-        {/* Sticky 72px Bar with ONE Full-Width Save */}
-        <div
-          className="customer-form-sticky-bar v3-sticky-bar-72"
-          style={{ bottom: viewportBottom ? `${viewportBottom}px` : undefined }}
-        >
-          <button className="button button-primary v3-btn-52" style={{ width: '100%' }} type="submit" disabled={busy}>
+          )}
+          <button
+            className="button button-primary v3-btn-52"
+            style={{ flex: existing ? '1 1 100%' : '1 1 0', width: existing ? '100%' : undefined }}
+            type="submit"
+            disabled={busy}
+          >
             <Check size={18} aria-hidden="true" />
             <span>{t('save')}</span>
           </button>

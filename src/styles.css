@@ -3707,3 +3707,22 @@ a.desktop-kpi-card:hover {
   background: var(--color-owed-soft);
   color: var(--color-owed);
 }
+.entry-note-sub {
+  display: block;
+  font-size: 12px;
+  color: var(--color-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.entry-date-text {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.entry-amount,
+.running-amount {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
