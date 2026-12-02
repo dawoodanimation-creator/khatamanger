@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
+  DEFAULT_SHOP_ID,
   emptyLedger,
   type AppSettings,
   type BillReminder,
@@ -85,6 +86,8 @@ export interface LedgerState {
   voidSale: (saleId: string, voidReason?: string) => Promise<boolean>;
   restore: (ledger: Ledger, expected: string | null) => Promise<boolean>;
   replaceRecords: (ledger: Pick<Ledger, 'customers' | 'transactions'> & Partial<Ledger>, expected: string | null) => Promise<boolean>;
+  keepDemoData: () => Promise<boolean>;
+  clearDemoData: () => Promise<boolean>;
 }
 
 const LedgerContext = createContext<LedgerState | null>(null);
@@ -447,6 +450,47 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
         }
         return { ...data, ...records };
       });
+    },
+    keepDemoData: () =>
+      commit(data => ({
+        ...data,
+        isDemo: false,
+        demoLoadedAt: undefined,
+      })),
+    clearDemoData: async () => {
+      const ok = await commit(data => ({
+        ...data,
+        shops: [
+          {
+            id: DEFAULT_SHOP_ID,
+            name: data.settings.profile?.shopName?.trim() || 'My Shop',
+            ...(data.settings.profile ? { profile: data.settings.profile } : {}),
+            createdAt: data.shops?.[0]?.createdAt || new Date().toISOString(),
+          },
+        ],
+        activeShopId: DEFAULT_SHOP_ID,
+        customers: [],
+        transactions: [],
+        products: [],
+        stockMovements: [],
+        sales: [],
+        expenses: [],
+        budgets: [],
+        recurringRules: [],
+        bills: [],
+        isDemo: false,
+        demoLoadedAt: undefined,
+      }));
+      if (ok) {
+        const adapter = getStorageAdapter();
+        if (adapter.getAllBlobs && adapter.deleteBlob) {
+          const all = await adapter.getAllBlobs();
+          for (const id of Object.keys(all)) {
+            await adapter.deleteBlob(id);
+          }
+        }
+      }
+      return ok;
     },
   };
 

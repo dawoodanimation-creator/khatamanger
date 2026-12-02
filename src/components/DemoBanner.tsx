@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { FlaskConical, X, Trash2, CheckCircle2 } from 'lucide-react';
 import { useI18n } from '../i18n';
 import { useLedger } from '../state/LedgerContext';
-import { countRecordsAfterDemo, emptyResetPatch } from '../utils/demo';
+import { countRecordsAfterDemo } from '../utils/demo';
 import { getAbVariant } from '../utils/abVariant';
 import { Modal } from './Modal';
 import { BottomSheet } from './BottomSheet';
@@ -11,7 +11,7 @@ const DEMO_BANNER_DISMISSED_KEY = 'khata-preview.demo_banner_dismissed';
 
 export function DemoBanner({ mode = 'banner' }: { mode?: 'banner' | 'chip' }) {
   const { t } = useI18n();
-  const { ledger, replaceRecords, clearAllProductPhotos, revision } = useLedger();
+  const { ledger, keepDemoData, clearDemoData } = useLedger();
   const [dismissed, setDismissed] = useState<boolean>(() => {
     try {
       return typeof sessionStorage !== 'undefined' && sessionStorage.getItem(DEMO_BANNER_DISMISSED_KEY) === '1';
@@ -32,15 +32,7 @@ export function DemoBanner({ mode = 'banner' }: { mode?: 'banner' | 'chip' }) {
     if (busy) return;
     setBusy(true);
     try {
-      await replaceRecords(
-        {
-          customers: ledger.customers,
-          transactions: ledger.transactions,
-          isDemo: false,
-          demoLoadedAt: undefined,
-        },
-        revision
-      );
+      await keepDemoData();
       setSheetOpen(false);
     } finally {
       setBusy(false);
@@ -51,9 +43,8 @@ export function DemoBanner({ mode = 'banner' }: { mode?: 'banner' | 'chip' }) {
     if (busy) return;
     setBusy(true);
     try {
-      const ok = await replaceRecords(emptyResetPatch(ledger), revision);
+      const ok = await clearDemoData();
       if (ok) {
-        await clearAllProductPhotos();
         try {
           sessionStorage.removeItem(DEMO_BANNER_DISMISSED_KEY);
         } catch {}
@@ -140,6 +131,10 @@ export function DemoBanner({ mode = 'banner' }: { mode?: 'banner' | 'chip' }) {
         {clearModal}
       </>
     );
+  }
+
+  if (mode === 'chip' && !(import.meta.env.DEV && variant === 'B')) {
+    return null;
   }
 
   if (import.meta.env.DEV && variant === 'B' && mode === 'banner') {

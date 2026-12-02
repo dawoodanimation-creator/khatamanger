@@ -28,7 +28,8 @@ function isoOffset(daysAgo: number, hour = 11): string {
   const d = new Date();
   d.setDate(d.getDate() - daysAgo);
   d.setHours(hour, 15, 0, 0);
-  return d.toISOString();
+  const clamped = Math.min(d.getTime(), Date.now() - 60_000);
+  return new Date(clamped).toISOString();
 }
 
 const DEMO_PHOTO_SVGS: Array<{ id: string; title: string; bg: string; fg: string }> = [
