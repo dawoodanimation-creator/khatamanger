@@ -2,13 +2,13 @@ import { useRef, useState } from 'react';
 import { FlaskConical, RotateCcw, Download } from 'lucide-react';
 import { useI18n } from '../i18n';
 import { useLedger } from '../state/LedgerContext';
-import { demoRecords, emptyResetPatch, hasRealRecords, seedDemoProductPhotos } from '../utils/demo';
+import { demoRecords, hasRealRecords, seedDemoProductPhotos } from '../utils/demo';
 import { downloadBackup } from '../utils/files';
 import { Modal } from './Modal';
 
 export function ReviewControls({ compact = false }: { compact?: boolean }) {
   const { t } = useI18n();
-  const { ledger, replaceRecords, saveProductPhoto, clearAllProductPhotos, revision, writeError } = useLedger();
+  const { ledger, replaceRecords, saveProductPhoto, clearDemoData, revision, writeError } = useLedger();
   const confirmedRevision = useRef(revision);
   const saving = useRef(false);
   const [busy, setBusy] = useState(false);
@@ -22,18 +22,24 @@ export function ReviewControls({ compact = false }: { compact?: boolean }) {
     saving.current = true;
     setBusy(true);
     try {
-      const patch = action === 'demo' ? demoRecords(t) : emptyResetPatch(ledger);
+      if (action === 'reset') {
+        const saved = await clearDemoData();
+        if (saved) {
+          setMessage(t('dataReset'));
+          setAction(null);
+        } else {
+          setMessage(t(writeError()));
+        }
+        return;
+      }
+      const patch = demoRecords(t);
       const saved = await replaceRecords(patch, confirmedRevision.current);
       if (saved) {
-        if (action === 'demo') {
-          await seedDemoProductPhotos(saveProductPhoto).catch(() => {});
-          try {
-            sessionStorage.removeItem('khata-preview.demo_banner_dismissed');
-          } catch {}
-        } else {
-          await clearAllProductPhotos().catch(() => {});
-        }
-        setMessage(t(action === 'demo' ? 'demoLoaded' : 'dataReset'));
+        await seedDemoProductPhotos(saveProductPhoto).catch(() => {});
+        try {
+          sessionStorage.removeItem('khata-preview.demo_banner_dismissed');
+        } catch {}
+        setMessage(t('demoLoaded'));
         setAction(null);
       } else {
         setMessage(t(writeError()));

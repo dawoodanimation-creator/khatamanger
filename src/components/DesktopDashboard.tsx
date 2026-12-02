@@ -25,6 +25,8 @@ import { todayISO } from '../utils/dates';
 import { customerPath } from '../utils/routes';
 import { SalesExpensesChart, type DailySeriesPoint } from './SalesExpensesChart';
 import { ShopSwitcherModal } from './ShopSwitcherModal';
+import { DemoBanner } from './DemoBanner';
+import { ReviewControls } from './ReviewControls';
 
 export function DesktopDashboard() {
   const { t, language } = useI18n();
@@ -244,6 +246,13 @@ export function DesktopDashboard() {
           </Link>
         </div>
       </header>
+
+      <DemoBanner />
+      {shopCustomers.length === 0 && shopProducts.length === 0 && !ledger.isDemo && (
+        <div style={{ marginBottom: '16px' }}>
+          <ReviewControls compact />
+        </div>
+      )}
 
       {/* 5 KPI Cards */}
       <section className="desktop-kpi-grid" aria-label={t('dashboardKpis')}>
