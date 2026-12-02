@@ -175,11 +175,11 @@ test('export uses a JSON Blob and a named download', async () => {
   const user = userEvent.setup(); open('/settings/backup', seeded());
   const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
   await user.click(screen.getByRole('button', { name: 'Save backup file' }));
+  expect(await screen.findByText('Backup download started.')).toBeTruthy();
   expect(click).toHaveBeenCalledOnce();
   const anchor = click.mock.contexts[0] as HTMLAnchorElement;
   expect(anchor.download).toMatch(/^khata-backup-.*\.json$/);
   expect(anchor.href).toBe('blob:preview-test');
-  expect(await screen.findByText('Backup download started.')).toBeTruthy();
 });
 
 test('blocked localStorage keeps the unsaved form and existing ledger', async () => {
