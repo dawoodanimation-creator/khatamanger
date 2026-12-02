@@ -555,7 +555,9 @@ bdi[dir=ltr], .reminder-message, .entry-amount { line-height: var(--type-line-bo
 /* Bottom Sheet Modal Component */
 .bottom-sheet-dialog { position: fixed; inset: 0; margin: 0; max-width: 100%; max-height: 100%; width: 100%; height: 100%; background: transparent; border: 0; padding: 0; display: flex; flex-direction: column; justify-content: flex-end; z-index: 100; overflow: hidden; }
 .bottom-sheet-dialog::backdrop { background: rgba(0, 0, 0, 0.45); backdrop-filter: blur(2px); }
-.bottom-sheet-content { background: var(--color-surface); border-top: 1px solid var(--color-border-subtle, #e5e5e5); border-radius: 16px 16px 0 0; padding: var(--space-s5); padding-bottom: max(var(--space-s5), env(safe-area-inset-bottom)); box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.14); max-height: 80vh; overflow-y: auto; width: 100%; max-width: var(--layout-phone-max-width); margin: 0 auto; box-sizing: border-box; }
+.bottom-sheet-content { background: var(--color-surface); border-top: 1px solid var(--color-border-subtle, #e5e5e5); border-radius: 16px 16px 0 0; padding: var(--space-s5); padding-bottom: max(var(--space-s5), env(safe-area-inset-bottom)); box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.14); max-height: 80vh; display: flex; flex-direction: column; overflow: hidden; width: 100%; max-width: var(--layout-phone-max-width); margin: 0 auto; box-sizing: border-box; }
+.bottom-sheet-body { overflow-y: auto; flex: 1 1 auto; min-height: 0; padding-bottom: 16px; overscroll-behavior: contain; }
+.bottom-sheet-actions { flex-shrink: 0; padding-top: 12px; margin-top: 8px; border-top: 1px solid var(--color-border-subtle, #e5e5e5); background: var(--color-surface); }
 [data-theme=dark] .bottom-sheet-content { border-top-color: #262626; }
 .bottom-sheet-handle { width: 36px; height: 4px; background: var(--color-border); border-radius: var(--radius-pill); margin: 0 auto var(--space-s4); }
 .bottom-sheet-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-s4); }
@@ -3506,7 +3508,20 @@ a.desktop-kpi-card:hover {
   color: var(--color-text);
 }
 .home-status-chip.is-active .home-status-badge {
-  background: rgba(0, 0, 0, 0.22);
+  background: rgba(0, 0, 0, 0.25);
+  color: #ffffff;
+}
+[data-theme=dark] .home-status-chip.is-active {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: #06281a;
+}
+[data-theme=dark] .home-status-chip .home-status-badge {
+  background: #26362e;
+  color: #e5ece8;
+}
+[data-theme=dark] .home-status-chip.is-active .home-status-badge {
+  background: #06281a;
   color: #ffffff;
 }
 .home-filter-trigger-btn {

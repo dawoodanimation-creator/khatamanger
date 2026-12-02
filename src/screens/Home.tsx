@@ -129,13 +129,16 @@ export function Home() {
   }, [shopCustomers]);
 
   const categoryLabels: Record<string, string> = {
-    Regular: t('catRegular'),
-    Wholesale: t('catWholesale'),
-    Family: t('catFamily'),
-    'Friend/Neighbour': t('catFriend'),
-    Staff: t('catStaff'),
-    Supplier: t('catSupplier'),
+    regular: t('catRegular'),
+    wholesale: t('catWholesale'),
+    vip: t('catVip'),
+    family: t('catFamily'),
+    'friend/neighbour': t('catFriend'),
+    staff: t('catStaff'),
+    supplier: t('catSupplier'),
   };
+  const getCategoryLabel = (cat: string) =>
+    categoryLabels[cat.trim().toLowerCase()] ?? (cat.charAt(0).toUpperCase() + cat.slice(1));
 
   const availableUdhaarCategories = useMemo(() => {
     const set = new Set<string>();
@@ -203,7 +206,7 @@ export function Home() {
     categoryFilter !== 'all' ||
     udhaarCatFilter !== 'all' ||
     balanceRangeFilter !== 'all' ||
-    prefs.sortOrder !== 'recent';
+    prefs.sortOrder !== 'name';
 
   const hasFilterOrSearch =
     query.trim().length > 0 ||
@@ -387,7 +390,7 @@ export function Home() {
         )}
 
         {/* Active Advanced Filter Chips (removable) */}
-        {(categoryFilter !== 'all' || udhaarCatFilter !== 'all' || balanceRangeFilter !== 'all' || prefs.sortOrder !== 'recent') && (
+        {(categoryFilter !== 'all' || udhaarCatFilter !== 'all' || balanceRangeFilter !== 'all' || prefs.sortOrder !== 'name') && (
           <div className="home-active-filters-row" role="region" aria-label={t('filters')}>
             {categoryFilter !== 'all' && (
               <button
@@ -395,7 +398,7 @@ export function Home() {
                 className="home-active-filter-chip"
                 onClick={() => setCategoryFilter('all')}
               >
-                <span>{categoryLabels[categoryFilter] ?? categoryFilter}</span>
+                <span>{getCategoryLabel(categoryFilter)}</span>
                 <X size={13} aria-hidden="true" />
               </button>
             )}
@@ -425,17 +428,17 @@ export function Home() {
                 <X size={13} aria-hidden="true" />
               </button>
             )}
-            {prefs.sortOrder !== 'recent' && (
+            {prefs.sortOrder !== 'name' && (
               <button
                 type="button"
                 className="home-active-filter-chip"
-                onClick={() => setSortOrder('recent')}
+                onClick={() => setSortOrder('name')}
               >
                 <span>
                   {prefs.sortOrder === 'highest'
                     ? t('sortHighest')
-                    : prefs.sortOrder === 'name'
-                    ? t('sortName')
+                    : prefs.sortOrder === 'recent'
+                    ? t('sortRecent')
                     : t('sortOldest')}
                 </span>
                 <X size={13} aria-hidden="true" />
@@ -615,7 +618,7 @@ export function Home() {
                   setCategoryFilter('all');
                   setUdhaarCatFilter('all');
                   setBalanceRangeFilter('all');
-                  setSortOrder('recent');
+                  setSortOrder('name');
                 }}
               >
                 {t('resetFilters')}
@@ -630,10 +633,10 @@ export function Home() {
             </div>
           }
         >
-          <div className="stack" style={{ gap: '16px' }}>
+          <div className="stack" style={{ gap: '20px' }}>
             {availableCategories.length > 0 && (
               <div>
-                <div className="text-muted" style={{ fontSize: '0.85rem', fontWeight: 600, marginBottom: '8px' }}>
+                <div className="text-muted" style={{ fontSize: '0.85rem', fontWeight: 600, marginTop: '4px', marginBottom: '10px' }}>
                   {t('category')}
                 </div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
@@ -653,7 +656,7 @@ export function Home() {
                       aria-pressed={categoryFilter === cat}
                       onClick={() => setCategoryFilter(categoryFilter === cat ? 'all' : cat)}
                     >
-                      {categoryLabels[cat] ?? cat}
+                      {getCategoryLabel(cat)}
                     </button>
                   ))}
                 </div>
