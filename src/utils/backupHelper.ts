@@ -26,6 +26,12 @@ export function shouldShowBackupBanner(
   if (!hasData) return false;
   const today = localDayString(now);
   if (dismissedDate === today) return false;
+  if (dismissedDate) {
+    const dismissedMs = Date.parse(dismissedDate);
+    if (!Number.isNaN(dismissedMs) && now.getTime() - dismissedMs < 7 * MS_PER_DAY) {
+      return false;
+    }
+  }
   if (!lastBackupAt) return true;
 
   const parsed = Date.parse(lastBackupAt);

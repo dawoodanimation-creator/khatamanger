@@ -128,7 +128,7 @@ export function SalesHistory() {
             >
               <Download size={18} aria-hidden="true" />
             </button>
-            <Link to="/sales/new" className="button button-primary desktop-compact-btn" style={{ width: 'auto', padding: '0 14px', minHeight: '40px' }}>
+            <Link to="/sales/new" className="button button-primary desktop-compact-btn" style={{ width: 'auto', padding: '0 14px', minHeight: '44px' }}>
               <Plus size={16} aria-hidden="true" />
               <span>{t('newSale')}</span>
             </Link>
@@ -152,7 +152,7 @@ export function SalesHistory() {
               key={id}
               type="button"
               className={`filter-chip ${range === id ? 'filter-chip-active' : ''}`}
-              style={{ minHeight: '40px', height: '40px' }}
+              style={{ minHeight: '44px', height: '44px' }}
               onClick={() => setRange(id)}
             >
               {label}

@@ -598,7 +598,7 @@ export function NewSale() {
                   key={method}
                   type="button"
                   className={`filter-chip ${paymentMethod === method ? 'filter-chip-active' : ''}`}
-                  style={{ minHeight: '40px', height: '40px' }}
+                  style={{ minHeight: '44px', height: '44px' }}
                   onClick={() => setPaymentMethod(method)}
                 >
                   {label}

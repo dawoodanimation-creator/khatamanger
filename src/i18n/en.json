@@ -649,5 +649,7 @@
   "balanceGt10000": "> Rs 10,000",
   "applyFilters": "Done",
   "resetFilters": "Reset",
-  "catVip": "VIP"
+  "catVip": "VIP",
+  "attentionAlerts": "{count} alerts",
+  "attentionTitle": "Needs attention"
 }

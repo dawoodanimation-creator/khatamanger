@@ -16,8 +16,9 @@ describe('backupHelper', () => {
     expect(shouldShowBackupBanner(true, eightDaysAgo, null, now)).toBe(true);
   });
 
-  test('respects dismissal until the next day', () => {
+  test('respects dismissal for 7 days', () => {
     expect(shouldShowBackupBanner(true, null, '2026-11-26', now)).toBe(false);
-    expect(shouldShowBackupBanner(true, null, '2026-11-25', now)).toBe(true);
+    expect(shouldShowBackupBanner(true, null, '2026-11-20', now)).toBe(false);
+    expect(shouldShowBackupBanner(true, null, '2026-11-18', now)).toBe(true);
   });
 });

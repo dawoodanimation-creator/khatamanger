@@ -49,6 +49,8 @@ export function Home() {
   const [udhaarCatFilter, setUdhaarCatFilter] = useState<string>('all');
   const [balanceRangeFilter, setBalanceRangeFilter] = useState<'all' | 'gt1000' | 'gt5000' | 'gt10000'>('all');
   const [showFilterSheet, setShowFilterSheet] = useState(false);
+  const [showAttentionSheet, setShowAttentionSheet] = useState(false);
+  const [attentionDismissed, setAttentionDismissed] = useState(false);
   const [showBulkRemindSheet, setShowBulkRemindSheet] = useState(false);
   const [showShopSwitcher, setShowShopSwitcher] = useState(false);
   const [showBillsModal, setShowBillsModal] = useState(false);
@@ -242,46 +244,35 @@ export function Home() {
       />
 
       <div className="page-content home-content v3-page-content">
-        {/* Alerts Row: Bills and Low Stock */}
-        {(billSummary.totalAttentionCount > 0 || lowStockCount > 0) && (
-          <div className="flex flex-wrap gap-2 mb-3" role="region" aria-label={t('alerts') || 'Alerts'}>
-            {lowStockCount > 0 && (
-              <Link
-                to="/items?filter=low_stock"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-warning/10 text-warning border border-warning/30 hover:bg-warning/20 transition-colors"
-                style={{ minHeight: '44px', textDecoration: 'none' }}
-              >
-                <AlertTriangle size={16} aria-hidden="true" />
-                <span>
-                  {t('itemsLowStockBanner', { count: String(lowStockCount) }) ||
-                    `${lowStockCount} items low on stock`}
-                </span>
-              </Link>
-            )}
-            {billSummary.overdue.length > 0 && (
+        {/* Single Dismissible Attention Row (merges low-stock, overdue & due-soon alerts) */}
+        {(() => {
+          const alertCount =
+            (lowStockCount > 0 ? 1 : 0) +
+            (billSummary.overdue.length > 0 ? 1 : 0) +
+            (billSummary.dueSoon.length > 0 ? 1 : 0);
+          if (alertCount === 0 || attentionDismissed) return null;
+          return (
+            <div className="home-attention-row" role="region" aria-label={t('alerts') || 'Alerts'}>
               <button
                 type="button"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-danger/10 text-danger border border-danger/30 hover:bg-danger/20 transition-colors"
-                style={{ minHeight: '44px' }}
-                onClick={() => setShowBillsModal(true)}
+                className="home-attention-trigger"
+                onClick={() => setShowAttentionSheet(true)}
               >
-                <AlertTriangle size={16} aria-hidden="true" />
-                <span>{t('billsOverdueChip', { count: String(billSummary.overdue.length) })}</span>
+                <AlertTriangle size={15} aria-hidden="true" />
+                <span>{t('attentionAlerts', { count: String(alertCount) })}</span>
+                <ChevronDown size={14} aria-hidden="true" />
               </button>
-            )}
-            {billSummary.dueSoon.length > 0 && (
               <button
                 type="button"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-warning/10 text-warning border border-warning/30 hover:bg-warning/20 transition-colors"
-                style={{ minHeight: '44px' }}
-                onClick={() => setShowBillsModal(true)}
+                className="home-attention-dismiss"
+                aria-label={t('dismiss') || 'Dismiss'}
+                onClick={() => setAttentionDismissed(true)}
               >
-                <Clock size={16} aria-hidden="true" />
-                <span>{t('billsDueSoonChip', { count: String(billSummary.dueSoon.length) })}</span>
+                <X size={16} aria-hidden="true" />
               </button>
-            )}
-          </div>
-        )}
+            </div>
+          );
+        })()}
 
         {/* Green Gradient Hero Card */}
         <BalanceSummary
@@ -610,6 +601,56 @@ export function Home() {
         isOpen={showBillsModal}
         onClose={() => setShowBillsModal(false)}
       />
+
+      {/* Attention Sheet */}
+      {showAttentionSheet && (
+        <BottomSheet title={t('attentionTitle')} onDismiss={() => setShowAttentionSheet(false)}>
+          <div className="stack" style={{ gap: '10px' }}>
+            {lowStockCount > 0 && (
+              <Link
+                to="/items?filter=low_stock"
+                className="button button-secondary"
+                style={{ justifyContent: 'flex-start', gap: '10px', minHeight: '44px' }}
+                onClick={() => setShowAttentionSheet(false)}
+              >
+                <AlertTriangle size={18} className="text-warning" aria-hidden="true" />
+                <span>
+                  {t('itemsLowStockBanner', { count: String(lowStockCount) }) ||
+                    `${lowStockCount} items low on stock`}
+                </span>
+              </Link>
+            )}
+            {billSummary.overdue.length > 0 && (
+              <button
+                type="button"
+                className="button button-secondary"
+                style={{ justifyContent: 'flex-start', gap: '10px', minHeight: '44px' }}
+                onClick={() => {
+                  setShowAttentionSheet(false);
+                  setShowBillsModal(true);
+                }}
+              >
+                <AlertTriangle size={18} className="text-danger" aria-hidden="true" />
+                <span>{t('billsOverdueChip', { count: String(billSummary.overdue.length) })}</span>
+              </button>
+            )}
+            {billSummary.dueSoon.length > 0 && (
+              <button
+                type="button"
+                className="button button-secondary"
+                style={{ justifyContent: 'flex-start', gap: '10px', minHeight: '44px' }}
+                onClick={() => {
+                  setShowAttentionSheet(false);
+                  setShowBillsModal(true);
+                }}
+              >
+                <Clock size={18} className="text-warning" aria-hidden="true" />
+                <span>{t('billsDueSoonChip', { count: String(billSummary.dueSoon.length) })}</span>
+              </button>
+            )}
+          </div>
+        </BottomSheet>
+      )}
 
       {/* Customer Filters BottomSheet */}
       {showFilterSheet && (

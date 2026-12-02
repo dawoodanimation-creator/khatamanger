@@ -649,5 +649,7 @@
   "balanceGt10000": "> 10,000 روپے",
   "applyFilters": "مکمل",
   "resetFilters": "ری سیٹ",
-  "catVip": "وی آئی پی"
+  "catVip": "وی آئی پی",
+  "attentionAlerts": "{count} انتباہات",
+  "attentionTitle": "توجہ درکار ہے"
 }
