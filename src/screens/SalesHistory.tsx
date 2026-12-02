@@ -270,12 +270,11 @@ export function SalesHistory() {
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     gap: '10px',
-                    opacity: sale.voidedAt ? 0.6 : 1,
                   }}
                 >
                   <div style={{ minWidth: 0, flex: 1 }}>
                     <div className="flex items-center gap-2 flex-wrap">
-                      <strong style={{ fontSize: '14px', textDecoration: sale.voidedAt ? 'line-through' : 'none' }}>
+                      <strong style={{ fontSize: '14px', textDecoration: sale.voidedAt ? 'line-through' : 'none', opacity: sale.voidedAt ? 0.65 : 1 }}>
                         {t('saleNumber', { num: saleNum })} · {customerLabel}
                       </strong>
                       <span className="budget-state-badge is-ok" style={{ fontSize: '10px', textTransform: 'uppercase' }}>

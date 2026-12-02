@@ -3696,16 +3696,28 @@ a.desktop-kpi-card:hover {
   white-space: nowrap;
 }
 .budget-state-badge.is-ok {
-  background: var(--color-payable-soft);
-  color: var(--color-payable);
+  background: #dcfce7;
+  color: #166534;
 }
 .budget-state-badge.is-warning {
-  background: color-mix(in srgb, var(--color-warning) 16%, transparent);
-  color: var(--color-warning);
+  background: #fef3c7;
+  color: #92400e;
 }
 .budget-state-badge.is-over {
-  background: var(--color-owed-soft);
-  color: var(--color-owed);
+  background: #fee2e2;
+  color: #991b1b;
+}
+[data-theme=dark] .budget-state-badge.is-ok {
+  background: #14532d;
+  color: #dcfce7;
+}
+[data-theme=dark] .budget-state-badge.is-warning {
+  background: #78350f;
+  color: #fef3c7;
+}
+[data-theme=dark] .budget-state-badge.is-over {
+  background: #7f1d1d;
+  color: #fee2e2;
 }
 .entry-note-sub {
   display: block;
