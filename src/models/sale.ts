@@ -35,6 +35,10 @@ export interface Sale {
   taxPaisa?: number;
   returnedAt?: string;
   returnReason?: string;
+  returnRestock?: boolean;
+  returnRefundMethod?: 'cash' | 'khata';
+  returnCreditNoteNumber?: string;
+  returnAmountPaisa?: number;
 }
 
 /**

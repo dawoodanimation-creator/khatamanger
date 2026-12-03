@@ -746,5 +746,18 @@
   "totalPurchased": "کل خریداری",
   "totalPaid": "کل ادا شدہ",
   "payableBalance": "واجب الادا رقم",
-  "noSuppliersYet": "ابھی کوئی سپلائر نہیں۔ سپلائر کھاتہ شروع کرنے کے لیے خریداری درج کریں۔"
+  "noSuppliersYet": "ابھی کوئی سپلائر نہیں۔ سپلائر کھاتہ شروع کرنے کے لیے خریداری درج کریں۔",
+  "returnSaleBtn": "واپسی",
+  "returnInvoiceTitle": "آئٹمز کی واپسی اور کریڈٹ نوٹ",
+  "restockItemsLabel": "واپس آئٹمز اسٹاک میں شامل کریں",
+  "refundCashLabel": "نقد واپسی",
+  "reduceKhataLabel": "کسٹمر کھاتہ کم کریں",
+  "returnReasonPlaceholder": "واپسی کی وجہ (اختیاری)",
+  "confirmReturn": "واپسی کی تصدیق کریں",
+  "returnedBadge": "واپس شدہ",
+  "creditNoteLabel": "کریڈٹ نوٹ",
+  "billsCountLabel": "بلز",
+  "continueToPayment": "ادائیگی کی طرف بڑھیں",
+  "activityHistoryTitle": "سرگرمی کی تاریخ",
+  "allActivity": "سب"
 }

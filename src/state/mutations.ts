@@ -576,6 +576,88 @@ export function voidSale(ledger: Ledger, saleId: string, voidReason?: string): L
   });
 }
 
+export interface ReturnSaleInput {
+  saleId: string;
+  reason?: string;
+  restock: boolean;
+  refundMethod: 'cash' | 'khata';
+}
+
+export function returnSale(ledger: Ledger, input: ReturnSaleInput): Ledger {
+  const sales = ledger.sales ?? [];
+  const target = sales.find(s => s.id === input.saleId);
+  if (!target) throw new Error('Sale does not exist');
+  if (target.voidedAt || target.returnedAt) return ledger;
+
+  const now = new Date().toISOString();
+  const cnNumber = `CN-${target.invoiceNumber || target.id.slice(-6)}`;
+  const returnAmountPaisa = target.totalPaisa;
+
+  const nextSales = sales.map(s =>
+    s.id === input.saleId
+      ? {
+          ...s,
+          returnedAt: now,
+          updatedAt: now,
+          returnRestock: input.restock,
+          returnRefundMethod: input.refundMethod,
+          returnCreditNoteNumber: cnNumber,
+          returnAmountPaisa,
+          ...(input.reason?.trim() ? { returnReason: input.reason.trim() } : {}),
+        }
+      : s
+  );
+
+  let nextMovements = ledger.stockMovements ?? [];
+  let updatedProducts = ledger.products ?? [];
+  if (input.restock) {
+    const saleMoves = nextMovements.filter(
+      m => m.refId === input.saleId && m.reason === 'sale'
+    );
+    const restockMoves: StockMovement[] = saleMoves.map((m, idx) => ({
+      id: `sm_ret_${Date.now()}_${idx}_${Math.random().toString(36).substring(2, 6)}`,
+      productId: m.productId,
+      shopId: m.shopId,
+      qty: Math.abs(m.qty),
+      reason: 'return',
+      refId: input.saleId,
+      note: `${cnNumber}${input.reason?.trim() ? `: ${input.reason.trim()}` : ''}`,
+      date: now.slice(0, 10),
+      createdAt: now,
+    }));
+    nextMovements = [...nextMovements, ...restockMoves];
+    updatedProducts = syncProductsStock(updatedProducts, nextMovements);
+  }
+
+  let nextTransactions = ledger.transactions;
+  if (input.refundMethod === 'khata' && target.customerId && target.khataPaisa > 0) {
+    const creditBackPaisa = Math.min(returnAmountPaisa, target.khataPaisa);
+    if (creditBackPaisa > 0) {
+      const txId = `tx_cn_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
+      nextTransactions = [
+        ...nextTransactions,
+        {
+          id: txId,
+          customerId: target.customerId,
+          kind: 'payment',
+          amountPaisa: creditBackPaisa,
+          date: now.slice(0, 10),
+          note: `${cnNumber}${input.reason?.trim() ? ` - ${input.reason.trim()}` : ''}`,
+          createdAt: now,
+        },
+      ];
+    }
+  }
+
+  return ensureExactBalances({
+    ...ledger,
+    transactions: nextTransactions,
+    products: updatedProducts,
+    stockMovements: nextMovements,
+    sales: nextSales,
+  });
+}
+
 
 export interface StockEntryBatchLine {
   productId: string;

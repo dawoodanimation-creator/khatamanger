@@ -46,6 +46,9 @@ const BarcodeLabelsPrint = lazy(() =>
 const InvoicesList = lazy(() =>
   import('./screens/InvoicesList').then(m => ({ default: m.InvoicesList }))
 );
+const ActivityHistory = lazy(() =>
+  import('./screens/ActivityHistory').then(m => ({ default: m.ActivityHistory }))
+);
 const InvoiceDetail = lazy(() =>
   import('./screens/InvoiceDetail').then(m => ({ default: m.InvoiceDetail }))
 );
@@ -224,6 +227,7 @@ function AppShell() {
             <Route path="/purchases/new" element={<NewPurchase />} />
             <Route path="/suppliers" element={<Suppliers />} />
             <Route path="/invoices" element={<InvoicesList />} />
+            <Route path="/activity" element={<ActivityHistory />} />
             <Route path="/invoices/:invoiceId" element={<InvoiceDetail />} />
             <Route path="/sales/:saleId/receipt" element={<InvoiceDetail />} />
             <Route path="/settings/backup" element={<Backup/>}/>

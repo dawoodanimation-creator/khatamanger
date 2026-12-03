@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { Ban, Printer, Share2 } from 'lucide-react';
+import { Ban, Printer, RotateCcw, Share2 } from 'lucide-react';
 import { Header } from '../components/Header';
 import { PageLoading } from '../components/PageLoading';
 import { useI18n } from '../i18n';
@@ -62,7 +62,7 @@ function InvoiceBarcodeSvg({ value }: { value: string }) {
 export function InvoiceDetail() {
   const { invoiceId, saleId } = useParams();
   const targetId = invoiceId || saleId;
-  const { ledger, isHydrated, voidSale } = useLedger();
+  const { ledger, isHydrated, voidSale, returnSale } = useLedger();
   const { prefs } = useUiPrefs();
   const { t, language } = useI18n();
   const isUr = language === 'ur';
@@ -70,6 +70,10 @@ export function InvoiceDetail() {
   const [paperSize, setPaperSize] = useState<PaperSize>('58mm');
   const [confirmVoid, setConfirmVoid] = useState(false);
   const [voidText, setVoidText] = useState('');
+  const [returnOpen, setReturnOpen] = useState(false);
+  const [returnRestock, setReturnRestock] = useState(true);
+  const [returnRefundMethod, setReturnRefundMethod] = useState<'cash' | 'khata'>('cash');
+  const [returnReason, setReturnReason] = useState('');
 
   if (!isHydrated) return <PageLoading backTo="/invoices" />;
 
@@ -157,10 +161,16 @@ export function InvoiceDetail() {
         >
           <CardContent className="tw-p-3 sm:tw-p-6" style={{ fontSize: paperSize === 'a4' ? '14px' : '12px' }}>
             {(sale.voidedAt || sale.returnedAt) && (
-              <div className="tw-mb-2 tw-flex tw-justify-center">
+              <div className="tw-mb-2 tw-flex tw-flex-col tw-items-center tw-gap-1">
                 <Badge variant="destructive">
-                  {sale.voidedAt ? 'VOID' : 'RETURNED'}
+                  {sale.voidedAt ? 'VOID' : t('returnedBadge')}
                 </Badge>
+                {sale.returnCreditNoteNumber && (
+                  <span className="tw-text-[11px] tw-font-semibold tw-text-slate-700" dir="ltr">
+                    {t('creditNoteLabel')}: {sale.returnCreditNoteNumber}
+                    {sale.returnReason ? ` · ${sale.returnReason}` : ''}
+                  </span>
+                )}
               </div>
             )}
 
@@ -255,6 +265,20 @@ export function InvoiceDetail() {
               <Printer className="tw-h-4 tw-w-4" aria-hidden="true" />
               <span>{t('print')} / PDF</span>
             </Button>
+            {!sale.voidedAt && !sale.returnedAt && (
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setReturnRestock(true);
+                  setReturnRefundMethod(sale.customerId && sale.khataPaisa > 0 ? 'khata' : 'cash');
+                  setReturnReason('');
+                  setReturnOpen(true);
+                }}
+              >
+                <RotateCcw className="tw-h-4 tw-w-4" aria-hidden="true" />
+                <span>{t('returnSaleBtn')}</span>
+              </Button>
+            )}
             {!sale.voidedAt && (
               <Button variant="destructive" onClick={() => { setVoidText(''); setConfirmVoid(true); }}>
                 <Ban className="tw-h-4 tw-w-4" aria-hidden="true" />
@@ -293,6 +317,65 @@ export function InvoiceDetail() {
               }}
             >
               {t('confirmVoid')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={returnOpen} onOpenChange={setReturnOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t('returnInvoiceTitle')}</DialogTitle>
+          </DialogHeader>
+          <div className="tw-grid tw-gap-3">
+            <label className="tw-flex tw-items-center tw-gap-2 tw-text-sm tw-cursor-pointer">
+              <input
+                type="checkbox"
+                checked={returnRestock}
+                onChange={e => setReturnRestock(e.target.checked)}
+              />
+              <span>{t('restockItemsLabel')}</span>
+            </label>
+            <div className="tw-flex tw-flex-wrap tw-gap-2">
+              <FilterChip
+                active={returnRefundMethod === 'cash'}
+                onClick={() => setReturnRefundMethod('cash')}
+              >
+                {t('refundCashLabel')}
+              </FilterChip>
+              {sale.customerId && sale.khataPaisa > 0 && (
+                <FilterChip
+                  active={returnRefundMethod === 'khata'}
+                  onClick={() => setReturnRefundMethod('khata')}
+                >
+                  {t('reduceKhataLabel')}
+                </FilterChip>
+              )}
+            </div>
+            <Input
+              aria-label={t('returnReasonPlaceholder')}
+              placeholder={t('returnReasonPlaceholder')}
+              value={returnReason}
+              onChange={e => setReturnReason(e.target.value)}
+            />
+          </div>
+          <DialogFooter>
+            <Button variant="secondary" onClick={() => setReturnOpen(false)}>
+              {t('cancel')}
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={async () => {
+                await returnSale({
+                  saleId: sale.id,
+                  restock: returnRestock,
+                  refundMethod: returnRefundMethod,
+                  reason: returnReason,
+                });
+                setReturnOpen(false);
+              }}
+            >
+              {t('confirmReturn')}
             </Button>
           </DialogFooter>
         </DialogContent>

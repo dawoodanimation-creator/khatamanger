@@ -86,6 +86,7 @@ export function SideDrawer({
       items: [
         { label: t('sales'), to: '/sales', icon: ReceiptText, badge: salesCount || undefined },
         { label: t('invoicesTitle'), to: '/invoices', icon: FileText },
+        { label: t('activityHistoryTitle'), to: '/activity', icon: BookOpen },
         { label: t('monthlySummary'), to: '/summary', icon: BarChart3 },
         { label: t('accountingReportsTitle'), to: '/accounting-reports', icon: BookOpen },
       ],

@@ -80,9 +80,12 @@ describe('Step 6: Fast barcode scan mode, hold/resume bills, quick cash', () => 
     const addProductLink = screen.getByRole('link', { name: /add product/i });
     expect(addProductLink.getAttribute('href')).toBe('/items/new?barcode=9999999999999');
 
-    // Open cart sheet -> verify Quick cash buttons
+    // Open cart sheet -> Step 1 Cart -> Continue to Payment -> verify Quick cash buttons
     const reviewBtn = await screen.findByRole('button', { name: /review/i });
     fireEvent.click(reviewBtn);
+
+    const continueBtn = await screen.findByRole('button', { name: /continue to payment/i });
+    fireEvent.click(continueBtn);
 
     const exactBtn = await screen.findByRole('button', { name: /^exact$/i });
     expect(exactBtn).toBeTruthy();

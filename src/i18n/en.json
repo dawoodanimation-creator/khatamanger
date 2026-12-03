@@ -746,5 +746,18 @@
   "totalPurchased": "Total purchased",
   "totalPaid": "Total paid",
   "payableBalance": "Payable balance",
-  "noSuppliersYet": "No suppliers yet. Record a purchase to track supplier balances."
+  "noSuppliersYet": "No suppliers yet. Record a purchase to track supplier balances.",
+  "returnSaleBtn": "Return",
+  "returnInvoiceTitle": "Return items & Credit Note",
+  "restockItemsLabel": "Restock returned items to inventory",
+  "refundCashLabel": "Refund Cash",
+  "reduceKhataLabel": "Reduce Customer Khata",
+  "returnReasonPlaceholder": "Reason for return (optional)",
+  "confirmReturn": "Confirm Return",
+  "returnedBadge": "Returned",
+  "creditNoteLabel": "Credit Note",
+  "billsCountLabel": "Bills",
+  "continueToPayment": "Continue to Payment",
+  "activityHistoryTitle": "Activity History",
+  "allActivity": "All"
 }

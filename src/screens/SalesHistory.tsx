@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { Button, buttonVariants } from '../components/ui/button';
-import { Plus, Download, Printer, Ban, TrendingUp, MoreVertical } from 'lucide-react';
+import { Plus, Download, Printer, Ban, TrendingUp, MoreVertical, Search } from 'lucide-react';
+import { Input } from '../components/ui/input';
 import { Header } from '../components/Header';
 import { Modal } from '../components/Modal';
 import { BottomSheet } from '../components/BottomSheet';
@@ -54,6 +55,8 @@ export function SalesHistory() {
   const [menuSale, setMenuSale] = useState<Sale | null>(null);
   const [voidTyped, setVoidTyped] = useState('');
   const [voidReason, setVoidReason] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'cash' | 'khata' | 'returned' | 'voided'>('all');
 
   const activeShop = getActiveShop(ledger);
   const customerNameById = useMemo(() => {
@@ -76,11 +79,29 @@ export function SalesHistory() {
   }, [range, today, customFrom, customTo]);
 
   const filteredSales = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
     return (ledger.sales ?? [])
       .filter(s => (s.shopId === activeShop.id || (!s.shopId && activeShop.id === 'shop_default')) && !s.deletedAt)
       .filter(s => s.date >= fromDate && s.date <= toDate)
+      .filter(s => {
+        if (statusFilter === 'cash') return !s.voidedAt && !s.returnedAt && s.paymentMethod === 'cash';
+        if (statusFilter === 'khata') return !s.voidedAt && !s.returnedAt && (s.paymentMethod === 'khata' || s.paymentMethod === 'partial');
+        if (statusFilter === 'returned') return Boolean(s.returnedAt);
+        if (statusFilter === 'voided') return Boolean(s.voidedAt);
+        return true;
+      })
+      .filter(s => {
+        if (!q) return true;
+        const cname = s.customerId ? (customerNameById.get(s.customerId) || '').toLowerCase() : '';
+        return (
+          (s.invoiceNumber && s.invoiceNumber.toLowerCase().includes(q)) ||
+          cname.includes(q) ||
+          (s.note && s.note.toLowerCase().includes(q)) ||
+          s.lines.some(l => l.name.toLowerCase().includes(q))
+        );
+      })
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  }, [ledger.sales, activeShop.id, fromDate, toDate]);
+  }, [ledger.sales, activeShop.id, fromDate, toDate, statusFilter, searchQuery, customerNameById]);
 
   const summary = useMemo(() => {
     let totalSales = 0;
@@ -88,10 +109,12 @@ export function SalesHistory() {
     let cashPaid = 0;
     let khataPosted = 0;
     let grossProfit = 0;
+    let billCount = 0;
     const itemStats = new Map<string, { name: string; qty: number; revenuePaisa: number }>();
 
     for (const s of filteredSales) {
       if (s.voidedAt) continue;
+      billCount++;
       totalSales += s.totalPaisa;
       totalDiscounts += s.discountPaisa + s.lines.reduce((a, l) => a + l.discountPaisa, 0);
       cashPaid += s.paidPaisa;
@@ -111,7 +134,7 @@ export function SalesHistory() {
       .sort((a, b) => b.revenuePaisa - a.revenuePaisa)
       .slice(0, 5);
 
-    return { totalSales, totalDiscounts, cashPaid, khataPosted, grossProfit, topItems };
+    return { totalSales, totalDiscounts, cashPaid, khataPosted, grossProfit, billCount, topItems };
   }, [filteredSales]);
 
   async function confirmVoid() {
@@ -183,13 +206,51 @@ export function SalesHistory() {
           </div>
         )}
 
+        {/* Search & Status Filters */}
+        <div className="tw-grid tw-gap-2">
+          <div className="tw-relative">
+            <Search size={16} aria-hidden="true" className="tw-absolute tw-start-3 tw-top-1/2 tw--translate-y-1/2 tw-text-muted-foreground" />
+            <Input
+              type="search"
+              value={searchQuery}
+              onChange={e => setSearchQuery(e.target.value)}
+              placeholder={t('search')}
+              aria-label={t('search')}
+              className="tw-ps-9"
+            />
+          </div>
+          <div className="tw-flex tw-flex-wrap tw-gap-1.5">
+            {(
+              [
+                ['all', t('allActivity')],
+                ['cash', t('methodCash')],
+                ['khata', t('navKhata')],
+                ['returned', t('returnedBadge')],
+                ['voided', t('voidLabel')],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                className={`filter-chip ${statusFilter === id ? 'filter-chip-active' : ''}`}
+                onClick={() => setStatusFilter(id)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
         {/* KPI Grid */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '10px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '10px' }}>
           <div className="v3-card" style={{ padding: '14px' }}>
             <span className="text-xs text-muted">{t('salesLabel')}</span>
             <strong className="amount-nowrap" style={{ display: 'block', fontSize: '18px', color: 'var(--color-primary)', marginTop: '2px' }} dir="ltr">
               {formatMoney(summary.totalSales, 'Rs', prefs.numberFormat)}
             </strong>
+            <span className="text-xs text-muted" dir="ltr">
+              {summary.billCount} {t('billsCountLabel')}
+            </span>
           </div>
           <div className="v3-card" style={{ padding: '14px' }}>
             <span className="text-xs text-muted">{t('grossProfit')}</span>

@@ -106,6 +106,7 @@ export function NewSale() {
   const [showHeldBills, setShowHeldBills] = useState(false);
   const [tenderedRs, setTenderedRs] = useState('');
   const [isCartSheetOpen, setIsCartSheetOpen] = useState(false);
+  const [checkoutStep, setCheckoutStep] = useState<1 | 2>(1);
   const [photoUrls, setPhotoUrls] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -650,8 +651,11 @@ export function NewSale() {
       {/* Cart & Checkout BottomSheet */}
       {isCartSheetOpen && (
         <BottomSheet
-          title={`${t('cartItems')} (${cart.length})`}
-          onDismiss={() => setIsCartSheetOpen(false)}
+          title={`${t('cartItems')} (${cart.length}) · ${checkoutStep}/2`}
+          onDismiss={() => {
+            setIsCartSheetOpen(false);
+            setCheckoutStep(1);
+          }}
           actions={
             <div className="flex items-center justify-between gap-3" style={{ width: '100%' }}>
               <div>
@@ -660,14 +664,32 @@ export function NewSale() {
                   {formatMoney(totalPaisa, 'Rs', prefs.numberFormat)}
                 </strong>
               </div>
-              <Button
-                type="button"
-                size="lg"
-                disabled={busy || cart.length === 0}
-                onClick={() => void handleCompleteSale()}
-              >
-                <span>{busy ? t('saving') : t('completeSale')}</span>
-              </Button>
+              <div className="tw-flex tw-items-center tw-gap-2">
+                {checkoutStep === 2 && (
+                  <Button type="button" variant="outline" onClick={() => setCheckoutStep(1)}>
+                    {t('back')}
+                  </Button>
+                )}
+                {checkoutStep === 1 ? (
+                  <Button
+                    type="button"
+                    size="lg"
+                    disabled={cart.length === 0}
+                    onClick={() => setCheckoutStep(2)}
+                  >
+                    {t('continueToPayment')}
+                  </Button>
+                ) : (
+                  <Button
+                    type="button"
+                    size="lg"
+                    disabled={busy || cart.length === 0}
+                    onClick={() => void handleCompleteSale()}
+                  >
+                    <span>{busy ? t('saving') : t('completeSale')}</span>
+                  </Button>
+                )}
+              </div>
             </div>
           }
         >
@@ -678,7 +700,7 @@ export function NewSale() {
               </div>
             )}
 
-            {cart.map(line => {
+            {checkoutStep === 1 && cart.map(line => {
               const prod = line.productId ? shopProducts.find(p => p.id === line.productId) : undefined;
               const overStock = prod && line.qty > prod.stockQty;
               const lineTotal = computeSaleLineTotal(line.qty, line.unitPricePaisa, line.discountPaisa);
@@ -822,6 +844,8 @@ export function NewSale() {
               );
             })}
 
+            {checkoutStep === 2 && (
+              <>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
               <div className="form-field">
                 <label htmlFor="sale-overall-discount">{t('overallDiscount')}</label>
@@ -994,6 +1018,8 @@ export function NewSale() {
                   </div>
                 )}
               </div>
+            )}
+              </>
             )}
           </div>
         </BottomSheet>
