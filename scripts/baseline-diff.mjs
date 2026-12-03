@@ -1,18 +1,27 @@
 import { createRequire } from 'node:module';
-import { existsSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
 import { spawn } from 'node:child_process';
 
 const require = createRequire(new URL('../package.json', import.meta.url));
 const { chromium } = require('playwright');
 
-const BASELINE_DIR = 'docs/baseline';
-if (!existsSync(BASELINE_DIR)) {
-  console.log('No docs/baseline/ directory found.');
-  process.exit(0);
-}
+const ROUTES = [
+  '/',
+  '/customers',
+  '/customers/new',
+  '/items',
+  '/items/new',
+  '/sales',
+  '/sales/new',
+  '/expenses',
+  '/expenses/new',
+  '/expenses/reports',
+  '/summary',
+  '/accounting-reports',
+  '/settings',
+  '/settings/backup',
+  '/settings/categories',
+];
 
-const files = readdirSync(BASELINE_DIR).filter(f => f.endsWith('.png'));
 const PORT = 4188;
 const BASE_URL = `http://localhost:${PORT}`;
 
@@ -40,22 +49,51 @@ try {
       'C:/Users/GNG/AppData/Local/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-win64/chrome-headless-shell.exe',
   });
 
-  for (const file of files) {
-    const [widthStr, , , routeName] = file.replace('.png', '').split('_');
-    const width = Number(widthStr) || 360;
-    const route = routeName === 'home' ? '/' : `/${routeName}`;
-    const ctx = await browser.newContext({ viewport: { width, height: 800 } });
-    const page = await ctx.newPage();
-    await page.goto(`${BASE_URL}${route}`, { waitUntil: 'networkidle' });
-    await page.waitForTimeout(250);
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth > window.innerWidth + 1
-    );
-    console.log(`baseline:diff ${file} (${route} @ ${width}px): overflow=${overflow}`);
-    await ctx.close();
+  const rows = [];
+  for (const width of [360, 1280]) {
+    for (const lang of ['en', 'ur']) {
+      for (const theme of ['light', 'dark']) {
+        const ctx = await browser.newContext({ viewport: { width, height: 800 } });
+        const page = await ctx.newPage();
+        await page.goto(`${BASE_URL}/`, { waitUntil: 'networkidle' });
+        const skip = page.getByRole('button', { name: 'Skip' });
+        if (await skip.isVisible().catch(() => false)) await skip.click();
+
+        if (lang === 'ur' || theme === 'dark') {
+          await page.goto(`${BASE_URL}/settings`, { waitUntil: 'networkidle' });
+          if (lang === 'ur') {
+            await page.getByRole('button', { name: /Language/i }).click();
+            await page.getByRole('button', { name: /اردو/i }).click();
+            await page.waitForTimeout(150);
+          }
+          if (theme === 'dark') {
+            await page.getByRole('switch', { name: /Dark|ڈارک/i }).click();
+            await page.waitForTimeout(150);
+          }
+        }
+
+        for (const route of ROUTES) {
+          await page.goto(`${BASE_URL}${route}`, { waitUntil: 'networkidle' });
+          await page.waitForTimeout(120);
+          const overflow = await page.evaluate(
+            () => document.documentElement.scrollWidth > window.innerWidth + 1
+          );
+          rows.push({ width, lang, theme, route, overflow });
+        }
+        await ctx.close();
+      }
+    }
   }
 
   await browser.close();
+  const failures = rows.filter(r => r.overflow);
+  console.log(`baseline:diff checked ${rows.length} route/viewport/locale/theme combinations; overflowFailures=${failures.length}`);
+  for (const route of ROUTES) {
+    const rRows = rows.filter(r => r.route === route);
+    const bad = rRows.filter(r => r.overflow).length;
+    console.log(`  ${route.padEnd(22)} | ${rRows.length} checks | overflow=${bad}`);
+  }
+  if (failures.length > 0) process.exit(1);
 } finally {
   server.kill();
 }

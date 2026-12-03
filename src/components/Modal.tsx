@@ -1,13 +1,13 @@
 import { useEffect, type ReactNode } from 'react';
 import { useI18n } from '../i18n';
+import { Button } from '@/components/ui/button';
 import {
-  Button,
   Dialog,
   DialogContent,
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@/components/ui';
+} from '@/components/ui/dialog';
 
 interface ModalProps {
   title: string;

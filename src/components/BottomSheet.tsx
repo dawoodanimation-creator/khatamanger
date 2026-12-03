@@ -4,7 +4,7 @@ import {
   DrawerContent,
   DrawerHeader,
   DrawerTitle,
-} from '@/components/ui';
+} from '@/components/ui/drawer';
 
 interface BottomSheetProps {
   title: string;
