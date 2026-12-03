@@ -11,8 +11,8 @@
 - H. Resume Step 1B.4–1B.11, Steps 2, 10, 11, 12
 
 ## Current Step
-- **Active:** A. Step 8 — Invoices (verifying & pushing)
-- **Next:** B. Step 4 — Side drawer (hamburger)
+- **Active:** B. Step 4 — Side drawer (hamburger) built with kit `Sheet`
+- **Next:** C. Step 5 — Stock Entry (`/stock/entry`, `/stock/movements`)
 
 ## Completed Items
 - `e9a3402`: Step 0 — Netlify CSP / Service Worker
@@ -21,3 +21,4 @@
 - `7e6f7a7`, `be04d74`: Step 1B.2 — `Modal` / `BottomSheet` -> `Dialog` / `Drawer`
 - `b9945ce`: Step 1B.3 — `SyncStatusPill` -> `Badge`
 - `07bfb58`, `2993c96`, `3c4e119`, `3093764`: Route-level lazy loading + SW precache + offline fix
+- `b251cbf`: A. Step 8 — Invoices (`/invoices`, `/invoices/:invoiceId`, `/sales/:saleId/receipt`, sequential `INV-YYYY-NNNN`)

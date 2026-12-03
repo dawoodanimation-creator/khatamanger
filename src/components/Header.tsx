@@ -1,7 +1,11 @@
-import type { ReactNode } from 'react';
-import { ArrowLeft, Settings } from 'lucide-react';
+import { lazy, Suspense, useState, type ReactNode } from 'react';
+import { ArrowLeft, Menu, Settings } from 'lucide-react';
 import { Link } from 'react-router';
 import { useI18n } from '../i18n';
+
+const LazySideDrawer = lazy(() =>
+  import('./SideDrawer').then(m => ({ default: m.SideDrawer }))
+);
 
 export function Header({
   title,
@@ -19,10 +23,21 @@ export function Header({
   titleExtra?: ReactNode;
 }) {
   const { t } = useI18n();
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
   return (
     <header className="app-header v3-header flex items-center justify-between gap-3">
       <div className="flex min-w-0 items-center gap-3 flex-1">
+        {home && (
+          <button
+            type="button"
+            className="icon-button v3-header-circle-btn shrink-0"
+            aria-label={t('more')}
+            onClick={() => setDrawerOpen(true)}
+          >
+            <Menu size={20} strokeWidth={2} />
+          </button>
+        )}
         {backTo && (
           <Link to={backTo} className="icon-button back-icon" aria-label={t('back')}>
             <ArrowLeft size={20} strokeWidth={2} />
@@ -53,6 +68,11 @@ export function Header({
         >
           <Settings size={20} strokeWidth={1.8} />
         </Link>
+      )}
+      {drawerOpen && (
+        <Suspense fallback={null}>
+          <LazySideDrawer open={drawerOpen} onOpenChange={setDrawerOpen} />
+        </Suspense>
       )}
     </header>
   );
