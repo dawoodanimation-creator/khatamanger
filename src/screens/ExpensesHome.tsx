@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
+import { Button, buttonVariants } from '../components/ui/button';
 import { AlertTriangle, BarChart3, ChevronLeft, ChevronRight, Clock, Plus, SlidersHorizontal, X } from 'lucide-react';
 import { Header } from '../components/Header';
 import { BottomSheet } from '../components/BottomSheet';
@@ -370,7 +371,7 @@ export function ExpensesHome() {
             </svg>
             <h2 className="empty-state-headline">{t('emptyExpensesTitle')}</h2>
             <p className="empty-state-subtext">{t('emptyExpensesBody')}</p>
-            <Link className="button button-primary empty-state-cta" to="/expenses/new">
+            <Link className={`${buttonVariants({ variant: 'default' })} empty-state-cta`} to="/expenses/new">
               <Plus size={18} aria-hidden="true" />
               <span>{t('addFirstExpense')}</span>
             </Link>
@@ -379,9 +380,10 @@ export function ExpensesHome() {
           <div className="empty-state-minimal text-center">
             <h2 className="empty-state-headline">{t('noMatches')}</h2>
             <p className="empty-state-subtext">{t('noFilterMatches')}</p>
-            <button
+            <Button
               type="button"
-              className="button button-secondary clear-filters-btn"
+              variant="outline"
+              className="clear-filters-btn"
               onClick={() => {
                 setKindFilter('all');
                 setCatFilter('all');
@@ -389,7 +391,7 @@ export function ExpensesHome() {
               }}
             >
               {t('clearFilters')}
-            </button>
+            </Button>
           </div>
         ) : (
           <div className="v3-day-cards-stack">
@@ -500,13 +502,14 @@ export function ExpensesHome() {
                 );
               })}
             </div>
-            <button
+            <Button
               type="button"
-              className="button button-primary v3-btn-52"
+              size="lg"
+              className="tw-w-full"
               onClick={() => setShowFilterSheet(false)}
             >
               {t('finish')}
-            </button>
+            </Button>
           </div>
         </BottomSheet>
       )}

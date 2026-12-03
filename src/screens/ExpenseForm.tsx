@@ -4,6 +4,7 @@ import { CalendarDays, Check, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { Header } from '../components/Header';
 import { BottomSheet } from '../components/BottomSheet';
 import { Modal } from '../components/Modal';
+import { Button } from '../components/ui/button';
 import { ExpenseCategoryIcon } from '../components/ExpenseCategoryIcon';
 import { useI18n, type TranslationKey } from '../i18n';
 import { useLedger } from '../state/LedgerContext';
@@ -497,12 +498,12 @@ export function ExpenseForm() {
 
         {/* Sticky 72px Save Expense Bar */}
         <div className="transaction-form-sticky-bar v3-sticky-bar-72">
-          <button type="submit" className="button button-primary v3-btn-52" style={{ width: '100%' }} disabled={busy}>
+          <Button type="submit" size="lg" className="tw-w-full" disabled={busy}>
             <Check size={18} aria-hidden="true" />
             <span>
               {t('save')} {t(kind === 'expense' ? 'expenseKind' : 'incomeKind').toLowerCase()}
             </span>
-          </button>
+          </Button>
         </div>
       </form>
 
@@ -600,11 +601,11 @@ export function ExpenseForm() {
                 strokeLinejoin="round"
               />
             </svg>
-            <div style={{ display: 'flex', gap: '8px', width: '100%', marginTop: '6px' }}>
-              <button
+            <div className="tw-flex tw-gap-2 tw-w-full tw-mt-1.5">
+              <Button
                 type="button"
-                className="button button-secondary"
-                style={{ flex: 1 }}
+                variant="outline"
+                className="tw-flex-1"
                 onClick={() => {
                   setAmount('');
                   setNote('');
@@ -612,15 +613,14 @@ export function ExpenseForm() {
                 }}
               >
                 {t('addAnother')}
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
-                className="button button-primary"
-                style={{ flex: 1 }}
+                className="tw-flex-1"
                 onClick={() => navigate('/expenses', { replace: true })}
               >
                 {t('finish')}
-              </button>
+              </Button>
             </div>
           </div>
         </div>

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ArrowDown, ArrowUp, Eye, EyeOff, Plus, Check } from 'lucide-react';
 import { Header } from '../components/Header';
+import { Button } from '../components/ui/button';
 import { ExpenseCategoryIcon } from '../components/ExpenseCategoryIcon';
 import { useI18n } from '../i18n';
 import { useLedger } from '../state/LedgerContext';
@@ -163,9 +164,8 @@ export function ExpenseCategoriesSettings() {
                   maxLength={60}
                   placeholder={t('customCategoryPlaceholder')}
                 />
-                <button
+                <Button
                   type="button"
-                  className="button button-primary"
                   onClick={() => {
                     const clean = newCustomerCat.trim();
                     if (!clean) return;
@@ -178,7 +178,7 @@ export function ExpenseCategoriesSettings() {
                   }}
                 >
                   {t('save')}
-                </button>
+                </Button>
               </div>
               {allCustomCustomerNames.map(name => {
                 const cfg = customerCats.find(c => c.nameEn === name);
@@ -279,10 +279,10 @@ export function ExpenseCategoriesSettings() {
                   ))}
                 </div>
               </div>
-              <button type="button" className="button button-primary" onClick={() => void handleAddCustom()}>
+              <Button type="button" onClick={() => void handleAddCustom()}>
                 <Check size={16} aria-hidden="true" />
                 <span>{t('save')}</span>
-              </button>
+              </Button>
             </div>
           </section>
         )}
@@ -363,9 +363,9 @@ export function ExpenseCategoriesSettings() {
                         onChange={e => setEditBudget(e.target.value)}
                       />
                     )}
-                    <button type="button" className="button button-primary" onClick={() => void saveEdit(cat)}>
+                    <Button type="button" onClick={() => void saveEdit(cat)}>
                       {t('save')}
-                    </button>
+                    </Button>
                   </div>
                 )}
               </div>
