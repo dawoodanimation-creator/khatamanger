@@ -14,14 +14,14 @@ export const AmountInput = React.forwardRef<HTMLInputElement, AmountInputProps>(
         className
       )}
     >
-      <span className="me-2 text-sm font-semibold text-muted-foreground whitespace-nowrap select-none">
+      <span className="tw-me-2 tw-text-sm tw-font-semibold tw-text-muted-foreground tw-whitespace-nowrap tw-select-none">
         {currencyPrefix}
       </span>
       <input
         ref={ref}
         type="text"
         inputMode="decimal"
-        className="w-full border-0 bg-transparent py-2 text-base font-semibold tabular-nums text-foreground outline-none placeholder:text-muted-foreground"
+        className="tw-w-full tw-border-0 tw-bg-transparent tw-py-2 tw-text-base tw-font-semibold tw-tabular-nums tw-text-foreground tw-outline-none placeholder:tw-text-muted-foreground"
         {...props}
       />
     </div>

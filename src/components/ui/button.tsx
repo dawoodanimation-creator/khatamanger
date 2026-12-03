@@ -7,18 +7,18 @@ export const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: 'bg-primary text-primary-foreground hover:opacity-90',
-        secondary: 'bg-secondary text-secondary-foreground hover:opacity-90',
-        destructive: 'bg-destructive text-destructive-foreground hover:opacity-90',
-        outline: 'border border-input bg-background text-foreground hover:bg-muted',
-        ghost: 'text-foreground hover:bg-muted',
-        link: 'text-primary underline-offset-4 hover:underline min-h-0 px-1 py-0.5',
+        default: 'tw-bg-primary tw-text-primary-foreground hover:tw-opacity-90',
+        secondary: 'tw-bg-secondary tw-text-secondary-foreground hover:tw-opacity-90',
+        destructive: 'tw-bg-destructive tw-text-destructive-foreground hover:tw-opacity-90',
+        outline: 'tw-border tw-border-input tw-bg-background tw-text-foreground hover:tw-bg-muted',
+        ghost: 'tw-text-foreground hover:tw-bg-muted',
+        link: 'tw-text-primary tw-underline-offset-4 hover:tw-underline tw-min-h-0 tw-px-1 tw-py-0.5',
       },
       size: {
-        default: 'min-h-[44px] px-4 py-2',
-        sm: 'min-h-[36px] rounded-md px-3 text-xs',
-        lg: 'min-h-[48px] rounded-xl px-6 text-base',
-        icon: 'min-h-[44px] min-w-[44px] p-0',
+        default: 'tw-min-h-[44px] tw-px-4 tw-py-2',
+        sm: 'tw-min-h-[36px] tw-rounded-md tw-px-3 tw-text-xs',
+        lg: 'tw-min-h-[48px] tw-rounded-xl tw-px-6 tw-text-base',
+        icon: 'tw-min-h-[44px] tw-min-w-[44px] tw-p-0',
       },
     },
     defaultVariants: {

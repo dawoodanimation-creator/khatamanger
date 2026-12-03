@@ -27,14 +27,14 @@ export function ListRow({
         className
       )}
     >
-      <div className="flex min-w-0 items-center gap-3">
-        {leading && <div className="shrink-0">{leading}</div>}
-        <div className="min-w-0">
-          <div className="truncate text-sm font-semibold">{title}</div>
-          {subtitle && <div className="truncate text-xs text-muted-foreground">{subtitle}</div>}
+      <div className="tw-flex tw-min-w-0 tw-items-center tw-gap-3">
+        {leading && <div className="tw-shrink-0">{leading}</div>}
+        <div className="tw-min-w-0">
+          <div className="tw-truncate tw-text-sm tw-font-semibold">{title}</div>
+          {subtitle && <div className="tw-truncate tw-text-xs tw-text-muted-foreground">{subtitle}</div>}
         </div>
       </div>
-      {trailing && <div className="shrink-0 text-end tabular-nums whitespace-nowrap">{trailing}</div>}
+      {trailing && <div className="tw-shrink-0 tw-text-end tw-tabular-nums tw-whitespace-nowrap">{trailing}</div>}
     </Tag>
   );
 }

@@ -6,7 +6,7 @@ export const RadioGroup = React.forwardRef<
   React.ElementRef<typeof RadioGroupPrimitive.Root>,
   React.ComponentPropsWithoutRef<typeof RadioGroupPrimitive.Root>
 >(({ className, ...props }, ref) => (
-  <RadioGroupPrimitive.Root ref={ref} className={cn('grid gap-2', className)} {...props} />
+  <RadioGroupPrimitive.Root ref={ref} className={cn('tw-grid tw-gap-2', className)} {...props} />
 ));
 RadioGroup.displayName = RadioGroupPrimitive.Root.displayName;
 
@@ -22,8 +22,8 @@ export const RadioGroupItem = React.forwardRef<
     )}
     {...props}
   >
-    <RadioGroupPrimitive.Indicator className="flex items-center justify-center">
-      <span className="h-2.5 w-2.5 rounded-full bg-current" />
+    <RadioGroupPrimitive.Indicator className="tw-flex tw-items-center tw-justify-center">
+      <span className="tw-h-2.5 tw-w-2.5 tw-rounded-full tw-bg-current" />
     </RadioGroupPrimitive.Indicator>
   </RadioGroupPrimitive.Item>
 ));

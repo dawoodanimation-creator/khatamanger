@@ -17,25 +17,25 @@ export function Stepper({
   ariaLabel?: string;
 }) {
   return (
-    <div className={cn('inline-flex items-center rounded-lg border border-input bg-background', className)} aria-label={ariaLabel}>
+    <div className={cn('tw-inline-flex tw-items-center tw-rounded-lg tw-border tw-border-input tw-bg-background', className)} aria-label={ariaLabel}>
       <button
         type="button"
         aria-label="Decrease"
         onClick={() => onChange(Math.max(min, Number((value - step).toFixed(3))))}
-        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-foreground hover:bg-muted cursor-pointer"
+        className="tw-inline-flex tw-min-h-[44px] tw-min-w-[44px] tw-items-center tw-justify-center tw-text-foreground hover:tw-bg-muted tw-cursor-pointer"
       >
-        <Minus className="h-4 w-4" aria-hidden="true" />
+        <Minus className="tw-h-4 tw-w-4" aria-hidden="true" />
       </button>
-      <span className="min-w-[3rem] px-2 text-center text-sm font-semibold tabular-nums whitespace-nowrap" dir="ltr">
+      <span className="tw-min-w-[3rem] tw-px-2 tw-text-center tw-text-sm tw-font-semibold tw-tabular-nums tw-whitespace-nowrap" dir="ltr">
         {value}
       </span>
       <button
         type="button"
         aria-label="Increase"
         onClick={() => onChange(Number((value + step).toFixed(3)))}
-        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-foreground hover:bg-muted cursor-pointer"
+        className="tw-inline-flex tw-min-h-[44px] tw-min-w-[44px] tw-items-center tw-justify-center tw-text-foreground hover:tw-bg-muted tw-cursor-pointer"
       >
-        <Plus className="h-4 w-4" aria-hidden="true" />
+        <Plus className="tw-h-4 tw-w-4" aria-hidden="true" />
       </button>
     </div>
   );

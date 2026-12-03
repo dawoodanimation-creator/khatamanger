@@ -18,12 +18,12 @@ export function FormField({
   className?: string;
 }) {
   return (
-    <div className={cn('flex flex-col gap-1.5', className)}>
+    <div className={cn('tw-flex tw-flex-col tw-gap-1.5', className)}>
       <Label htmlFor={htmlFor}>{label}</Label>
       {children}
-      {hint && !error && <p className="text-xs text-muted-foreground m-0">{hint}</p>}
+      {hint && !error && <p className="tw-text-xs tw-text-muted-foreground tw-m-0">{hint}</p>}
       {error && (
-        <p className="text-xs font-medium text-destructive m-0" role="alert">
+        <p className="tw-text-xs tw-font-medium tw-text-destructive tw-m-0" role="alert">
           {error}
         </p>
       )}

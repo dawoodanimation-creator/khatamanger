@@ -3,8 +3,8 @@ import { cn } from '@/lib/utils';
 
 export const Table = React.forwardRef<HTMLTableElement, React.HTMLAttributes<HTMLTableElement>>(
   ({ className, ...props }, ref) => (
-    <div className="relative w-full overflow-auto">
-      <table ref={ref} className={cn('w-full caption-bottom text-sm', className)} {...props} />
+    <div className="tw-relative tw-w-full tw-overflow-auto">
+      <table ref={ref} className={cn('tw-w-full tw-caption-bottom tw-text-sm', className)} {...props} />
     </div>
   )
 );
@@ -12,7 +12,7 @@ Table.displayName = 'Table';
 
 export const TableHeader = React.forwardRef<HTMLTableSectionElement, React.HTMLAttributes<HTMLTableSectionElement>>(
   ({ className, ...props }, ref) => (
-    <thead ref={ref} className={cn('[&_tr]:border-b border-border', className)} {...props} />
+    <thead ref={ref} className={cn('[&_tr]:border-b tw-border-border', className)} {...props} />
   )
 );
 TableHeader.displayName = 'TableHeader';
@@ -26,7 +26,7 @@ TableBody.displayName = 'TableBody';
 
 export const TableFooter = React.forwardRef<HTMLTableSectionElement, React.HTMLAttributes<HTMLTableSectionElement>>(
   ({ className, ...props }, ref) => (
-    <tfoot ref={ref} className={cn('border-t border-border bg-muted/50 font-medium', className)} {...props} />
+    <tfoot ref={ref} className={cn('tw-border-t tw-border-border tw-bg-muted/50 tw-font-medium', className)} {...props} />
   )
 );
 TableFooter.displayName = 'TableFooter';
@@ -35,7 +35,7 @@ export const TableRow = React.forwardRef<HTMLTableRowElement, React.HTMLAttribut
   ({ className, ...props }, ref) => (
     <tr
       ref={ref}
-      className={cn('border-b border-border transition-colors hover:bg-muted/50', className)}
+      className={cn('tw-border-b tw-border-border tw-transition-colors hover:tw-bg-muted/50', className)}
       {...props}
     />
   )
@@ -46,7 +46,7 @@ export const TableHead = React.forwardRef<HTMLTableCellElement, React.ThHTMLAttr
   ({ className, ...props }, ref) => (
     <th
       ref={ref}
-      className={cn('h-10 px-3 text-start align-middle font-medium text-muted-foreground whitespace-nowrap', className)}
+      className={cn('tw-h-10 tw-px-3 tw-text-start tw-align-middle tw-font-medium tw-text-muted-foreground tw-whitespace-nowrap', className)}
       {...props}
     />
   )
@@ -55,7 +55,7 @@ TableHead.displayName = 'TableHead';
 
 export const TableCell = React.forwardRef<HTMLTableCellElement, React.TdHTMLAttributes<HTMLTableCellElement>>(
   ({ className, ...props }, ref) => (
-    <td ref={ref} className={cn('p-3 align-middle', className)} {...props} />
+    <td ref={ref} className={cn('tw-p-3 tw-align-middle', className)} {...props} />
   )
 );
 TableCell.displayName = 'TableCell';
@@ -70,12 +70,12 @@ export function DataTable<T>({
   maxHeight?: number;
 }) {
   return (
-    <div style={{ maxHeight }} className="overflow-auto rounded-xl border border-border bg-card">
-      <table className="w-full text-sm">
-        <TableHeader className="sticky top-0 bg-card z-10">
+    <div style={{ maxHeight }} className="tw-overflow-auto tw-rounded-xl tw-border tw-border-border tw-bg-card">
+      <table className="tw-w-full tw-text-sm">
+        <TableHeader className="tw-sticky tw-top-0 tw-bg-card tw-z-10">
           <TableRow>
             {columns.map(c => (
-              <TableHead key={c.key} className={c.align === 'end' ? 'text-end' : 'text-start'}>
+              <TableHead key={c.key} className={c.align === 'end' ? 'text-end' : 'tw-text-start'}>
                 {c.header}
               </TableHead>
             ))}
@@ -85,7 +85,7 @@ export function DataTable<T>({
           {rows.map((row, idx) => (
             <TableRow key={idx}>
               {columns.map(c => (
-                <TableCell key={c.key} className={c.align === 'end' ? 'text-end' : 'text-start'}>
+                <TableCell key={c.key} className={c.align === 'end' ? 'text-end' : 'tw-text-start'}>
                   {c.render(row)}
                 </TableCell>
               ))}

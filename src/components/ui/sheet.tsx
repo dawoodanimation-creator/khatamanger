@@ -12,12 +12,12 @@ export const SheetContent = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & { side?: 'start' | 'end' }
 >(({ side = 'start', className, children, ...props }, ref) => (
   <DialogPrimitive.Portal>
-    <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/50" />
+    <DialogPrimitive.Overlay className="tw-fixed tw-inset-0 tw-z-50 tw-bg-black/50" />
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
         'fixed inset-y-0 z-50 flex w-80 max-w-[85vw] flex-col gap-3 border-border bg-card p-4 text-card-foreground shadow-xl',
-        side === 'start' ? 'start-0 border-e' : 'end-0 border-s',
+        side === 'start' ? 'start-0 border-e' : 'tw-end-0 tw-border-s',
         className
       )}
       {...props}
@@ -25,9 +25,9 @@ export const SheetContent = React.forwardRef<
       {children}
       <DialogPrimitive.Close
         aria-label="Close"
-        className="absolute end-3 top-3 inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-full text-muted-foreground hover:bg-muted cursor-pointer"
+        className="tw-absolute tw-end-3 tw-top-3 tw-inline-flex tw-min-h-[36px] tw-min-w-[36px] tw-items-center tw-justify-center tw-rounded-full tw-text-muted-foreground hover:tw-bg-muted tw-cursor-pointer"
       >
-        <X className="h-4 w-4" aria-hidden="true" />
+        <X className="tw-h-4 tw-w-4" aria-hidden="true" />
       </DialogPrimitive.Close>
     </DialogPrimitive.Content>
   </DialogPrimitive.Portal>
@@ -35,13 +35,13 @@ export const SheetContent = React.forwardRef<
 SheetContent.displayName = 'SheetContent';
 
 export function SheetHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('flex flex-col gap-1 pe-8 text-start', className)} {...props} />;
+  return <div className={cn('tw-flex tw-flex-col tw-gap-1 tw-pe-8 tw-text-start', className)} {...props} />;
 }
 
 export const SheetTitle = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Title>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Title>
 >(({ className, ...props }, ref) => (
-  <DialogPrimitive.Title ref={ref} className={cn('text-base font-semibold', className)} {...props} />
+  <DialogPrimitive.Title ref={ref} className={cn('tw-text-base tw-font-semibold', className)} {...props} />
 ));
 SheetTitle.displayName = 'SheetTitle';

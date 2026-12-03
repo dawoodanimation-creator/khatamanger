@@ -14,15 +14,15 @@ export function FilterChip({ active, count, children, className, ...props }: Fil
       className={cn(
         'inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm font-medium whitespace-nowrap transition-colors cursor-pointer',
         active
-          ? 'border-primary bg-primary text-primary-foreground'
-          : 'border-border bg-card text-foreground hover:bg-muted',
+          ? 'tw-border-primary tw-bg-primary tw-text-primary-foreground'
+          : 'tw-border-border tw-bg-card tw-text-foreground hover:tw-bg-muted',
         className
       )}
       {...props}
     >
       <span>{children}</span>
       {typeof count === 'number' && (
-        <span className={cn('rounded-full px-1.5 py-0.5 text-xs tabular-nums', active ? 'bg-primary-foreground/20' : 'bg-muted')}>
+        <span className={cn('tw-rounded-full tw-px-1.5 tw-py-0.5 tw-text-xs tw-tabular-nums', active ? 'tw-bg-primary-foreground/20' : 'tw-bg-muted')}>
           {count}
         </span>
       )}

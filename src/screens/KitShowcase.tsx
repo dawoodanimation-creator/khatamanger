@@ -40,22 +40,22 @@ export function KitShowcase() {
   const [combo, setCombo] = useState('cash');
 
   return (
-    <PageContainer className="space-y-4">
+    <PageContainer className="tw-space-y-4">
       <PageHeader title="UI Kit Showcase (/__kit)" subtitle="EN / UR · Light / Dark" />
-      <div className="flex flex-wrap gap-2">
+      <div className="tw-flex tw-flex-wrap tw-gap-2">
         <Button>Primary</Button>
         <Button variant="secondary">Secondary</Button>
         <Button variant="destructive">Destructive</Button>
         <Button variant="outline">Outline</Button>
         <Button variant="ghost">Ghost</Button>
       </div>
-      <div className="flex flex-wrap gap-2">
+      <div className="tw-flex tw-flex-wrap tw-gap-2">
         <Badge>Default</Badge>
         <StatusChip label="Paid" tone="secondary" />
         <FilterChip active count={12}>All</FilterChip>
         <FilterChip count={3}>Overdue</FilterChip>
       </div>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="tw-grid tw-grid-cols-2 tw-gap-3">
         <StatCard label="To receive" value="Rs 77,300" meta="7 overdue" />
         <StatCard label="Today sales" value="Rs 14,500" meta="9 bills" />
       </div>
@@ -63,7 +63,7 @@ export function KitShowcase() {
         <CardHeader>
           <CardTitle>Form Controls</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-3">
+        <CardContent className="tw-space-y-3">
           <FormField label="Customer Name" htmlFor="kit-name">
             <Input id="kit-name" placeholder="Ali Khan" />
           </FormField>
@@ -89,11 +89,11 @@ export function KitShowcase() {
             value={seg}
             onChange={setSeg}
             options={[
-              { value: 'a', label: 'Paisa Aaya' },
-              { value: 'b', label: 'Paisa Gaya' },
+              { value: 'a', label: 'tw-Paisa tw-Aaya' },
+              { value: 'b', label: 'tw-Paisa tw-Gaya' },
             ]}
           />
-          <div className="flex items-center gap-4">
+          <div className="tw-flex tw-items-center tw-gap-4">
             <Checkbox checked={checked} onCheckedChange={v => setChecked(Boolean(v))} aria-label="Agree" />
             <Switch checked={checked} onCheckedChange={v => setChecked(Boolean(v))} aria-label="Toggle" />
             <Stepper value={qty} onChange={setQty} />
@@ -113,10 +113,10 @@ export function KitShowcase() {
         </TabsContent>
       </Tabs>
       <Separator />
-      <Skeleton className="h-10 w-full" />
+      <Skeleton className="tw-h-10 tw-w-full" />
       <ToastBanner message="Saved entry" onUndo={() => {}} onDismiss={() => {}} />
       <ActionBar>
-        <Button className="flex-1">Complete Sale · Rs 4,500</Button>
+        <Button className="tw-flex-1">Complete Sale · Rs 4,500</Button>
       </ActionBar>
     </PageContainer>
   );

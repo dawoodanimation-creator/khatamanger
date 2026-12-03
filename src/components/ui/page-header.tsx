@@ -15,15 +15,15 @@ export function PageHeader({
   className?: string;
 }) {
   return (
-    <header className={cn('flex items-center justify-between gap-3 py-2', className)}>
-      <div className="flex min-w-0 items-center gap-2">
+    <header className={cn('tw-flex tw-items-center tw-justify-between tw-gap-3 tw-py-2', className)}>
+      <div className="tw-flex tw-min-w-0 tw-items-center tw-gap-2">
         {leading}
-        <div className="min-w-0">
-          <h1 className="truncate text-lg font-bold m-0 text-foreground">{title}</h1>
-          {subtitle && <p className="truncate text-xs text-muted-foreground m-0">{subtitle}</p>}
+        <div className="tw-min-w-0">
+          <h1 className="tw-truncate tw-text-lg tw-font-bold tw-m-0 tw-text-foreground">{title}</h1>
+          {subtitle && <p className="tw-truncate tw-text-xs tw-text-muted-foreground tw-m-0">{subtitle}</p>}
         </div>
       </div>
-      {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+      {actions && <div className="tw-flex tw-shrink-0 tw-items-center tw-gap-2">{actions}</div>}
     </header>
   );
 }

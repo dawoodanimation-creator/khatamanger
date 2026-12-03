@@ -6,7 +6,7 @@ export interface DatePickerProps extends Omit<React.InputHTMLAttributes<HTMLInpu
 
 export const DatePicker = React.forwardRef<HTMLInputElement, DatePickerProps>(
   ({ className, ...props }, ref) => (
-    <Input ref={ref} type="date" dir="ltr" className={cn('tabular-nums', className)} {...props} />
+    <Input ref={ref} type="date" dir="ltr" className={cn('tw-tabular-nums', className)} {...props} />
   )
 );
 DatePicker.displayName = 'DatePicker';

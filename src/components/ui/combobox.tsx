@@ -34,27 +34,27 @@ export function Combobox({
   }, [options, query]);
 
   return (
-    <div className={cn('relative', className)}>
+    <div className={cn('tw-relative', className)}>
       <Button
         variant="outline"
         role="combobox"
         aria-expanded={open}
-        className="w-full justify-between font-normal"
+        className="tw-w-full tw-justify-between tw-font-normal"
         onClick={() => setOpen(o => !o)}
       >
-        <span className="truncate">{selected ? selected.label : placeholder}</span>
-        <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" aria-hidden="true" />
+        <span className="tw-truncate">{selected ? selected.label : placeholder}</span>
+        <ChevronsUpDown className="tw-h-4 tw-w-4 tw-shrink-0 tw-opacity-50" aria-hidden="true" />
       </Button>
       {open && (
-        <div className="absolute z-50 mt-1 w-full rounded-lg border border-border bg-popover p-2 shadow-md">
+        <div className="tw-absolute tw-z-50 tw-mt-1 tw-w-full tw-rounded-lg tw-border tw-border-border tw-bg-popover tw-p-2 tw-shadow-md">
           <Input
             value={query}
             onChange={e => setQuery(e.target.value)}
             placeholder={searchPlaceholder}
-            className="mb-2 min-h-[38px]"
+            className="tw-mb-2 tw-min-h-[38px]"
             autoFocus
           />
-          <ul role="listbox" className="max-h-56 overflow-y-auto space-y-1 m-0 p-0 list-none">
+          <ul role="listbox" className="tw-max-h-56 tw-overflow-y-auto tw-space-y-1 tw-m-0 tw-p-0 tw-list-none">
             {filtered.map(opt => (
               <li key={opt.value}>
                 <button
@@ -72,10 +72,10 @@ export function Combobox({
                   )}
                 >
                   <Check
-                    className={cn('h-4 w-4 shrink-0', opt.value === value ? 'opacity-100' : 'opacity-0')}
+                    className={cn('tw-h-4 tw-w-4 tw-shrink-0', opt.value === value ? 'opacity-100' : 'tw-opacity-0')}
                     aria-hidden="true"
                   />
-                  <span className="truncate">{opt.label}</span>
+                  <span className="tw-truncate">{opt.label}</span>
                 </button>
               </li>
             ))}

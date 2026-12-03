@@ -24,13 +24,13 @@ export function ToastBanner({
         className
       )}
     >
-      <span className="truncate">{message}</span>
-      <div className="flex items-center gap-1 shrink-0">
+      <span className="tw-truncate">{message}</span>
+      <div className="tw-flex tw-items-center tw-gap-1 tw-shrink-0">
         {onUndo && (
           <Button
             variant="ghost"
             size="sm"
-            className="text-background hover:bg-background/15 min-h-[36px]"
+            className="tw-text-background hover:tw-bg-background/15 tw-min-h-[36px]"
             onClick={onUndo}
           >
             {undoLabel}
@@ -41,9 +41,9 @@ export function ToastBanner({
             type="button"
             aria-label="Dismiss"
             onClick={onDismiss}
-            className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-full text-background/80 hover:bg-background/15 cursor-pointer"
+            className="tw-inline-flex tw-min-h-[36px] tw-min-w-[36px] tw-items-center tw-justify-center tw-rounded-full tw-text-background/80 hover:tw-bg-background/15 tw-cursor-pointer"
           >
-            <X className="h-4 w-4" aria-hidden="true" />
+            <X className="tw-h-4 tw-w-4" aria-hidden="true" />
           </button>
         )}
       </div>

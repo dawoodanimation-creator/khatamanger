@@ -15,11 +15,11 @@ export function EmptyState({
   className?: string;
 }) {
   return (
-    <div className={cn('flex flex-col items-center justify-center gap-2 py-8 px-4 text-center', className)}>
-      {icon && <div className="text-primary opacity-80">{icon}</div>}
-      <h2 className="text-base font-semibold m-0 text-foreground">{title}</h2>
-      {description && <p className="text-sm text-muted-foreground m-0 max-w-xs">{description}</p>}
-      {action && <div className="mt-2">{action}</div>}
+    <div className={cn('tw-flex tw-flex-col tw-items-center tw-justify-center tw-gap-2 tw-py-8 tw-px-4 tw-text-center', className)}>
+      {icon && <div className="tw-text-primary tw-opacity-80">{icon}</div>}
+      <h2 className="tw-text-base tw-font-semibold tw-m-0 tw-text-foreground">{title}</h2>
+      {description && <p className="tw-text-sm tw-text-muted-foreground tw-m-0 tw-max-w-xs">{description}</p>}
+      {action && <div className="tw-mt-2">{action}</div>}
     </div>
   );
 }

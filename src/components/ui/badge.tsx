@@ -7,11 +7,11 @@ export const badgeVariants = cva(
   {
     variants: {
       variant: {
-        default: 'bg-primary text-primary-foreground',
-        secondary: 'bg-secondary text-secondary-foreground',
-        destructive: 'bg-destructive text-destructive-foreground',
-        outline: 'border border-border text-foreground',
-        muted: 'bg-muted text-muted-foreground',
+        default: 'tw-bg-primary tw-text-primary-foreground',
+        secondary: 'tw-bg-secondary tw-text-secondary-foreground',
+        destructive: 'tw-bg-destructive tw-text-destructive-foreground',
+        outline: 'tw-border tw-border-border tw-text-foreground',
+        muted: 'tw-bg-muted tw-text-muted-foreground',
       },
     },
     defaultVariants: {
