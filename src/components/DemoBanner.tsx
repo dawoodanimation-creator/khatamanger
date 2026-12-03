@@ -6,6 +6,7 @@ import { countRecordsAfterDemo } from '../utils/demo';
 import { getAbVariant } from '../utils/abVariant';
 import { Modal } from './Modal';
 import { BottomSheet } from './BottomSheet';
+import { Button } from './ui/button';
 
 const DEMO_BANNER_DISMISSED_KEY = 'khata-preview.demo_banner_dismissed';
 
@@ -104,15 +105,14 @@ export function DemoBanner({ mode = 'banner' }: { mode?: 'banner' | 'chip' }) {
         {sheetOpen && (
           <BottomSheet title={t('demoBannerText')} onDismiss={() => setSheetOpen(false)}>
             <div className="stack" style={{ gap: '10px' }}>
-              <button
+              <Button
                 type="button"
-                className="button button-primary"
                 disabled={busy}
                 onClick={() => void handleKeep()}
               >
                 <CheckCircle2 size={16} aria-hidden="true" />
                 <span>{t('keepStartUsing')}</span>
-              </button>
+              </Button>
               <button
                 type="button"
                 className="button button-danger-outline"
@@ -159,22 +159,23 @@ export function DemoBanner({ mode = 'banner' }: { mode?: 'banner' | 'chip' }) {
           </button>
         </div>
         <div className="demo-banner-actions">
-          <button
+          <Button
             type="button"
-            className="button button-secondary demo-banner-btn"
+            variant="outline"
+            className="demo-banner-btn"
             disabled={busy}
             onClick={() => setConfirmClearOpen(true)}
           >
             {t('clearDemoData')}
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
-            className="button button-primary demo-banner-btn"
+            className="demo-banner-btn"
             disabled={busy}
             onClick={() => void handleKeep()}
           >
             {t('keepStartUsing')}
-          </button>
+          </Button>
         </div>
       </div>
       {clearModal}

@@ -5,6 +5,7 @@ import { useLedger } from '../state/LedgerContext';
 import { demoRecords, hasRealRecords, seedDemoProductPhotos } from '../utils/demo';
 import { downloadBackup } from '../utils/files';
 import { Modal } from './Modal';
+import { Button } from './ui/button';
 
 export function ReviewControls({ compact = false }: { compact?: boolean }) {
   const { t } = useI18n();
@@ -60,9 +61,9 @@ export function ReviewControls({ compact = false }: { compact?: boolean }) {
           <p className="muted-copy">{t('reviewHelp')}</p>
         </>
       )}
-      <button
+      <Button
         type="button"
-        className="button button-secondary"
+        variant="outline"
         onClick={() => {
           confirmedRevision.current = revision;
           setMessage('');
@@ -71,7 +72,7 @@ export function ReviewControls({ compact = false }: { compact?: boolean }) {
       >
         <FlaskConical size={18} aria-hidden="true" />
         <span>{t('loadDemo')}</span>
-      </button>
+      </Button>
       {!compact && (
         <button
           type="button"
@@ -98,23 +99,23 @@ export function ReviewControls({ compact = false }: { compact?: boolean }) {
           actions={
             <div className="flex flex-wrap gap-2" style={{ width: '100%' }}>
               {action === 'demo' && realDataPresent && (
-                <button
+                <Button
                   type="button"
-                  className="button button-secondary"
+                  variant="outline"
                   onClick={() => downloadBackup(ledger)}
                 >
                   <Download size={16} aria-hidden="true" />
                   <span>{t('downloadBackupFirst')}</span>
-                </button>
+                </Button>
               )}
-              <button
+              <Button
                 type="button"
-                className={`button ${action === 'reset' ? 'button-danger' : 'button-primary'}`}
+                variant={action === 'reset' ? 'destructive' : 'default'}
                 disabled={busy}
                 onClick={apply}
               >
                 {t(action === 'demo' ? 'loadDemo' : 'resetAllData')}
-              </button>
+              </Button>
             </div>
           }
         >

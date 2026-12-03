@@ -2,6 +2,7 @@ import { useRef, useState, type ChangeEvent } from 'react';
 import { Download, Upload, FileJson, CheckCircle2, FileSpreadsheet } from 'lucide-react';
 import { Header } from '../components/Header';
 import { Modal } from '../components/Modal';
+import { Button } from '../components/ui/button';
 import { useI18n } from '../i18n';
 import { useLedger } from '../state/LedgerContext';
 import { useUiPrefs } from '../state/UiPrefsContext';
@@ -267,19 +268,20 @@ export function Backup({ embedded = false }: { embedded?: boolean }) {
           <p className="backup-description-text">{t('backupHelp')}</p>
 
           <div className="backup-buttons-row">
-            <button
+            <Button
               type="button"
-              className="button button-primary backup-primary-btn"
+              className="backup-primary-btn"
               disabled={busy || loadError}
               onClick={() => void exportBackup()}
             >
               <Download size={18} aria-hidden="true" />
               <span>{t('export')}</span>
-            </button>
+            </Button>
 
-            <button
+            <Button
               type="button"
-              className="button button-secondary backup-secondary-btn"
+              variant="outline"
+              className="backup-secondary-btn"
               disabled={busy}
               onClick={() => {
                 setRestored(false);
@@ -288,7 +290,7 @@ export function Backup({ embedded = false }: { embedded?: boolean }) {
             >
               <Upload size={18} aria-hidden="true" />
               <span>{t('import')}</span>
-            </button>
+            </Button>
           </div>
 
           <h2 className="section-heading">{t('exportDataHeading')}</h2>
@@ -456,14 +458,13 @@ export function Backup({ embedded = false }: { embedded?: boolean }) {
             title={t('importProductsCsv') || 'Import Products CSV'}
             onDismiss={() => setCsvPreview(null)}
             actions={
-              <button
+              <Button
                 type="button"
-                className="button button-primary"
                 disabled={busy || (csvPreview.newCount === 0 && csvPreview.updateCount === 0)}
                 onClick={applyCsvImport}
               >
                 {t('confirmImport') || 'Confirm Import'}
-              </button>
+              </Button>
             }
           >
             <p style={{ marginBottom: '16px' }}>

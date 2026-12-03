@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Button, buttonVariants } from '../components/ui/button';
 import {
   Globe2,
   Moon,
@@ -563,7 +564,7 @@ export function Settings() {
                     style={{ width: '64px', height: '64px', borderRadius: '8px', objectFit: 'cover', border: '1px solid var(--v3-border-subtle)' }}
                   />
                 )}
-                <label className="button button-secondary" style={{ cursor: 'pointer', minHeight: '44px', display: 'inline-flex', alignItems: 'center' }}>
+                <label className={buttonVariants({ variant: 'outline' })}>
                   <span>{t('uploadQr')}</span>
                   <input
                     id="profile-qr"
@@ -583,21 +584,21 @@ export function Settings() {
                   />
                 </label>
                 {settings.profile?.paymentQrDataUrl && (
-                  <button
+                  <Button
                     type="button"
-                    className="button button-secondary text-danger"
-                    style={{ minHeight: '44px' }}
+                    variant="outline"
+                    className="tw-text-destructive"
                     onClick={() => updateSettings({ profile: { ...settings.profile, paymentQrDataUrl: undefined } })}
                   >
                     {t('removeQr')}
-                  </button>
+                  </Button>
                 )}
               </div>
               <p className="field-hint">{t('qrHint')}</p>
             </div>
-            <button type="button" className="button button-primary v3-btn-52" onClick={() => setShowProfileSheet(false)}>
+            <Button type="button" size="lg" className="tw-w-full" onClick={() => setShowProfileSheet(false)}>
               {t('finish')}
-            </button>
+            </Button>
           </div>
         </BottomSheet>
       )}
@@ -621,9 +622,9 @@ export function Settings() {
                 );
               })}
             </div>
-            <button type="button" className="button button-primary v3-btn-52" onClick={() => setShowShopTypeSheet(false)}>
+            <Button type="button" size="lg" className="tw-w-full" onClick={() => setShowShopTypeSheet(false)}>
               {t('finish')}
-            </button>
+            </Button>
           </div>
         </BottomSheet>
       )}
@@ -736,9 +737,9 @@ export function Settings() {
                   {t('removePin')}
                 </button>
               )}
-              <button type="button" className="button button-primary" style={{ flex: 1 }} onClick={savePin}>
+              <Button type="button" className="tw-flex-1" onClick={savePin}>
                 <Check aria-hidden="true" /> {t('save')}
-              </button>
+              </Button>
             </div>
           }
         >

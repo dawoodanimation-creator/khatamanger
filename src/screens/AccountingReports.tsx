@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Printer } from 'lucide-react';
 import { useI18n } from '../i18n';
+import { Button } from '../components/ui/button';
 import { useLedger } from '../state/LedgerContext';
 import { useUiPrefs } from '../state/UiPrefsContext';
 import { formatMoney } from '../utils/numberFormat';
@@ -51,14 +52,14 @@ export function AccountingReports() {
         <h1 style={{ margin: 0 }}>
           {language === 'ur' ? 'اکاؤنٹنگ رپورٹس' : 'Accounting Reports'}
         </h1>
-        <button
+        <Button
           type="button"
-          className="button button-secondary"
+          variant="outline"
           onClick={() => window.print()}
         >
           <Printer size={16} aria-hidden="true" />
           <span>{language === 'ur' ? 'پی ڈی ایف / پرنٹ' : 'Export PDF'}</span>
-        </button>
+        </Button>
       </header>
 
       <div className="flex flex-wrap gap-2" role="tablist" style={{ marginBottom: 12 }}>
