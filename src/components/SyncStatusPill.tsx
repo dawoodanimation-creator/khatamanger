@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Cloud, CloudOff, HardDrive } from 'lucide-react';
 import { SyncEngine, type SyncStatus } from '../services/sync';
+import { Badge } from '@/components/ui';
 
 export function SyncStatusPill() {
   const [status, setStatus] = useState<SyncStatus>({
@@ -29,28 +30,28 @@ export function SyncStatusPill() {
 
   if (!status.cloudConfigured) {
     return (
-      <span className="filter-chip" title="Local-only mode">
-        <HardDrive size={14} aria-hidden="true" />
+      <Badge variant="muted" title="Local-only mode">
+        <HardDrive className="tw-h-3.5 tw-w-3.5" aria-hidden="true" />
         <span>All data saved locally</span>
-      </span>
+      </Badge>
     );
   }
 
   if (!status.online) {
     return (
-      <span className="filter-chip">
-        <CloudOff size={14} aria-hidden="true" />
+      <Badge variant="outline">
+        <CloudOff className="tw-h-3.5 tw-w-3.5" aria-hidden="true" />
         <span>Offline{status.pendingCount > 0 ? ` · ${status.pendingCount} pending` : ''}</span>
-      </span>
+      </Badge>
     );
   }
 
   return (
-    <span className="filter-chip">
-      <Cloud size={14} aria-hidden="true" />
+    <Badge variant="secondary">
+      <Cloud className="tw-h-3.5 tw-w-3.5" aria-hidden="true" />
       <span>
         {status.pendingCount > 0 ? `${status.pendingCount} entries pending` : 'Synced'}
       </span>
-    </span>
+    </Badge>
   );
 }

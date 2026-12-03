@@ -1,8 +1,8 @@
 # Khata Manager — Autonomous Run Progress
 
 ## Current Step
-- **Active:** Step 1B.3 (App chrome: `Header`, `BottomNav`, `MoreMenu`, `ModeSegmentedSwitch`, `DesktopSidebar`, `DemoBanner`, `SyncStatusPill`)
-- **Next:** Step 1B.4 (`Onboarding.tsx` and PIN lock screen)
+- **Active:** Step 1B.4 (`Onboarding.tsx` and PIN lock screen)
+- **Next:** Step 1B.5 (`Home.tsx` and desktop dashboard)
 
 ## Completed Items
 - `e9a3402`: Step 0 — Netlify CSP / Service Worker (`src/registerSw.ts`, `scripts/check-no-inline-script.mjs`)
@@ -10,7 +10,8 @@
 - `eb95a80`: Step 1 fix — `tw-` prefix on kit utilities
 - `2ce00e6`: Step 1 fix — dual `@config` (`tailwind.legacy.config.ts` + `tailwind.config.ts`), `baseline:diff`, `PROGRESS.md`
 - `1B.1`: Migrated `PageLoading.tsx` to kit `Card` + `Skeleton` (`6d2aa73`)
-- `1B.2`: Migrated `Modal.tsx` and `BottomSheet.tsx` to kit `Dialog` and `Drawer`
+- `1B.2`: Migrated `Modal.tsx` and `BottomSheet.tsx` to kit `Dialog` and `Drawer` (`7e6f7a7`)
+- `1B.3`: Migrated `SyncStatusPill.tsx` to kit `Badge`
 
 ## Open Issues
 - Restore `e9a3402` legacy Tailwind utilities (`.flex`, `.grid`, `.hidden`, `.text-xs`, `.gap-2`, `sm:`, etc.) via `tailwind.legacy.config.ts` + `@config` without colliding with `tw-` kit utilities.
