@@ -1,5 +1,6 @@
 import { useMemo, useState, useEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
+import { Button, buttonVariants } from '../components/ui/button';
 import {
   Package,
   Search,
@@ -167,13 +168,7 @@ export function Items() {
           </Link>
           <Link
             to="/items/new"
-            className="button button-primary"
-            style={{
-              width: 'auto',
-              minHeight: '44px',
-              padding: '0 14px',
-              whiteSpace: 'nowrap',
-            }}
+            className={`${buttonVariants({ variant: 'default' })} tw-whitespace-nowrap`}
           >
             <Plus size={18} aria-hidden="true" />
             <span>{t('addItem') || 'Add Item'}</span>
@@ -386,8 +381,7 @@ export function Items() {
           </p>
           <Link
             to="/items/new"
-            className="button button-primary"
-            style={{ width: 'auto', display: 'inline-flex', padding: '0 20px' }}
+            className={buttonVariants({ variant: 'default' })}
           >
             <Plus size={16} aria-hidden="true" />
             <span>{t('addItem') || 'Add Product'}</span>
@@ -559,14 +553,14 @@ export function Items() {
           })}
 
           {filteredProducts.length > pageLimit && (
-            <button
+            <Button
               type="button"
-              className="button button-secondary"
+              variant="outline"
               onClick={() => setPageLimit(prev => prev + 50)}
-              style={{ marginTop: '4px' }}
+              className="tw-mt-1"
             >
               {t('loadMore') || 'Load more'} ({filteredProducts.length - pageLimit})
-            </button>
+            </Button>
           )}
         </div>
         </>

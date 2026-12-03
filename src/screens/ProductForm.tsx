@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { Save, ScanBarcode } from 'lucide-react';
 import { Header } from '../components/Header';
+import { Button } from '../components/ui/button';
 import { useLedger } from '../state/LedgerContext';
 import { useI18n } from '../i18n';
 import { ProductPhotoPicker } from '../components/ProductPhotoPicker';
@@ -238,10 +239,9 @@ export function ProductForm() {
                   dir="auto"
                   style={{ flex: 1 }}
                 />
-                <button
+                <Button
                   type="button"
-                  className="button button-secondary"
-                  style={{ width: 'auto', minHeight: '44px', padding: '0 14px' }}
+                  variant="outline"
                   onClick={() => {
                     const clean = newCatInput.trim();
                     if (clean) {
@@ -252,7 +252,7 @@ export function ProductForm() {
                   }}
                 >
                   {t('applyFilters')}
-                </button>
+                </Button>
               </div>
             )}
           </div>
@@ -371,21 +371,16 @@ export function ProductForm() {
                 dir="ltr"
                 style={{ flex: 1 }}
               />
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="lg"
                 onClick={() => setIsScannerOpen(true)}
-                className="button button-secondary"
-                style={{
-                  width: 'auto',
-                  minHeight: '52px',
-                  padding: '0 16px',
-                  flexShrink: 0,
-                }}
                 title={t('scanBarcode') || 'Scan Barcode'}
               >
                 <ScanBarcode size={18} aria-hidden="true" />
                 <span>{t('scan') || 'Scan'}</span>
-              </button>
+              </Button>
             </div>
           </div>
 
@@ -418,15 +413,15 @@ export function ProductForm() {
 
         {/* Sticky Save Bar */}
         <div className="customer-form-sticky-bar v3-sticky-bar-72">
-          <button
+          <Button
             type="submit"
+            size="lg"
             disabled={isSubmitting}
-            className="button button-primary v3-btn-52"
-            style={{ width: '100%' }}
+            className="tw-w-full"
           >
             <Save size={18} aria-hidden="true" />
             <span>{isSubmitting ? t('saving') || 'Saving...' : t('saveProduct') || 'Save Product'}</span>
-          </button>
+          </Button>
         </div>
       </form>
 

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { Printer, Sparkles } from 'lucide-react';
 import { Header } from '../components/Header';
+import { Button } from '../components/ui/button';
 import { useI18n } from '../i18n';
 import { useLedger } from '../state/LedgerContext';
 import { useUiPrefs } from '../state/UiPrefsContext';
@@ -109,14 +110,14 @@ export function BarcodeLabelsPrint() {
           title={t('printLabels')}
           backTo="/items"
           actions={
-            <button
+            <Button
               type="button"
-              className="button button-primary desktop-compact-btn"
+              size="sm"
               onClick={() => window.print()}
             >
               <Printer size={16} aria-hidden="true" />
               <span>{t('print')}</span>
-            </button>
+            </Button>
           }
         />
 
@@ -154,15 +155,16 @@ export function BarcodeLabelsPrint() {
           </div>
 
           {missingBarcodeCount > 0 && (
-            <button
+            <Button
               type="button"
-              className="button button-secondary desktop-compact-btn"
+              variant="outline"
+              size="sm"
               onClick={() => void generateMissingBarcodes()}
-              style={{ alignSelf: 'flex-end' }}
+              className="tw-self-end"
             >
               <Sparkles size={15} aria-hidden="true" />
               <span>{t('generateMissingBarcodes')} ({missingBarcodeCount})</span>
-            </button>
+            </Button>
           )}
         </div>
       </div>

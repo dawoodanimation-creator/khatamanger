@@ -4,6 +4,7 @@ import { resizeImageToMax480 } from '../utils/imageResize';
 import { useLedger } from '../state/LedgerContext';
 import { useI18n } from '../i18n';
 import { BottomSheet } from './BottomSheet';
+import { Button } from './ui/button';
 
 interface ProductPhotoPickerProps {
   photoId?: string;
@@ -210,41 +211,31 @@ export function ProductPhotoPicker({ photoId, onChange }: ProductPhotoPickerProp
           onDismiss={() => setShowOptions(false)}
         >
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '12px' }}>
-            <button
+            <Button
               type="button"
+              variant="outline"
               onClick={() => {
                 setShowOptions(false);
                 cameraInputRef.current?.click();
               }}
-              className="button button-secondary"
-              style={{
-                minHeight: '84px',
-                flexDirection: 'column',
-                gap: '8px',
-                borderRadius: '16px',
-              }}
+              className="tw-min-h-[84px] tw-flex-col tw-gap-2 tw-rounded-2xl"
             >
               <Camera size={24} color="var(--color-primary)" aria-hidden="true" />
               <span style={{ fontSize: '13px', fontWeight: 600 }}>{t('takePhoto') || 'Take photo'}</span>
-            </button>
+            </Button>
 
-            <button
+            <Button
               type="button"
+              variant="outline"
               onClick={() => {
                 setShowOptions(false);
                 galleryInputRef.current?.click();
               }}
-              className="button button-secondary"
-              style={{
-                minHeight: '84px',
-                flexDirection: 'column',
-                gap: '8px',
-                borderRadius: '16px',
-              }}
+              className="tw-min-h-[84px] tw-flex-col tw-gap-2 tw-rounded-2xl"
             >
               <ImageIcon size={24} color="var(--color-primary)" aria-hidden="true" />
               <span style={{ fontSize: '13px', fontWeight: 600 }}>{t('chooseFromGallery') || 'Gallery'}</span>
-            </button>
+            </Button>
           </div>
         </BottomSheet>
       )}

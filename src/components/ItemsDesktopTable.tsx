@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
+import { Button, buttonVariants } from './ui/button';
 import {
   Search,
   Plus,
@@ -372,15 +373,16 @@ export function ItemsDesktopTable({
         </button>
 
         <div style={{ position: 'relative' }}>
-          <button
+          <Button
             type="button"
-            className="button button-secondary desktop-compact-btn"
+            variant="outline"
+            size="sm"
             onClick={() => setShowColMenu(v => !v)}
             aria-expanded={showColMenu}
           >
             <Columns3 size={16} aria-hidden="true" />
             <span>{t('columns')}</span>
-          </button>
+          </Button>
           {showColMenu && (
             <div className="desktop-popover" role="menu">
               {(
@@ -406,7 +408,7 @@ export function ItemsDesktopTable({
           )}
         </div>
 
-        <Link to="/items/new" className="button button-primary desktop-compact-btn">
+        <Link to="/items/new" className={buttonVariants({ variant: 'default', size: 'sm' })}>
           <Plus size={16} aria-hidden="true" />
           <span>{t('addItem')}</span>
         </Link>
@@ -419,31 +421,31 @@ export function ItemsDesktopTable({
             {selectedIds.size} {t('selected')}
           </strong>
           <div className="flex flex-wrap items-center gap-2">
-            <button type="button" className="button button-primary desktop-compact-btn" onClick={() => void handlePrintLabels()}>
+            <Button type="button" size="sm" onClick={() => void handlePrintLabels()}>
               <Printer size={15} aria-hidden="true" />
               <span>{t('printLabels')}</span>
-            </button>
-            <button type="button" className="button button-secondary desktop-compact-btn" onClick={() => setBulkCatOpen(true)}>
+            </Button>
+            <Button type="button" variant="outline" size="sm" onClick={() => setBulkCatOpen(true)}>
               <Tag size={15} aria-hidden="true" />
               <span>{t('changeCategory')}</span>
-            </button>
-            <button type="button" className="button button-secondary desktop-compact-btn" onClick={() => setBulkStockOpen(true)}>
+            </Button>
+            <Button type="button" variant="outline" size="sm" onClick={() => setBulkStockOpen(true)}>
               <SlidersHorizontal size={15} aria-hidden="true" />
               <span>{t('adjustStock')}</span>
-            </button>
-            <button type="button" className="button button-secondary desktop-compact-btn" onClick={handleExportSelectedCsv}>
+            </Button>
+            <Button type="button" variant="outline" size="sm" onClick={handleExportSelectedCsv}>
               <Download size={15} aria-hidden="true" />
               <span>{t('export')} CSV</span>
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
-              className="button button-secondary desktop-compact-btn"
-              style={{ color: 'var(--color-owed)' }}
+              variant="destructive"
+              size="sm"
               onClick={() => setBulkDeleteOpen(true)}
             >
               <Trash2 size={15} aria-hidden="true" />
               <span>{t('delete')}</span>
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -706,9 +708,9 @@ export function ItemsDesktopTable({
           title={t('changeCategory')}
           onDismiss={() => setBulkCatOpen(false)}
           actions={
-            <button type="button" className="button button-primary" onClick={() => void applyBulkCategory()}>
+            <Button type="button" onClick={() => void applyBulkCategory()}>
               {t('save')}
-            </button>
+            </Button>
           }
         >
           <div className="form-field">
@@ -731,9 +733,9 @@ export function ItemsDesktopTable({
           title={t('adjustStock')}
           onDismiss={() => setBulkStockOpen(false)}
           actions={
-            <button type="button" className="button button-primary" onClick={() => void applyBulkStock()}>
+            <Button type="button" onClick={() => void applyBulkStock()}>
               {t('confirm')}
-            </button>
+            </Button>
           }
         >
           <div className="form-field">

@@ -13,6 +13,7 @@ import {
   ActionBar,
   AmountInput,
   Button,
+  buttonVariants,
   Card,
   CardContent,
   Checkbox,
@@ -230,10 +231,10 @@ export function StockEntry() {
                 >
                   {isUr ? 'مزید شامل کریں' : 'Add another'}
                 </Button>
-                <Link to="/items" className="button button-secondary">
+                <Link to="/items" className={buttonVariants({ variant: 'outline' })}>
                   {isUr ? 'آئٹمز دیکھیں' : 'View products'}
                 </Link>
-                <Link to="/stock/movements" className="button button-secondary">
+                <Link to="/stock/movements" className={buttonVariants({ variant: 'outline' })}>
                   {t('stockMovementsTitle')}
                 </Link>
               </div>

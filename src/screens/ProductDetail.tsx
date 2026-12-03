@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, Link } from 'react-router';
+import { Button, buttonVariants } from '../components/ui/button';
 import {
   Edit2,
   Trash2,
@@ -97,8 +98,7 @@ export function ProductDetail() {
           <h2>{t('productNotFound') || 'Product Not Found'}</h2>
           <Link
             to="/items"
-            className="button button-primary"
-            style={{ width: 'auto', display: 'inline-flex', marginTop: '16px', padding: '0 20px' }}
+            className={`${buttonVariants({ variant: 'default' })} tw-mt-4`}
           >
             {t('backToItems') || 'Back to Products'}
           </Link>
@@ -325,32 +325,29 @@ export function ProductDetail() {
 
           {/* Action Buttons: Stock In & Stock Out */}
           <div className="flex items-center justify-center gap-2" style={{ marginTop: '16px', flexWrap: 'wrap' }}>
-            <button
+            <Button
               type="button"
               onClick={() => {
                 setAdjustType('add');
                 setAdjustReason('purchase');
                 setIsAdjustOpen(true);
               }}
-              className="button button-primary"
-              style={{ width: 'auto', minHeight: '44px', padding: '0 18px' }}
             >
               <TrendingUp size={17} aria-hidden="true" />
               <span>{t('stockIn') || 'Stock In'}</span>
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              variant="outline"
               onClick={() => {
                 setAdjustType('remove');
                 setAdjustReason('damaged');
                 setIsAdjustOpen(true);
               }}
-              className="button button-secondary"
-              style={{ width: 'auto', minHeight: '44px', padding: '0 18px' }}
             >
               <TrendingDown size={17} aria-hidden="true" />
               <span>{t('stockOut') || 'Stock Out'}</span>
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -646,18 +643,18 @@ export function ProductDetail() {
               />
             </div>
 
-            <div className="flex gap-2" style={{ marginTop: '4px' }}>
-              <button
+            <div className="tw-flex tw-gap-2 tw-mt-1">
+              <Button
                 type="button"
-                className="button button-secondary"
+                variant="outline"
                 onClick={() => setIsAdjustOpen(false)}
-                style={{ flex: 1 }}
+                className="tw-flex-1"
               >
                 {t('cancel') || 'Cancel'}
-              </button>
-              <button type="submit" className="button button-primary" style={{ flex: 2 }}>
+              </Button>
+              <Button type="submit" className="tw-flex-[2]">
                 {t('confirm') || 'Confirm Adjustment'}
-              </button>
+              </Button>
             </div>
           </form>
         </BottomSheet>

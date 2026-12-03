@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { X, Flashlight, Camera, AlertCircle, ArrowRight } from 'lucide-react';
 import { useI18n } from '../i18n';
+import { Button } from './ui/button';
 
 interface BarcodeScannerModalProps {
   isOpen: boolean;
@@ -439,15 +440,13 @@ export function BarcodeScannerModal({
                 color: '#ffffff',
               }}
             />
-            <button
+            <Button
               type="submit"
-              className="button button-primary"
               disabled={!manualCode.trim()}
               aria-label={t('confirm') || 'Confirm'}
-              style={{ width: 'auto', minWidth: '48px', padding: '0 16px', minHeight: '44px' }}
             >
               <ArrowRight size={18} aria-hidden="true" />
-            </button>
+            </Button>
           </form>
         </div>
       </div>
