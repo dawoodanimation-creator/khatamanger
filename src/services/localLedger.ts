@@ -302,6 +302,86 @@ export function convertLedgerToJournal(ledger: Ledger): {
     lines.push(...spLines);
   }
 
+  // 6. Stock Entries & Adjustments (non-sale, non-purchase, non-return movements)
+  const prodCostMap = new Map((ledger.products ?? []).map(p => [p.id, p.costPricePaisa]));
+  for (const m of ledger.stockMovements ?? []) {
+    if (m.reason === 'sale' || m.reason === 'purchase' || m.reason === 'return') continue;
+    const unitCost = prodCostMap.get(m.productId) ?? 0;
+    const valPaisa = Math.round(Math.abs(m.qty) * unitCost);
+    if (valPaisa <= 0) continue;
+    const entryId = `je_sm_${m.id}`;
+    const smLines: JournalLine[] =
+      m.qty > 0
+        ? [
+            { id: `${entryId}_1`, entryId, accountId: getAcc('1200'), debitPaisa: valPaisa, creditPaisa: 0 },
+            {
+              id: `${entryId}_2`,
+              entryId,
+              accountId: getAcc(m.reason === 'opening' || m.reason === 'found' ? '3000' : '5000'),
+              debitPaisa: 0,
+              creditPaisa: valPaisa,
+            },
+          ]
+        : [
+            { id: `${entryId}_1`, entryId, accountId: getAcc('5000'), debitPaisa: valPaisa, creditPaisa: 0 },
+            { id: `${entryId}_2`, entryId, accountId: getAcc('1200'), debitPaisa: 0, creditPaisa: valPaisa },
+          ];
+    if (!isBalanced(smLines)) continue;
+    entries.push({
+      id: entryId,
+      shopId: m.shopId || shopId,
+      entryDate: m.date.slice(0, 10),
+      status: 'posted',
+      sourceType: 'stock_adjustment',
+      sourceId: m.id,
+      paymentMethod: 'cash',
+      memo: m.note || m.reason,
+      createdAt: m.createdAt,
+      updatedAt: m.createdAt,
+    });
+    lines.push(...smLines);
+  }
+
+  // 7. Sale Returns (Dr Sales Revenue 4000, Cr Cash 1001 or Udhaar 1100; optional restock)
+  for (const sale of ledger.sales ?? []) {
+    if (sale.deletedAt || sale.voidedAt || !sale.returnedAt) continue;
+    const retAmount = sale.returnAmountPaisa ?? sale.totalPaisa;
+    if (retAmount <= 0) continue;
+    const entryId = `je_ret_${sale.id}`;
+    const refundAcc = sale.returnRefundMethod === 'khata' ? getAcc('1100') : getAcc('1001');
+    const retLines: JournalLine[] = [
+      { id: `${entryId}_1`, entryId, accountId: getAcc('4000'), debitPaisa: retAmount, creditPaisa: 0 },
+      { id: `${entryId}_2`, entryId, accountId: refundAcc, debitPaisa: 0, creditPaisa: retAmount },
+    ];
+    if (sale.returnRestock) {
+      const cogsPaisa = sale.lines.reduce(
+        (sum, l) => sum + Math.round(l.qty * (l.unitCostPaisa || 0)),
+        0
+      );
+      if (cogsPaisa > 0) {
+        retLines.push(
+          { id: `${entryId}_3`, entryId, accountId: getAcc('1200'), debitPaisa: cogsPaisa, creditPaisa: 0 },
+          { id: `${entryId}_4`, entryId, accountId: getAcc('5000'), debitPaisa: 0, creditPaisa: cogsPaisa }
+        );
+      }
+    }
+    if (!isBalanced(retLines)) continue;
+    entries.push({
+      id: entryId,
+      shopId: sale.shopId || shopId,
+      entryDate: sale.returnedAt.slice(0, 10),
+      status: 'posted',
+      sourceType: 'sale_return',
+      sourceId: sale.id,
+      customerId: sale.customerId,
+      paymentMethod: sale.returnRefundMethod === 'khata' ? 'credit' : 'cash',
+      memo: sale.returnCreditNoteNumber || sale.returnReason || 'Sale Return',
+      createdAt: sale.returnedAt,
+      updatedAt: sale.returnedAt,
+    });
+    lines.push(...retLines);
+  }
+
   return { accounts, journalEntries: entries, journalLines: lines };
 }
 

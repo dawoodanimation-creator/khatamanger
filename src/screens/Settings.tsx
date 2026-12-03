@@ -1,5 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button, buttonVariants } from '../components/ui/button';
+import { Input } from '../components/ui/input';
+import { SyncStatusPill } from '../components/SyncStatusPill';
+import { isCloudConfigured, supabase } from '../services/supabase';
 import {
   Globe2,
   Moon,
@@ -58,6 +61,19 @@ export function Settings() {
     isPersistentStorage,
   } = useLedger();
   const { prefs, setNumberFormat, setReminderTemplate, recordBackupNow } = useUiPrefs();
+  const cloudEnabled = isCloudConfigured();
+  const [cloudEmail, setCloudEmail] = useState('');
+  const [cloudPassword, setCloudPassword] = useState('');
+  const [cloudUserEmail, setCloudUserEmail] = useState<string | null>(null);
+  const [cloudAuthMsg, setCloudAuthMsg] = useState('');
+  const [cloudBusy, setCloudBusy] = useState(false);
+
+  useEffect(() => {
+    if (!cloudEnabled || !supabase) return;
+    void supabase.auth.getUser().then(({ data }) => {
+      setCloudUserEmail(data.user?.email ?? null);
+    });
+  }, [cloudEnabled]);
   const { t, language } = useI18n();
   const [backupNotice, setBackupNotice] = useState(false);
   const settings = ledger.settings;
@@ -163,6 +179,110 @@ export function Settings() {
         <div className="v3-amber-chip" role="alert" style={{ marginBottom: '12px' }}>
           <span className="v3-amber-text">{t('idbUnavailableWarning')}</span>
         </div>
+      )}
+
+      <div className="tw-mb-3 tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-2">
+        <SyncStatusPill />
+      </div>
+
+      {cloudEnabled && supabase && (
+        <section className="settings-group tw-mb-4">
+          <h2 className="v3-settings-group-label">Cloud Sync Account</h2>
+          <div className="v3-list-card tw-p-4 tw-grid tw-gap-3">
+            {cloudUserEmail ? (
+              <div className="tw-flex tw-items-center tw-justify-between tw-gap-2">
+                <span className="tw-text-sm tw-font-medium" dir="ltr">{cloudUserEmail}</span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={cloudBusy}
+                  onClick={async () => {
+                    if (!supabase) return;
+                    setCloudBusy(true);
+                    try {
+                      // Sign out from cloud without wiping any local ledger data
+                      await supabase.auth.signOut();
+                      setCloudUserEmail(null);
+                      setCloudAuthMsg('Signed out (local data kept)');
+                    } finally {
+                      setCloudBusy(false);
+                    }
+                  }}
+                >
+                  Sign out
+                </Button>
+              </div>
+            ) : (
+              <div className="tw-grid tw-gap-2">
+                <Input
+                  type="email"
+                  value={cloudEmail}
+                  onChange={e => setCloudEmail(e.target.value)}
+                  placeholder="Email"
+                  aria-label="Cloud email"
+                  dir="ltr"
+                />
+                <Input
+                  type="password"
+                  value={cloudPassword}
+                  onChange={e => setCloudPassword(e.target.value)}
+                  placeholder="Password"
+                  aria-label="Cloud password"
+                  dir="ltr"
+                />
+                <div className="tw-flex tw-gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={cloudBusy || !cloudEmail || !cloudPassword}
+                    onClick={async () => {
+                      if (!supabase) return;
+                      setCloudBusy(true);
+                      setCloudAuthMsg('');
+                      try {
+                        const { data, error: err } = await supabase.auth.signInWithPassword({
+                          email: cloudEmail,
+                          password: cloudPassword,
+                        });
+                        if (err) setCloudAuthMsg(err.message);
+                        else setCloudUserEmail(data.user?.email ?? cloudEmail);
+                      } finally {
+                        setCloudBusy(false);
+                      }
+                    }}
+                  >
+                    Sign in
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={cloudBusy || !cloudEmail || !cloudPassword}
+                    onClick={async () => {
+                      if (!supabase) return;
+                      setCloudBusy(true);
+                      setCloudAuthMsg('');
+                      try {
+                        const { data, error: err } = await supabase.auth.signUp({
+                          email: cloudEmail,
+                          password: cloudPassword,
+                        });
+                        if (err) setCloudAuthMsg(err.message);
+                        else setCloudAuthMsg(data.user?.email ? 'Account created' : 'Check email');
+                      } finally {
+                        setCloudBusy(false);
+                      }
+                    }}
+                  >
+                    Create account
+                  </Button>
+                </div>
+              </div>
+            )}
+            {cloudAuthMsg && <p className="tw-text-xs tw-text-muted-foreground">{cloudAuthMsg}</p>}
+          </div>
+        </section>
       )}
 
       <DemoBanner mode="banner" />
