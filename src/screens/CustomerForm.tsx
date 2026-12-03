@@ -6,6 +6,7 @@ import { Modal } from '../components/Modal';
 import { CustomerContext } from '../components/CustomerContext';
 import { MissingCustomer } from '../components/MissingCustomer';
 import { PageLoading } from '../components/PageLoading';
+import { Button, buttonVariants } from '../components/ui/button';
 import { useI18n, type TranslationKey } from '../i18n';
 import { useLedger } from '../state/LedgerContext';
 import { useUiPrefs } from '../state/UiPrefsContext';
@@ -510,13 +511,13 @@ export function CustomerForm() {
                 maxLength={60}
                 placeholder={t('customCategoryPlaceholder')}
               />
-              <button
+              <Button
                 type="button"
-                className="button button-secondary"
+                variant="outline"
                 onClick={handleAddCustomCategory}
               >
                 {t('save')}
-              </button>
+              </Button>
             </div>
           )}
           {category === 'Supplier' && <p className="field-hint">{t('supplierHint')}</p>}
@@ -782,25 +783,26 @@ export function CustomerForm() {
           }}
         >
           {!existing && (
-            <button
+            <Button
               type="button"
-              className="button button-secondary v3-btn-52"
-              style={{ flex: '1 1 0', whiteSpace: 'nowrap' }}
+              variant="outline"
+              size="lg"
+              className="tw-flex-1 tw-whitespace-nowrap"
               disabled={busy}
               onClick={() => void submit(undefined, undefined, true)}
             >
               {t('saveAndAddUdhaar')}
-            </button>
+            </Button>
           )}
-          <button
-            className="button button-primary v3-btn-52"
-            style={{ flex: existing ? '1 1 100%' : '1 1 0', width: existing ? '100%' : undefined }}
+          <Button
+            size="lg"
+            className="tw-flex-1"
             type="submit"
             disabled={busy}
           >
             <Check size={18} aria-hidden="true" />
             <span>{t('save')}</span>
-          </button>
+          </Button>
         </div>
       </form>
 
@@ -829,14 +831,13 @@ export function CustomerForm() {
           title={t('duplicateTitle')}
           onDismiss={() => setDuplicateReview(null)}
           actions={
-            <button
-              className="button button-primary"
+            <Button
               type="button"
               disabled={busy}
               onClick={() => void submit(undefined, duplicateReview)}
             >
               {t('createSeparate')}
-            </button>
+            </Button>
           }
         >
           <p>{t('duplicateHelp')}</p>
@@ -845,7 +846,7 @@ export function CustomerForm() {
             .map(c => (
               <div className="duplicate-account" key={c.id}>
                 <CustomerContext customer={c} />
-                <Link className="button button-secondary" to={customerPath(c.id)}>
+                <Link className={buttonVariants({ variant: 'outline' })} to={customerPath(c.id)}>
                   {t('reviewExisting')}
                 </Link>
               </div>

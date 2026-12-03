@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
+import { Button, buttonVariants } from '../components/ui/button';
 import {
   Banknote,
   Edit3,
@@ -450,7 +451,7 @@ export function CustomerDetail() {
             <p className="empty-state-text">{t('emptyHistory')}</p>
             <Link
               to={customerPath(customer.id, 'credit')}
-              className="button button-primary empty-state-cta"
+              className={`${buttonVariants({ variant: 'default' })} empty-state-cta`}
             >
               <Plus size={16} aria-hidden="true" />
               <span>{t('addFirstUdhaar')}</span>
@@ -613,7 +614,7 @@ export function CustomerDetail() {
       {/* Sticky 80px Bottom Action Bar */}
       <div className="transaction-actions side-by-side v3-sticky-bar-80">
         <Link
-          className="button button-primary v3-btn-52"
+          className={`${buttonVariants({ variant: 'default', size: 'lg' })} tw-flex-1`}
           to={customerPath(customer.id, 'credit')}
         >
           <Plus size={18} aria-hidden="true" />
@@ -682,7 +683,7 @@ export function CustomerDetail() {
               <div className="reminder-sheet-actions">
                 {waHref && (
                   <a
-                    className="button button-primary"
+                    className={buttonVariants({ variant: 'default' })}
                     href={waHref}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -694,7 +695,7 @@ export function CustomerDetail() {
                 )}
                 {smsHref && (
                   <a
-                    className="button button-secondary"
+                    className={buttonVariants({ variant: 'outline' })}
                     href={smsHref}
                     onClick={markReminded}
                   >
@@ -750,9 +751,8 @@ export function CustomerDetail() {
           onDismiss={() => setShowStatementSheet(false)}
           actions={
             <div className="reminder-sheet-actions">
-              <button
+              <Button
                 type="button"
-                className="button button-primary"
                 disabled={pdfBusy}
                 onClick={async () => {
                   setPdfBusy(true);
@@ -789,9 +789,9 @@ export function CustomerDetail() {
               >
                 <FileText size={18} aria-hidden="true" />
                 <span>{t('sharePdfStatement')}</span>
-              </button>
+              </Button>
               <Link
-                className="button button-secondary"
+                className={buttonVariants({ variant: 'outline' })}
                 to={`/customer/${customer.id}/statement`}
                 onClick={() => setShowStatementSheet(false)}
               >
@@ -799,7 +799,7 @@ export function CustomerDetail() {
                 <span>{t('printStatement')}</span>
               </Link>
               <a
-                className="button button-secondary"
+                className={buttonVariants({ variant: 'outline' })}
                 href={statementWaHref}
                 target="_blank"
                 rel="noopener noreferrer"

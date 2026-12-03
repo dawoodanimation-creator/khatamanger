@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState, useEffect, type FormEvent } from 'react';
 import { useNavigate, useParams, Link } from 'react-router';
+import { Button, buttonVariants } from '../components/ui/button';
 import {
   CalendarDays,
   Check,
@@ -485,23 +486,22 @@ function TransactionFormInner({ kind, customer }: { kind: TransactionKind; custo
           {duplicateConfirm && (
             <div className="warning-banner" role="alert" style={{ marginTop: '10px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
               <span>{t('duplicateTxWarning')}</span>
-              <div style={{ display: 'flex', gap: '8px' }}>
-                <button
+              <div className="tw-flex tw-gap-2">
+                <Button
                   type="button"
-                  className="button button-primary"
-                  style={{ minHeight: '44px', padding: '0 14px', width: 'auto' }}
+                  size="sm"
                   onClick={() => void submit(undefined, true)}
                 >
                   {t('addAnyway')}
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
-                  className="button button-secondary"
-                  style={{ minHeight: '44px', padding: '0 14px', width: 'auto' }}
+                  variant="outline"
+                  size="sm"
                   onClick={() => setDuplicateConfirm(false)}
                 >
                   {t('cancel')}
-                </button>
+                </Button>
               </div>
             </div>
           )}
@@ -636,13 +636,13 @@ function TransactionFormInner({ kind, customer }: { kind: TransactionKind; custo
                   maxLength={60}
                   placeholder={t('customCategoryPlaceholder')}
                 />
-                <button
+                <Button
                   type="button"
-                  className="button button-secondary"
+                  variant="outline"
                   onClick={handleAddCustomUdhaarCategory}
                 >
                   {t('save')}
-                </button>
+                </Button>
               </div>
             )}
           </div>
@@ -891,43 +891,51 @@ function TransactionFormInner({ kind, customer }: { kind: TransactionKind; custo
                 })}
 
                 <div className="flex flex-wrap gap-2" style={{ marginTop: '8px' }}>
-                  <button
+                  <Button
                     type="button"
-                    className="button button-secondary text-sm add-item-blank-btn"
+                    variant="outline"
+                    size="sm"
+                    className="add-item-blank-btn"
                     onClick={() => setIsPickerOpen(true)}
                   >
                     <Package size={14} aria-hidden="true" />
                     <span>{t('pickFromProducts') || 'Pick Product'}</span>
-                  </button>
+                  </Button>
 
-                  <button
+                  <Button
                     type="button"
-                    className="button button-secondary text-sm add-item-blank-btn"
+                    variant="outline"
+                    size="sm"
+                    className="add-item-blank-btn"
                     onClick={() => setIsScannerOpen(true)}
                   >
                     <ScanBarcode size={14} aria-hidden="true" />
                     <span>{t('scanBarcode') || 'Scan'}</span>
-                  </button>
+                  </Button>
 
-                  <button
+                  <Button
                     type="button"
-                    className="button button-secondary text-sm add-item-blank-btn"
+                    variant="outline"
+                    size="sm"
+                    className="add-item-blank-btn"
                     onClick={() => addItem()}
                   >
                     <Plus size={14} aria-hidden="true" />
                     <span>{t('addBlankItem') || 'Blank Item'}</span>
-                  </button>
+                  </Button>
                 </div>
 
                 {itemsTotalPaisa > 0 && (
-                  <button
+                  <Button
                     type="button"
-                    className="button button-secondary text-sm apply-total-btn"
+                    variant="outline"
+                    size="sm"
+                    className="apply-total-btn"
                     onClick={() => setAmount((itemsTotalPaisa / 100).toFixed(2))}
                   >
                     {t('calculateTotalFromItems')}:{' '}
                     <bdi dir="ltr">{formatMoney(itemsTotalPaisa, t('currencyLabel'), prefs.numberFormat)}</bdi>
-                  </button>
+                  </Button>
                 )}
               </div>
             </section>
@@ -1007,15 +1015,15 @@ function TransactionFormInner({ kind, customer }: { kind: TransactionKind; custo
           )}
 
           <div className="form-actions sticky-actions">
-            <button
-              className="button button-primary"
+            <Button
               type="submit"
+              className="tw-flex-1"
               disabled={busy || (projected === null && previewAmount !== null)}
             >
               <Check size={18} aria-hidden="true" />
               <span>{t(credit ? 'saveCredit' : 'savePayment')}</span>
-            </button>
-            <Link className="button button-secondary" to={backTo}>
+            </Button>
+            <Link className={buttonVariants({ variant: 'outline' })} to={backTo}>
               {t('cancel')}
             </Link>
           </div>
