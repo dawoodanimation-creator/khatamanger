@@ -16,7 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import { Link } from 'react-router';
-import { buttonVariants } from '../components/ui/button';
+import { Button, buttonVariants } from '../components/ui/button';
 import { ReviewControls } from '../components/ReviewControls';
 import { Header } from '../components/Header';
 import { BalanceSummary } from '../components/BalanceSummary';
@@ -354,9 +354,9 @@ export function Home() {
 
         {/* Quick-Action Tiles */}
         <div className="v3-quick-tiles v3-rise" style={{ '--rise-idx': 1, gridTemplateColumns: 'repeat(4, 1fr)' } as React.CSSProperties}>
-          <Link to="/sales/new" className="v3-quick-tile">
-            <ShoppingCart size={20} aria-hidden="true" />
-            <span>{t('newSale')}</span>
+          <Link to="/invoices" className="v3-quick-tile">
+            <SlidersHorizontal size={20} aria-hidden="true" />
+            <span>{t('invoicesTitle')}</span>
           </Link>
           <Link to="/customers/new" className="v3-quick-tile">
             <UserPlus size={20} aria-hidden="true" />
@@ -518,7 +518,7 @@ export function Home() {
             <h2 className="empty-state-headline">{t('emptyCustomers')}</h2>
             <p className="empty-state-subtext">{t('emptyCustomersBody')}</p>
             <Link
-              className="button button-primary empty-state-cta"
+              className={`${buttonVariants({ variant: 'default' })} empty-state-cta`}
               to="/customers/new"
             >
               <UserPlus size={18} aria-hidden="true" />
@@ -531,13 +531,14 @@ export function Home() {
             <h2 className="empty-state-headline">{t('noMatches')}</h2>
             <p className="empty-state-subtext">{t('noFilterMatches')}</p>
             {hasFilterOrSearch && (
-              <button
+              <Button
                 type="button"
-                className="button button-secondary clear-filters-btn"
+                variant="outline"
+                className="clear-filters-btn"
                 onClick={clearSearchAndFilter}
               >
                 {t('clearFilters')}
-              </button>
+              </Button>
             )}
           </div>
         ) : (
@@ -620,8 +621,7 @@ export function Home() {
                             href={wa}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="button button-primary"
-                            style={{ minHeight: '44px', padding: '0 12px', width: 'auto' }}
+                            className={buttonVariants({ variant: 'default', size: 'sm' })}
                             onClick={() => void saveCustomer({ ...c, lastRemindedAt: new Date().toISOString() }, c)}
                           >
                             <MessageCircle size={16} aria-hidden="true" />
@@ -631,8 +631,7 @@ export function Home() {
                         {!wa && sms && (
                           <a
                             href={sms}
-                            className="button button-secondary"
-                            style={{ minHeight: '44px', padding: '0 12px', width: 'auto' }}
+                            className={buttonVariants({ variant: 'outline', size: 'sm' })}
                             onClick={() => void saveCustomer({ ...c, lastRemindedAt: new Date().toISOString() }, c)}
                           >
                             <MessageSquare size={16} aria-hidden="true" />
@@ -668,8 +667,7 @@ export function Home() {
             {lowStockCount > 0 && (
               <Link
                 to="/items?filter=low_stock"
-                className="button button-secondary"
-                style={{ justifyContent: 'flex-start', gap: '10px', minHeight: '44px' }}
+                className={`${buttonVariants({ variant: 'outline' })} tw-justify-start`}
                 onClick={() => setShowAttentionSheet(false)}
               >
                 <AlertTriangle size={18} className="text-warning" aria-hidden="true" />
@@ -680,10 +678,10 @@ export function Home() {
               </Link>
             )}
             {billSummary.overdue.length > 0 && (
-              <button
+              <Button
                 type="button"
-                className="button button-secondary"
-                style={{ justifyContent: 'flex-start', gap: '10px', minHeight: '44px' }}
+                variant="outline"
+                className="tw-justify-start"
                 onClick={() => {
                   setShowAttentionSheet(false);
                   setShowBillsModal(true);
@@ -691,13 +689,13 @@ export function Home() {
               >
                 <AlertTriangle size={18} className="text-danger" aria-hidden="true" />
                 <span>{t('billsOverdueChip', { count: String(billSummary.overdue.length) })}</span>
-              </button>
+              </Button>
             )}
             {billSummary.dueSoon.length > 0 && (
-              <button
+              <Button
                 type="button"
-                className="button button-secondary"
-                style={{ justifyContent: 'flex-start', gap: '10px', minHeight: '44px' }}
+                variant="outline"
+                className="tw-justify-start"
                 onClick={() => {
                   setShowAttentionSheet(false);
                   setShowBillsModal(true);
@@ -705,7 +703,7 @@ export function Home() {
               >
                 <Clock size={18} className="text-warning" aria-hidden="true" />
                 <span>{t('billsDueSoonChip', { count: String(billSummary.dueSoon.length) })}</span>
-              </button>
+              </Button>
             )}
           </div>
         </BottomSheet>
@@ -717,10 +715,11 @@ export function Home() {
           title={t('filters')}
           onDismiss={() => setShowFilterSheet(false)}
           actions={
-            <div style={{ display: 'flex', gap: '8px', width: '100%' }}>
-              <button
+            <div className="tw-flex tw-gap-2 tw-w-full">
+              <Button
                 type="button"
-                className="button button-secondary"
+                variant="outline"
+                className="tw-flex-1"
                 onClick={() => {
                   setCategoryFilter('all');
                   setUdhaarCatFilter('all');
@@ -729,14 +728,14 @@ export function Home() {
                 }}
               >
                 {t('resetFilters')}
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
-                className="button button-primary"
+                className="tw-flex-1"
                 onClick={() => setShowFilterSheet(false)}
               >
                 {t('applyFilters')}
-              </button>
+              </Button>
             </div>
           }
         >

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Search, Plus, Columns3, ArrowUpDown, AlertCircle } from 'lucide-react';
+import { Button, buttonVariants } from './ui/button';
 import { useI18n } from '../i18n';
 import { useLedger } from '../state/LedgerContext';
 import { useUiPrefs } from '../state/UiPrefsContext';
@@ -206,15 +207,16 @@ export function CustomersDesktopTable({
         </div>
 
         <div style={{ position: 'relative' }}>
-          <button
+          <Button
             type="button"
-            className="button button-secondary desktop-compact-btn"
+            variant="outline"
+            size="sm"
             onClick={() => setShowColMenu(v => !v)}
             aria-expanded={showColMenu}
           >
             <Columns3 size={16} aria-hidden="true" />
             <span>{t('columns')}</span>
-          </button>
+          </Button>
           {showColMenu && (
             <div className="desktop-popover" role="menu">
               {(['phone', 'category', 'overdue'] as const).map(col => (
@@ -231,7 +233,7 @@ export function CustomersDesktopTable({
           )}
         </div>
 
-        <Link to="/customers/new" className="button button-primary desktop-compact-btn">
+        <Link to="/customers/new" className={buttonVariants({ variant: 'default', size: 'sm' })}>
           <Plus size={16} aria-hidden="true" />
           <span>{t('addCustomer')}</span>
         </Link>

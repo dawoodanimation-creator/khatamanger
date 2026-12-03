@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
+import { buttonVariants } from './ui/button';
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -227,20 +228,20 @@ export function DesktopDashboard() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <Link to="/sales/new" className="button button-primary desktop-compact-btn">
+        <div className="tw-flex tw-items-center tw-gap-2">
+          <Link to="/sales/new" className={buttonVariants({ variant: 'default', size: 'sm' })}>
             <ShoppingCart size={16} aria-hidden="true" />
             <span>{t('newSale')}</span>
           </Link>
-          <Link to="/customers" className="button button-secondary desktop-compact-btn">
+          <Link to="/customers" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
             <Users size={16} aria-hidden="true" />
             <span>{t('customers')}</span>
           </Link>
-          <Link to="/customers/new" className="button button-secondary desktop-compact-btn">
+          <Link to="/customers/new" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
             <Plus size={16} aria-hidden="true" />
             <span>{t('addCustomer')}</span>
           </Link>
-          <Link to="/items/new" className="button button-secondary desktop-compact-btn">
+          <Link to="/items/new" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
             <Package size={16} aria-hidden="true" />
             <span>{t('addItem')}</span>
           </Link>
