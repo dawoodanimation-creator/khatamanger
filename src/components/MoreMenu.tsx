@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { MoreVertical } from 'lucide-react';
+import { Button } from './ui/button';
 
 export interface MoreMenuItem {
   label: string;
@@ -43,35 +44,42 @@ export function MoreMenu({ items, ariaLabel = 'More options' }: MoreMenuProps) {
   }, [isOpen]);
 
   return (
-    <div className="more-menu-container" ref={containerRef}>
-      <button
+    <div className="tw-relative tw-inline-block" ref={containerRef}>
+      <Button
         ref={triggerRef}
         type="button"
-        className="icon-button more-menu-trigger"
+        variant="ghost"
+        size="icon"
         aria-label={ariaLabel}
         aria-haspopup="menu"
         aria-expanded={isOpen}
         onClick={() => setIsOpen(prev => !prev)}
       >
         <MoreVertical size={20} aria-hidden="true" />
-      </button>
+      </Button>
 
       {isOpen && (
-        <div className="more-menu-dropdown open">
+        <div
+          className="tw-absolute tw-end-0 tw-top-full tw-z-40 tw-mt-1 tw-min-w-[180px] tw-rounded-xl tw-border tw-border-border tw-bg-card tw-p-1.5 tw-shadow-lg tw-grid tw-gap-0.5"
+        >
           {items.map((item, idx) => {
-            const className = `more-menu-item ${item.danger ? 'more-menu-item-danger' : ''}`;
+            const cls = `tw-flex tw-min-h-[44px] tw-w-full tw-items-center tw-gap-2.5 tw-rounded-lg tw-px-3 tw-text-sm tw-font-medium tw-no-underline tw-transition-colors ${
+              item.danger
+                ? 'tw-text-destructive hover:tw-bg-destructive/10'
+                : 'tw-text-foreground hover:tw-bg-muted'
+            }`;
             if (item.to) {
               return (
                 <Link
                   key={idx}
                   to={item.to}
-                  className={className}
+                  className={cls}
                   onClick={() => {
                     setIsOpen(false);
                     triggerRef.current?.focus();
                   }}
                 >
-                  {item.icon && <span className="more-menu-item-icon" aria-hidden="true">{item.icon}</span>}
+                  {item.icon && <span className="tw-shrink-0" aria-hidden="true">{item.icon}</span>}
                   <span>{item.label}</span>
                 </Link>
               );
@@ -80,14 +88,14 @@ export function MoreMenu({ items, ariaLabel = 'More options' }: MoreMenuProps) {
               <button
                 key={idx}
                 type="button"
-                className={className}
+                className={cls}
                 onClick={() => {
                   setIsOpen(false);
                   triggerRef.current?.focus();
                   item.onClick?.();
                 }}
               >
-                {item.icon && <span className="more-menu-item-icon" aria-hidden="true">{item.icon}</span>}
+                {item.icon && <span className="tw-shrink-0" aria-hidden="true">{item.icon}</span>}
                 <span>{item.label}</span>
               </button>
             );

@@ -1,6 +1,8 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Routes, Route, useLocation, useNavigate, Link, Navigate } from 'react-router';
-import { BookOpen, ShieldCheck, Lock } from 'lucide-react';
+import { BookOpen, ShieldCheck } from 'lucide-react';
+import { PinLockScreen } from './components/PinLockScreen';
+import { buttonVariants } from './components/ui/button';
 import { useI18n } from './i18n';
 import { useLedger } from './state/LedgerContext';
 import { UiPrefsProvider } from './state/UiPrefsContext';
@@ -158,49 +160,22 @@ function AppShell() {
           </div>
         )}
         {isLocked ? (
-          <div className="page-content empty-state flex flex-col items-center text-center" style={{ margin: 'auto 0' }}>
-            <span className="foundation-icon" style={{ marginBottom: '16px' }}><Lock aria-hidden="true"/></span>
-            <h2>{t('pinLock')}</h2>
-            <p>{t('enterPinToUnlock')}</p>
-            <div style={{ marginTop: '24px', width: '100%', maxWidth: '280px' }}>
-              <input
-                type="password"
-                inputMode="numeric"
-                maxLength={4}
-                pattern="\d{4}"
-                autoFocus
-                value={enteredPin}
-                onChange={e => {
-                  const val = e.target.value.replace(/\D/g, '').slice(0, 4);
-                  setEnteredPin(val);
-                  if (val.length === 4) tryUnlock(val);
-                }}
-                placeholder="••••"
-                style={{
-                  textAlign: 'center',
-                  fontSize: '32px',
-                  letterSpacing: '12px',
-                  width: '100%',
-                  padding: '12px',
-                  borderRadius: '12px',
-                  border: '2px solid var(--color-border)',
-                  background: 'var(--color-surface)',
-                  color: 'var(--color-text)',
-                }}
-              />
-              {pinError && <p className="field-error" style={{ marginTop: '8px' }} role="alert">{pinError}</p>}
-              <button
-                type="button"
-                className="button button-primary"
-                style={{ marginTop: '16px' }}
-                onClick={() => tryUnlock()}
-              >
-                {t('unlock')}
-              </button>
-            </div>
+          <PinLockScreen
+            enteredPin={enteredPin}
+            pinError={pinError}
+            onPinChange={setEnteredPin}
+            onUnlock={tryUnlock}
+          />
+        ) : loadError && location.pathname !== '/settings/backup' ? (
+          <div className="tw-flex tw-flex-col tw-items-center tw-justify-center tw-gap-3 tw-p-6 tw-text-center">
+            <BookOpen size={32} aria-hidden="true" />
+            <h1 className="tw-text-lg tw-font-semibold">{t('loadError')}</h1>
+            <p className="tw-text-sm tw-text-muted-foreground">{t('previewStorageError')}</p>
+            <Link className={buttonVariants({ variant: 'default' })} to="/settings/backup">
+              {t('import')}
+            </Link>
           </div>
-        ) : loadError && location.pathname !== '/settings/backup' ? <div className="page-content empty-state"><BookOpen/><h1>{t('loadError')}</h1><p>{t('previewStorageError')}</p><Link className="button button-primary" to="/settings/backup">{t('import')}</Link></div>
-          : <><LazyErrorBoundary resetKey={location.pathname}><Suspense fallback={<PageLoading />}><Routes>
+        ) : <><LazyErrorBoundary resetKey={location.pathname}><Suspense fallback={<PageLoading />}><Routes>
             <Route path="/" element={useMode === 'expenses' && ledger.settings.onboarded ? <Navigate to="/expenses" replace/> : (isDesktop ? <DesktopDashboard/> : <Home/>)}/>
             <Route path="/settings" element={<Settings/>}/>
             <Route path="/summary" element={useMode === 'expenses' ? <Navigate to="/expenses/reports" replace/> : <MonthlySummary/>}/>
