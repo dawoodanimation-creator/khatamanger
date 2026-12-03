@@ -15,6 +15,7 @@ export function Combobox({
   onChange,
   placeholder = 'Select...',
   searchPlaceholder = 'Search...',
+  ariaLabel,
   className,
 }: {
   options: ComboboxOption[];
@@ -22,6 +23,7 @@ export function Combobox({
   onChange: (value: string) => void;
   placeholder?: string;
   searchPlaceholder?: string;
+  ariaLabel?: string;
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -39,6 +41,7 @@ export function Combobox({
         variant="outline"
         role="combobox"
         aria-expanded={open}
+        aria-label={ariaLabel ?? placeholder}
         className="tw-w-full tw-justify-between tw-font-normal"
         onClick={() => setOpen(o => !o)}
       >

@@ -77,6 +77,7 @@ export function KitShowcase() {
             <Textarea id="kit-notes" placeholder="Optional note" />
           </FormField>
           <Combobox
+            ariaLabel="Payment method"
             value={combo}
             onChange={setCombo}
             options={[

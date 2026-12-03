@@ -11,6 +11,7 @@
     "test:watch": "vitest",
     "typecheck": "tsc -b",
     "lint": "eslint src",
+    "baseline:diff": "node scripts/baseline-diff.mjs",
     "test:browser": "playwright test"
   },
   "dependencies": {

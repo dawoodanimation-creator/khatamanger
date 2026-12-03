@@ -3,7 +3,7 @@ import type { Config } from 'tailwindcss';
 const config: Config = {
   prefix: 'tw-',
   darkMode: ['class', '[data-theme="dark"]'],
-  content: ['./index.html', './src/**/*.{ts,tsx}'],
+  content: ['./src/components/ui/**/*.{ts,tsx}', './src/screens/KitShowcase.tsx'],
   corePlugins: {
     preflight: false,
   },
