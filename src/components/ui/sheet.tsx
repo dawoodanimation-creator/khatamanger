@@ -16,8 +16,8 @@ export const SheetContent = React.forwardRef<
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
-        'fixed inset-y-0 z-50 flex w-80 max-w-[85vw] flex-col gap-3 border-border bg-card p-4 text-card-foreground shadow-xl',
-        side === 'start' ? 'start-0 border-e' : 'tw-end-0 tw-border-s',
+        'tw-fixed tw-inset-y-0 tw-z-50 tw-flex tw-w-80 tw-max-w-[85vw] tw-flex-col tw-gap-3 tw-overflow-y-auto tw-border-border tw-bg-card tw-p-4 tw-text-card-foreground tw-shadow-xl',
+        side === 'start' ? 'tw-start-0 tw-border-e' : 'tw-end-0 tw-border-s',
         className
       )}
       {...props}

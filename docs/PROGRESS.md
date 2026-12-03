@@ -11,8 +11,8 @@
 - H. Resume Step 1B.4–1B.11, Steps 2, 10, 11, 12
 
 ## Current Step
-- **Active:** H. Step 1B.4–1B.11, Step 2, Step 10, Step 11, Step 12
-- **Next:** Done
+- **Active:** Complete (Step 12 Final Acceptance)
+- **Next:** None
 
 ## Completed Items
 - `e9a3402`: Step 0 — Netlify CSP / Service Worker
@@ -28,4 +28,5 @@
 - `f2797b7`: D. Step 6 — Fast barcode scan mode (`InlineBarcodeScanner.tsx`), hold/resume bills, quick cash + change due in `NewSale.tsx`
 - `1a9581a`: E. Step 7 — Sale/Purchase CTAs on Home & SideDrawer, Purchases (`/purchases/new`), Suppliers ledger (`/suppliers`), `recordPurchase` & `recordSupplierPayment`
 - `c0b25b4`: F. Step 3 — 3-screen Onboarding wizard (`Onboarding.tsx` migrated to UI kit, `+92` phone prefix, business type chips)
-- G. Step 9 — Accounting wiring (purchases + supplier payments auto-posted in `convertLedgerToJournal`, `/accounting-reports` in `DesktopSidebar`, `schemaVersion: 6`, `supabase/migrations/20261203000001_init_khata_accounting.sql`, `.env.example`)
+- `8edfe98`: G. Step 9 — Accounting wiring (purchases + supplier payments auto-posted in `convertLedgerToJournal`, `/accounting-reports` in `DesktopSidebar`, `schemaVersion: 6`, `supabase/migrations/20261203000001_init_khata_accounting.sql`, `.env.example`)
+- H. Steps 2, 10, 11, 12 — `docs/UX_AUDIT.md` (`J1`–`J22`), A/B & SideDrawer QA, final acceptance verification
