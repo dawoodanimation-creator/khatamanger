@@ -15,22 +15,5 @@
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
-    <script>
-      if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
-        window.addEventListener('load', () => {
-          navigator.serviceWorker.register('%BASE_URL%sw.js').then((reg) => {
-            reg.addEventListener('updatefound', () => {
-              const installing = reg.installing;
-              if (!installing) return;
-              installing.addEventListener('statechange', () => {
-                if (installing.state === 'installed' && navigator.serviceWorker.controller) {
-                  window.dispatchEvent(new CustomEvent('khata-sw-update'));
-                }
-              });
-            });
-          }).catch(() => {});
-        });
-      }
-    </script>
   </body>
 </html>
