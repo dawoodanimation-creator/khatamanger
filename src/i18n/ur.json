@@ -734,5 +734,17 @@
   "exactAmount": "پوری رقم",
   "tenderedRs": "وصول شدہ نقد (روپے)",
   "changeDue": "واپسی بقایا",
-  "typeBarcodeHint": "یا بارکوڈ لکھ کر Enter دبائیں"
+  "typeBarcodeHint": "یا بارکوڈ لکھ کر Enter دبائیں",
+  "newPurchase": "نئی خریداری",
+  "suppliersTitle": "سپلائرز",
+  "supplierPhoneLabel": "سپلائر فون (اختیاری)",
+  "billNumberLabel": "بل / حوالہ نمبر (اختیاری)",
+  "payLaterCredit": "بعد میں ادائیگی (ادھار)",
+  "payableRemainder": "سپلائر کو واجب الادا",
+  "purchaseSaved": "خریداری محفوظ اور اسٹاک اپ ڈیٹ ہو گیا",
+  "recordPayment": "ادائیگی کریں",
+  "totalPurchased": "کل خریداری",
+  "totalPaid": "کل ادا شدہ",
+  "payableBalance": "واجب الادا رقم",
+  "noSuppliersYet": "ابھی کوئی سپلائر نہیں۔ سپلائر کھاتہ شروع کرنے کے لیے خریداری درج کریں۔"
 }

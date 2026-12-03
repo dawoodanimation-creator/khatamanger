@@ -5,6 +5,7 @@ import type { Product } from '../models/product';
 import type { StockMovement } from '../models/stockMovement';
 import { nextInvoiceNumber } from '../utils/invoiceNumber';
 import { computeSaleLineTotal, type Sale, type SaleLine, type SalePaymentMethod } from '../models/sale';
+import type { Purchase, PurchaseLine, PurchasePaymentMethod, SupplierPayment } from '../models/purchase';
 import {
   DEFAULT_SHOP_ID,
   maxAmountPaisa,
@@ -695,5 +696,138 @@ export function reverseStockBatch(ledger: Ledger, refId: string): Ledger {
     ...ledger,
     products: updatedProducts,
     stockMovements: nextMovements,
+  };
+}
+
+export interface RecordPurchaseInput {
+  id: string;
+  shopId: string;
+  date: string;
+  supplierName: string;
+  supplierPhone?: string;
+  billNumber?: string;
+  lines: Array<{
+    id: string;
+    productId?: string;
+    name: string;
+    unit?: string;
+    qty: number;
+    unitCostPaisa: number;
+  }>;
+  paidPaisa: number;
+  paymentMethod: PurchasePaymentMethod;
+  note?: string;
+}
+
+export function recordPurchase(ledger: Ledger, input: RecordPurchaseInput): Ledger {
+  const now = new Date().toISOString();
+  const shopId = input.shopId || ledger.activeShopId || DEFAULT_SHOP_ID;
+  const products = [...(ledger.products ?? [])];
+  const newMovements: StockMovement[] = [];
+  const purchaseLines: PurchaseLine[] = [];
+
+  for (let i = 0; i < input.lines.length; i++) {
+    const l = input.lines[i];
+    const qty = Math.max(0, Number(l.qty));
+    const unitCostPaisa = Math.max(0, Math.round(l.unitCostPaisa));
+    const lineTotalPaisa = Math.round(qty * unitCostPaisa);
+    purchaseLines.push({
+      id: l.id,
+      productId: l.productId,
+      name: l.name,
+      unit: l.unit,
+      qty,
+      unitCostPaisa,
+      lineTotalPaisa,
+    });
+
+    if (l.productId && qty > 0) {
+      const pIdx = products.findIndex(p => p.id === l.productId);
+      if (pIdx >= 0) {
+        const prod = products[pIdx];
+        const existingQty = Math.max(0, prod.stockQty);
+        const totalQty = existingQty + qty;
+        const weighted =
+          unitCostPaisa > 0 && totalQty > 0
+            ? Math.round((existingQty * prod.costPricePaisa + qty * unitCostPaisa) / totalQty)
+            : prod.costPricePaisa;
+        products[pIdx] = { ...prod, costPricePaisa: weighted, updatedAt: now };
+      }
+      newMovements.push({
+        id: `sm_pur_${input.id}_${i}`,
+        productId: l.productId,
+        shopId,
+        qty,
+        reason: 'purchase',
+        refId: input.id,
+        note: [input.supplierName, input.billNumber].filter(Boolean).join(' · ') || undefined,
+        date: input.date,
+        createdAt: now,
+      });
+    }
+  }
+
+  const totalPaisa = purchaseLines.reduce((s, l) => s + l.lineTotalPaisa, 0);
+  const paidPaisa =
+    input.paymentMethod === 'credit'
+      ? 0
+      : input.paymentMethod === 'partial'
+      ? Math.max(0, Math.min(totalPaisa, Math.round(input.paidPaisa)))
+      : totalPaisa;
+  const payablePaisa = Math.max(0, totalPaisa - paidPaisa);
+
+  const purchase: Purchase = {
+    id: input.id,
+    shopId,
+    date: input.date,
+    createdAt: now,
+    updatedAt: now,
+    supplierName: input.supplierName.trim(),
+    supplierPhone: input.supplierPhone?.trim() || undefined,
+    billNumber: input.billNumber?.trim() || undefined,
+    lines: purchaseLines,
+    totalPaisa,
+    paidPaisa,
+    payablePaisa,
+    paymentMethod: input.paymentMethod,
+    note: input.note?.trim() || undefined,
+  };
+
+  const nextMovements = [...(ledger.stockMovements ?? []), ...newMovements];
+  const updatedProducts = syncProductsStock(products, nextMovements);
+
+  return {
+    ...ledger,
+    products: updatedProducts,
+    stockMovements: nextMovements,
+    purchases: [purchase, ...(ledger.purchases ?? [])],
+  };
+}
+
+export interface RecordSupplierPaymentInput {
+  id: string;
+  shopId: string;
+  supplierName: string;
+  amountPaisa: number;
+  date: string;
+  note?: string;
+}
+
+export function recordSupplierPayment(
+  ledger: Ledger,
+  input: RecordSupplierPaymentInput
+): Ledger {
+  const payment: SupplierPayment = {
+    id: input.id,
+    shopId: input.shopId || ledger.activeShopId || DEFAULT_SHOP_ID,
+    supplierName: input.supplierName.trim(),
+    amountPaisa: Math.max(0, Math.round(input.amountPaisa)),
+    date: input.date,
+    note: input.note?.trim() || undefined,
+    createdAt: new Date().toISOString(),
+  };
+  return {
+    ...ledger,
+    supplierPayments: [payment, ...(ledger.supplierPayments ?? [])],
   };
 }

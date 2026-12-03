@@ -25,6 +25,8 @@ const ExpenseReports = lazy(() => import('./screens/ExpenseReports').then(m => (
 const ExpenseCategoriesSettings = lazy(() => import('./screens/ExpenseCategoriesSettings').then(m => ({ default: m.ExpenseCategoriesSettings })));
 const ProductForm = lazy(() => import('./screens/ProductForm').then(m => ({ default: m.ProductForm })));
 const NewSale = lazy(() => import('./screens/NewSale').then(m => ({ default: m.NewSale })));
+const NewPurchase = lazy(() => import('./screens/NewPurchase').then(m => ({ default: m.NewPurchase })));
+const Suppliers = lazy(() => import('./screens/Suppliers').then(m => ({ default: m.Suppliers })));
 const SalesHistory = lazy(() => import('./screens/SalesHistory').then(m => ({ default: m.SalesHistory })));
 import { CustomersWorkspace } from './screens/DesktopWorkspaces';
 const ItemsWorkspace = lazy(() => import('./screens/DesktopWorkspaces').then(m => ({ default: m.ItemsWorkspace })));
@@ -244,6 +246,8 @@ function AppShell() {
             <Route path="/stock/movements" element={<StockMovements />} />
             <Route path="/sales" element={<SalesHistory />} />
             <Route path="/sales/new" element={<NewSale />} />
+            <Route path="/purchases/new" element={<NewPurchase />} />
+            <Route path="/suppliers" element={<Suppliers />} />
             <Route path="/invoices" element={<InvoicesList />} />
             <Route path="/invoices/:invoiceId" element={<InvoiceDetail />} />
             <Route path="/sales/:saleId/receipt" element={<InvoiceDetail />} />

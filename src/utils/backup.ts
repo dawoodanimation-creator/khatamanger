@@ -14,6 +14,7 @@ import {
 import type { Product, ProductUnit } from '../models/product';
 import type { StockMovement, StockMovementReason } from '../models/stockMovement';
 import type { Sale, SaleLine, SalePaymentMethod } from '../models/sale';
+import type { Purchase, SupplierPayment } from '../models/purchase';
 import { validPhone } from './phone';
 import { validBackupDate } from './dates';
 import type { Customer } from '../models/customer';
@@ -541,6 +542,11 @@ export function decodeLedger(source: string): Ledger {
     }
   }
 
+  const purchases: Purchase[] = Array.isArray(j.purchases) ? (j.purchases as Purchase[]) : [];
+  const supplierPayments: SupplierPayment[] = Array.isArray(j.supplierPayments)
+    ? (j.supplierPayments as SupplierPayment[])
+    : [];
+
   return {
     customers,
     transactions,
@@ -556,6 +562,8 @@ export function decodeLedger(source: string): Ledger {
     products,
     stockMovements,
     sales,
+    purchases,
+    supplierPayments,
     ...(j.isDemo === true ? { isDemo: true } : {}),
     ...(typeof j.demoLoadedAt === 'string' && j.demoLoadedAt
       ? { demoLoadedAt: j.demoLoadedAt }

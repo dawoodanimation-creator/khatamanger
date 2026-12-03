@@ -11,10 +11,12 @@ import {
   ShoppingCart,
   SlidersHorizontal,
   Store,
+  Truck,
   UserPlus,
   X,
 } from 'lucide-react';
 import { Link } from 'react-router';
+import { buttonVariants } from '../components/ui/button';
 import { ReviewControls } from '../components/ReviewControls';
 import { Header } from '../components/Header';
 import { BalanceSummary } from '../components/BalanceSummary';
@@ -337,6 +339,18 @@ export function Home() {
           hidden={hidden}
           onToggleHidden={() => updateSettings({ hideBalances: !hidden })}
         />
+
+        {/* Primary Sale & Purchase CTAs */}
+        <div className="tw-grid tw-grid-cols-2 tw-gap-2 tw-mb-3">
+          <Link to="/sales/new" className={buttonVariants({ variant: 'default', size: 'lg' })}>
+            <ShoppingCart size={18} aria-hidden="true" />
+            <span>{t('newSale')}</span>
+          </Link>
+          <Link to="/purchases/new" className={buttonVariants({ variant: 'outline', size: 'lg' })}>
+            <Truck size={18} aria-hidden="true" />
+            <span>{t('newPurchase')}</span>
+          </Link>
+        </div>
 
         {/* Quick-Action Tiles */}
         <div className="v3-quick-tiles v3-rise" style={{ '--rise-idx': 1, gridTemplateColumns: 'repeat(4, 1fr)' } as React.CSSProperties}>

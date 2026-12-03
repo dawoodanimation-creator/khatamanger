@@ -86,6 +86,8 @@ export interface LedgerState {
   voidSale: (saleId: string, voidReason?: string) => Promise<boolean>;
   applyStockBatch: (input: mutations.StockEntryBatchInput) => Promise<boolean>;
   reverseStockBatch: (refId: string) => Promise<boolean>;
+  recordPurchase: (input: mutations.RecordPurchaseInput) => Promise<boolean>;
+  recordSupplierPayment: (input: mutations.RecordSupplierPaymentInput) => Promise<boolean>;
   restore: (ledger: Ledger, expected: string | null) => Promise<boolean>;
   replaceRecords: (ledger: Pick<Ledger, 'customers' | 'transactions'> & Partial<Ledger>, expected: string | null) => Promise<boolean>;
   keepDemoData: () => Promise<boolean>;
@@ -442,6 +444,8 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
     voidSale: (saleId, voidReason) => commit(data => mutations.voidSale(data, saleId, voidReason)),
     applyStockBatch: input => commit(data => mutations.applyStockEntryBatch(data, input)),
     reverseStockBatch: refId => commit(data => mutations.reverseStockBatch(data, refId)),
+    recordPurchase: input => commit(data => mutations.recordPurchase(data, input)),
+    recordSupplierPayment: input => commit(data => mutations.recordSupplierPayment(data, input)),
     restore: (data, expected) => commit(() => migrateLedgerToV5(data), { data, expected }),
     replaceRecords: (records, expected) => {
       return commit(data => {

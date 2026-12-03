@@ -734,5 +734,17 @@
   "exactAmount": "Exact",
   "tenderedRs": "Cash received (Rs)",
   "changeDue": "Change due",
-  "typeBarcodeHint": "Or type / scan barcode & press Enter"
+  "typeBarcodeHint": "Or type / scan barcode & press Enter",
+  "newPurchase": "New purchase",
+  "suppliersTitle": "Suppliers",
+  "supplierPhoneLabel": "Supplier phone (optional)",
+  "billNumberLabel": "Bill / Ref # (optional)",
+  "payLaterCredit": "Pay later (Credit)",
+  "payableRemainder": "Payable to supplier",
+  "purchaseSaved": "Purchase recorded & stock updated",
+  "recordPayment": "Pay supplier",
+  "totalPurchased": "Total purchased",
+  "totalPaid": "Total paid",
+  "payableBalance": "Payable balance",
+  "noSuppliersYet": "No suppliers yet. Record a purchase to track supplier balances."
 }

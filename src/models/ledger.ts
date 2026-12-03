@@ -4,6 +4,7 @@ import type { CategoryBudget, Expense, ExpenseCategory } from './expense';
 import type { Product } from './product';
 import type { StockMovement } from './stockMovement';
 import type { Sale } from './sale';
+import type { Purchase, SupplierPayment } from './purchase';
 import type { Account, JournalEntry, JournalLine } from './journal';
 
 export type Language = 'en' | 'ur';
@@ -89,6 +90,8 @@ export interface Ledger {
   products?: Product[];
   stockMovements?: StockMovement[];
   sales?: Sale[];
+  purchases?: Purchase[];
+  supplierPayments?: SupplierPayment[];
   accounts?: Account[];
   journalEntries?: JournalEntry[];
   journalLines?: JournalLine[];
@@ -126,4 +129,6 @@ export const emptyLedger = (): Ledger => ({
   products: [],
   stockMovements: [],
   sales: [],
+  purchases: [],
+  supplierPayments: [],
 });

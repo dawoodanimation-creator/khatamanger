@@ -62,6 +62,8 @@ export function SideDrawer({
         { label: t('home'), to: '/', icon: Home },
         { label: t('customers'), to: '/customers', icon: Users, badge: ledger.customers.length || undefined },
         { label: t('newSale'), to: '/sales/new', icon: ShoppingCart },
+        { label: t('newPurchase'), to: '/purchases/new', icon: PlusCircle },
+        { label: t('suppliersTitle'), to: '/suppliers', icon: Users },
         { label: t('addExpenseLabel'), to: '/expenses/new', icon: PlusCircle },
       ],
     },
