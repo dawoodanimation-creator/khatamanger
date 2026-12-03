@@ -236,6 +236,72 @@ export function convertLedgerToJournal(ledger: Ledger): {
     lines.push(...expLines);
   }
 
+  // 4. Purchases (Dr Inventory 1200, Cr Cash/Bank + Accounts Payable 2000)
+  for (const pur of ledger.purchases ?? []) {
+    if (pur.deletedAt || pur.totalPaisa <= 0) continue;
+    const entryId = `je_pur_${pur.id}`;
+    const purLines: JournalLine[] = [
+      { id: `${entryId}_1`, entryId, accountId: getAcc('1200'), debitPaisa: pur.totalPaisa, creditPaisa: 0 },
+    ];
+    let idx = 2;
+    if (pur.paidPaisa > 0) {
+      purLines.push({
+        id: `${entryId}_${idx++}`,
+        entryId,
+        accountId: getAcc(channelToAccountCode(pur.paymentMethod)),
+        debitPaisa: 0,
+        creditPaisa: pur.paidPaisa,
+      });
+    }
+    if (pur.payablePaisa > 0) {
+      purLines.push({
+        id: `${entryId}_${idx++}`,
+        entryId,
+        accountId: getAcc('2000'),
+        debitPaisa: 0,
+        creditPaisa: pur.payablePaisa,
+      });
+    }
+    if (!isBalanced(purLines)) continue;
+    entries.push({
+      id: entryId,
+      shopId: pur.shopId || shopId,
+      entryDate: pur.date.slice(0, 10),
+      status: 'posted',
+      sourceType: 'purchase',
+      sourceId: pur.id,
+      paymentMethod: toPaymentChannel(pur.paymentMethod),
+      memo: pur.supplierName || 'Purchase',
+      createdAt: pur.createdAt,
+      updatedAt: pur.updatedAt,
+    });
+    lines.push(...purLines);
+  }
+
+  // 5. Supplier Payments (Dr Accounts Payable 2000, Cr Cash 1001)
+  for (const sp of ledger.supplierPayments ?? []) {
+    if (sp.amountPaisa <= 0) continue;
+    const entryId = `je_sp_${sp.id}`;
+    const spLines: JournalLine[] = [
+      { id: `${entryId}_1`, entryId, accountId: getAcc('2000'), debitPaisa: sp.amountPaisa, creditPaisa: 0 },
+      { id: `${entryId}_2`, entryId, accountId: getAcc('1001'), debitPaisa: 0, creditPaisa: sp.amountPaisa },
+    ];
+    if (!isBalanced(spLines)) continue;
+    entries.push({
+      id: entryId,
+      shopId: sp.shopId || shopId,
+      entryDate: sp.date.slice(0, 10),
+      status: 'posted',
+      sourceType: 'supplier_payment',
+      sourceId: sp.id,
+      paymentMethod: 'cash',
+      memo: sp.supplierName,
+      createdAt: sp.createdAt,
+      updatedAt: sp.createdAt,
+    });
+    lines.push(...spLines);
+  }
+
   return { accounts, journalEntries: entries, journalLines: lines };
 }
 

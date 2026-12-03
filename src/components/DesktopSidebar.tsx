@@ -52,6 +52,12 @@ export function DesktopSidebar() {
           active: pathname === '/summary',
         },
         {
+          to: '/accounting-reports',
+          label: t('accountingReportsTitle'),
+          icon: BookOpen,
+          active: pathname === '/accounting-reports',
+        },
+        {
           to: '/settings',
           label: t('navSettings'),
           icon: Settings,

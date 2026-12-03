@@ -139,7 +139,7 @@ describe('Phase I (Parts A-C) - Sales, Stock In/Out, Gross Profit & Schema v5', 
     expect(ledger.products?.[0].stockQty).toBe(19);
 
     const json = encodeLedger(ledger);
-    expect(JSON.parse(json).schemaVersion).toBe(5);
+    expect(JSON.parse(json).schemaVersion).toBe(6);
     const decoded = decodeLedger(json);
     const migrated = migrateLedgerToV5(decoded);
     expect(migrated.products?.[0].stockQty).toBe(19);

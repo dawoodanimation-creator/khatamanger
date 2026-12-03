@@ -61,7 +61,7 @@ describe('expenses backup, summary, grouping, and CSV', () => {
     };
 
     const json = encodeLedger(ledger);
-    expect(JSON.parse(json).schemaVersion).toBe(5);
+    expect(JSON.parse(json).schemaVersion).toBe(6);
     const decoded = decodeLedger(json);
     expect(decoded.expenses).toHaveLength(1);
     expect(decoded.expenses?.[0].amountPaisa).toBe(150000);

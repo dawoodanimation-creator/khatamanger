@@ -42,7 +42,7 @@ function date(value: unknown): string {
 }
 export function encodeLedger(ledger: Ledger, photos?: Record<string, string>): string {
   const backup: LedgerBackup = {
-    schemaVersion: 5,
+    schemaVersion: 6,
     exportedAt: new Date().toISOString(),
     ...ledger,
     ...(photos && Object.keys(photos).length > 0 ? { photos } : {}),
@@ -57,7 +57,8 @@ export function decodeLedger(source: string): Ledger {
       j.schemaVersion !== 2 &&
       j.schemaVersion !== 3 &&
       j.schemaVersion !== 4 &&
-      j.schemaVersion !== 5) ||
+      j.schemaVersion !== 5 &&
+      j.schemaVersion !== 6) ||
     !Array.isArray(j.customers) ||
     !Array.isArray(j.transactions)
   ) {
@@ -183,7 +184,7 @@ export function decodeLedger(source: string): Ledger {
   }
 
   const expenses: Expense[] = [];
-  if ((j.schemaVersion === 2 || j.schemaVersion === 3 || j.schemaVersion === 4 || j.schemaVersion === 5) && j.expenses !== undefined) {
+  if ((j.schemaVersion === 2 || j.schemaVersion === 3 || j.schemaVersion === 4 || j.schemaVersion === 5 || j.schemaVersion === 6) && j.expenses !== undefined) {
     if (!Array.isArray(j.expenses)) throw new Error('Invalid expenses');
     const seenExpIds = new Set<string>();
     for (const rawExp of j.expenses) {
@@ -217,7 +218,7 @@ export function decodeLedger(source: string): Ledger {
 
   const iconSet = new Set<string>(CATEGORY_ICON_CHOICES);
   const expenseCategories: ExpenseCategory[] = [];
-  if ((j.schemaVersion === 2 || j.schemaVersion === 3 || j.schemaVersion === 4 || j.schemaVersion === 5) && j.expenseCategories !== undefined) {
+  if ((j.schemaVersion === 2 || j.schemaVersion === 3 || j.schemaVersion === 4 || j.schemaVersion === 5 || j.schemaVersion === 6) && j.expenseCategories !== undefined) {
     if (!Array.isArray(j.expenseCategories)) throw new Error('Invalid expenseCategories');
     for (const rawCat of j.expenseCategories) {
       const c = object(rawCat);
@@ -240,7 +241,7 @@ export function decodeLedger(source: string): Ledger {
   }
 
   const budgets: CategoryBudget[] = [];
-  if ((j.schemaVersion === 2 || j.schemaVersion === 3 || j.schemaVersion === 4 || j.schemaVersion === 5) && j.budgets !== undefined) {
+  if ((j.schemaVersion === 2 || j.schemaVersion === 3 || j.schemaVersion === 4 || j.schemaVersion === 5 || j.schemaVersion === 6) && j.budgets !== undefined) {
     if (!Array.isArray(j.budgets)) throw new Error('Invalid budgets');
     for (const rawB of j.budgets) {
       const b = object(rawB);
@@ -252,7 +253,7 @@ export function decodeLedger(source: string): Ledger {
   }
 
   const customerCategories: CustomerCategoryConfig[] = [];
-  if ((j.schemaVersion === 2 || j.schemaVersion === 3 || j.schemaVersion === 4 || j.schemaVersion === 5) && j.customerCategories !== undefined) {
+  if ((j.schemaVersion === 2 || j.schemaVersion === 3 || j.schemaVersion === 4 || j.schemaVersion === 5 || j.schemaVersion === 6) && j.customerCategories !== undefined) {
     if (!Array.isArray(j.customerCategories)) throw new Error('Invalid customerCategories');
     for (const rawCc of j.customerCategories) {
       const cc = object(rawCc);

@@ -3,6 +3,8 @@ export type PaymentChannel = 'cash' | 'jazzcash' | 'easypaisa' | 'bank' | 'credi
 export type JournalSource =
   | 'khata_tx'
   | 'sale'
+  | 'purchase'
+  | 'supplier_payment'
   | 'expense'
   | 'manual'
   | 'opening_balance'
