@@ -80,6 +80,8 @@ export function SideDrawer({
           icon: Package,
           badge: lowStockCount > 0 ? `${products.length} · ${lowStockCount}!` : products.length || undefined,
         },
+        { label: isUr ? 'اسٹاک ان / آؤٹ' : 'Stock Entry', to: '/stock/entry', icon: PlusCircle },
+        { label: isUr ? 'اسٹاک ہسٹری' : 'Stock Movements', to: '/stock/movements', icon: BookOpen },
         { label: isUr ? 'بارکوڈ لیبلز' : 'Barcode labels', to: '/items/labels', icon: Printer },
       ],
     },

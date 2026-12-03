@@ -34,6 +34,8 @@ export function registerServiceWorker(): void {
           () => import('./screens/SalesHistory'),
           () => import('./screens/InvoicesList'),
           () => import('./screens/InvoiceDetail'),
+          () => import('./screens/StockEntry'),
+          () => import('./screens/StockMovements'),
           () => import('./screens/DesktopWorkspaces'),
           () => import('./screens/StatementPrint'),
         ];

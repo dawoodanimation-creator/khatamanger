@@ -575,3 +575,90 @@ export function voidSale(ledger: Ledger, saleId: string, voidReason?: string): L
   });
 }
 
+
+export interface StockEntryBatchLine {
+  productId: string;
+  qty: number;
+  unitCostPaisa?: number;
+}
+
+/**
+ * Atomically applies a multi-line Stock In / Stock Out / Adjustment batch in a single ledger write.
+ * For Stock In with unitCostPaisa > 0, updates product costPricePaisa using weighted average.
+ */
+export interface StockEntryBatchInput {
+  shopId?: string;
+  entryType: 'in' | 'out' | 'adjust';
+  reason: import('../models/stockMovement').StockMovementReason;
+  date?: string;
+  reference?: string;
+  note?: string;
+  lines: StockEntryBatchLine[];
+}
+
+export function applyStockEntryBatch(
+  ledger: Ledger,
+  input: StockEntryBatchInput
+): Ledger {
+  if (!input.lines || input.lines.length === 0) {
+    throw new Error('Stock entry must have at least one line');
+  }
+  const shopId = input.shopId || ledger.activeShopId || ledger.shops?.[0]?.id || DEFAULT_SHOP_ID;
+  const now = new Date().toISOString();
+  const entryDate = input.date || now.slice(0, 10);
+  const batchId = `se_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+
+  const products = [...(ledger.products ?? [])];
+  const newMovements: StockMovement[] = [];
+
+  for (let i = 0; i < input.lines.length; i++) {
+    const line = input.lines[i];
+    const pIdx = products.findIndex(p => p.id === line.productId);
+    if (pIdx < 0) continue;
+    const prod = products[pIdx];
+    const currentQty = prod.stockQty ?? 0;
+
+    let delta = 0;
+    if (input.entryType === 'in') {
+      delta = Math.abs(line.qty);
+    } else if (input.entryType === 'out') {
+      delta = -Math.abs(line.qty);
+    } else {
+      delta = line.qty - currentQty;
+    }
+    if (delta === 0) continue;
+
+    // Weighted-average cost update on Stock In
+    if (input.entryType === 'in' && line.unitCostPaisa && line.unitCostPaisa > 0) {
+      const existingQty = Math.max(0, currentQty);
+      const totalQty = existingQty + delta;
+      const weighted =
+        totalQty > 0
+          ? Math.round((existingQty * prod.costPricePaisa + delta * line.unitCostPaisa) / totalQty)
+          : line.unitCostPaisa;
+      products[pIdx] = { ...prod, costPricePaisa: weighted, updatedAt: now };
+    }
+
+    newMovements.push({
+      id: `sm_${batchId}_${i}`,
+      productId: prod.id,
+      shopId,
+      qty: delta,
+      reason: input.reason,
+      refId: batchId,
+      ...(line.unitCostPaisa !== undefined ? { unitCostPaisa: line.unitCostPaisa } : {}),
+      note: [input.reference, input.note].filter(Boolean).join(' · ') || undefined,
+      date: entryDate,
+      createdAt: now,
+    });
+  }
+
+  const nextMovements = [...(ledger.stockMovements ?? []), ...newMovements];
+  const updatedProducts = syncProductsStock(products, nextMovements);
+
+  return {
+    ...ledger,
+    products: updatedProducts,
+    stockMovements: nextMovements,
+  };
+}

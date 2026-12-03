@@ -45,6 +45,12 @@ const InvoicesList = lazy(() =>
 const InvoiceDetail = lazy(() =>
   import('./screens/InvoiceDetail').then(m => ({ default: m.InvoiceDetail }))
 );
+const StockEntry = lazy(() =>
+  import('./screens/StockEntry').then(m => ({ default: m.StockEntry }))
+);
+const StockMovements = lazy(() =>
+  import('./screens/StockMovements').then(m => ({ default: m.StockMovements }))
+);
 export default function App() {
   return (
     <ActiveSectionProvider>
@@ -234,6 +240,8 @@ function AppShell() {
             />
             <Route path="/items/:productId" element={<ItemsWorkspace detailMode />} />
             <Route path="/items/:productId/edit" element={<ProductForm />} />
+            <Route path="/stock/entry" element={<StockEntry />} />
+            <Route path="/stock/movements" element={<StockMovements />} />
             <Route path="/sales" element={<SalesHistory />} />
             <Route path="/sales/new" element={<NewSale />} />
             <Route path="/invoices" element={<InvoicesList />} />

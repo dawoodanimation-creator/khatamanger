@@ -84,6 +84,7 @@ export interface LedgerState {
   clearAllProductPhotos: () => Promise<void>;
   completeSale: (input: mutations.CompleteSaleInput) => Promise<boolean>;
   voidSale: (saleId: string, voidReason?: string) => Promise<boolean>;
+  applyStockBatch: (input: mutations.StockEntryBatchInput) => Promise<boolean>;
   restore: (ledger: Ledger, expected: string | null) => Promise<boolean>;
   replaceRecords: (ledger: Pick<Ledger, 'customers' | 'transactions'> & Partial<Ledger>, expected: string | null) => Promise<boolean>;
   keepDemoData: () => Promise<boolean>;
@@ -438,6 +439,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
     },
     completeSale: input => commit(data => mutations.completeSale(data, input)),
     voidSale: (saleId, voidReason) => commit(data => mutations.voidSale(data, saleId, voidReason)),
+    applyStockBatch: input => commit(data => mutations.applyStockEntryBatch(data, input)),
     restore: (data, expected) => commit(() => migrateLedgerToV5(data), { data, expected }),
     replaceRecords: (records, expected) => {
       return commit(data => {
