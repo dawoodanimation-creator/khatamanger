@@ -1,13 +1,15 @@
 # Khata Manager — Autonomous Run Progress
 
 ## Current Step
-- **Active:** Step 1 Fix Round (dual `@config` Tailwind setup: `tailwind.legacy.config.ts` + `tailwind.config.ts`, `baseline:diff`, 23-route matrix, `/__kit` axe clean)
-- **Next:** Step 1B.1 (Shared primitives)
+- **Active:** Step 1B.2 (Overlays: `Modal.tsx` and `BottomSheet.tsx` -> `Dialog`/`AlertDialog`/`Drawer`)
+- **Next:** Step 1B.3 (App chrome)
 
 ## Completed Items
 - `e9a3402`: Step 0 — Netlify CSP / Service Worker (`src/registerSw.ts`, `scripts/check-no-inline-script.mjs`)
 - `3ad235d`: Step 1 — UI kit foundation (`src/components/ui/*`, `docs/DESIGN_SYSTEM.md`, `/__kit`)
 - `eb95a80`: Step 1 fix — `tw-` prefix on kit utilities
+- `2ce00e6`: Step 1 fix — dual `@config` (`tailwind.legacy.config.ts` + `tailwind.config.ts`), `baseline:diff`, `PROGRESS.md`
+- `1B.1`: Migrated `PageLoading.tsx` to kit `Card` + `Skeleton`
 
 ## Open Issues
 - Restore `e9a3402` legacy Tailwind utilities (`.flex`, `.grid`, `.hidden`, `.text-xs`, `.gap-2`, `sm:`, etc.) via `tailwind.legacy.config.ts` + `@config` without colliding with `tw-` kit utilities.

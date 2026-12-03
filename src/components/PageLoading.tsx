@@ -1,15 +1,18 @@
 import { Header } from './Header';
+import { Card, CardContent, Skeleton } from '@/components/ui';
 
 export function PageLoading({ backTo = '/' }: { backTo?: string }) {
   return (
     <>
       <Header title="" backTo={backTo} />
       <div className="page-content v3-page-content" role="status" aria-busy="true" aria-label="Loading">
-        <div className="v3-form-card" style={{ padding: '24px', display: 'grid', gap: '14px' }}>
-          <div style={{ height: '20px', width: '48%', borderRadius: '8px', background: 'var(--color-surface-muted)' }} />
-          <div style={{ height: '44px', width: '100%', borderRadius: '10px', background: 'var(--color-surface-muted)' }} />
-          <div style={{ height: '44px', width: '100%', borderRadius: '10px', background: 'var(--color-surface-muted)' }} />
-        </div>
+        <Card className="tw-p-6">
+          <CardContent className="tw-grid tw-gap-3.5 tw-p-0">
+            <Skeleton className="tw-h-5 tw-w-1/2" />
+            <Skeleton className="tw-h-11 tw-w-full" />
+            <Skeleton className="tw-h-11 tw-w-full" />
+          </CardContent>
+        </Card>
       </div>
     </>
   );
