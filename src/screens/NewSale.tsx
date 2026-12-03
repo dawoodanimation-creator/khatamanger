@@ -20,7 +20,7 @@ import { Header } from '../components/Header';
 import { InlineBarcodeScanner } from '../components/InlineBarcodeScanner';
 import { BottomSheet } from '../components/BottomSheet';
 import { Modal } from '../components/Modal';
-import { Button } from '../components/ui/button';
+import { Button, buttonVariants } from '../components/ui/button';
 import { Badge } from '../components/ui/badge';
 import { useI18n } from '../i18n';
 import { useLedger } from '../state/LedgerContext';
@@ -386,7 +386,7 @@ export function NewSale() {
           )}
 
           <div style={{ display: 'grid', gap: '10px' }}>
-            <Link to={`/sales/${completedSaleId}/receipt`} className="button button-primary">
+            <Link to={`/sales/${completedSaleId}/receipt`} className={buttonVariants({ variant: 'default' })}>
               <Printer size={18} aria-hidden="true" />
               <span>{t('shareReceipt')}</span>
             </Link>
@@ -394,15 +394,15 @@ export function NewSale() {
               href={waHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="button button-secondary"
+              className={buttonVariants({ variant: 'outline' })}
             >
               <MessageCircle size={18} aria-hidden="true" />
               <span>{t('whatsapp')}</span>
             </a>
-            <button type="button" className="button button-secondary" onClick={resetForNextSale}>
+            <Button type="button" variant="outline" onClick={resetForNextSale}>
               <Plus size={18} aria-hidden="true" />
               <span>{t('newSale')}</span>
-            </button>
+            </Button>
           </div>
         </div>
       </>
@@ -434,21 +434,21 @@ export function NewSale() {
               data-entry-focus
             />
           </div>
-          <button
+          <Button
             type="button"
-            className={`button ${isInlineScanOpen ? 'button-primary' : 'button-secondary'}`}
+            variant={isInlineScanOpen ? 'default' : 'outline'}
             onClick={() => setIsInlineScanOpen(v => !v)}
             aria-pressed={isInlineScanOpen}
             aria-label={t('scanMode')}
-            style={{ width: 'auto', minHeight: '46px', padding: '0 12px', flexShrink: 0 }}
+            className="tw-shrink-0"
           >
             <ScanBarcode size={19} aria-hidden="true" />
             <span>{t('scanMode')}</span>
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
-            className="button button-secondary"
-            style={{ width: 'auto', minHeight: '46px', padding: '0 10px', flexShrink: 0 }}
+            variant="outline"
+            className="tw-shrink-0"
             onClick={() => {
               setCart(prev => [
                 ...prev,
@@ -466,7 +466,7 @@ export function NewSale() {
           >
             <Plus size={16} aria-hidden="true" />
             <span>{t('customItem')}</span>
-          </button>
+          </Button>
         </div>
 
         {(cart.length > 0 || heldBills.length > 0) && (
@@ -660,15 +660,14 @@ export function NewSale() {
                   {formatMoney(totalPaisa, 'Rs', prefs.numberFormat)}
                 </strong>
               </div>
-              <button
+              <Button
                 type="button"
+                size="lg"
                 disabled={busy || cart.length === 0}
-                className="button button-primary"
-                style={{ width: 'auto', minHeight: '48px', padding: '0 22px' }}
                 onClick={() => void handleCompleteSale()}
               >
                 <span>{busy ? t('saving') : t('completeSale')}</span>
-              </button>
+              </Button>
             </div>
           }
         >
@@ -957,15 +956,15 @@ export function NewSale() {
                       ))}
                     </select>
                   </div>
-                  <button
+                  <Button
                     type="button"
-                    className="button button-secondary"
-                    style={{ width: 'auto', minHeight: '52px', padding: '0 12px' }}
+                    variant="outline"
+                    size="lg"
                     onClick={() => setQuickCustOpen(true)}
                     aria-label={t('addCustomer')}
                   >
                     <UserPlus size={18} aria-hidden="true" />
-                  </button>
+                  </Button>
                 </div>
 
                 {paymentMethod === 'partial' && (
@@ -1005,9 +1004,9 @@ export function NewSale() {
           title={t('addCustomer')}
           onDismiss={() => setQuickCustOpen(false)}
           actions={
-            <button type="button" className="button button-primary" onClick={() => void handleCreateQuickCustomer()}>
+            <Button type="button" onClick={() => void handleCreateQuickCustomer()}>
               {t('save')}
-            </button>
+            </Button>
           }
         >
           <div style={{ display: 'grid', gap: '12px' }}>

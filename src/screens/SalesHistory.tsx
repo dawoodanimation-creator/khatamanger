@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
+import { Button, buttonVariants } from '../components/ui/button';
 import { Plus, Download, Printer, Ban, TrendingUp, MoreVertical } from 'lucide-react';
 import { Header } from '../components/Header';
 import { Modal } from '../components/Modal';
@@ -137,7 +138,7 @@ export function SalesHistory() {
             >
               <Download size={18} aria-hidden="true" />
             </button>
-            <Link to="/sales/new" className="button button-primary desktop-compact-btn" style={{ width: 'auto', padding: '0 14px', minHeight: '44px' }}>
+            <Link to="/sales/new" className={buttonVariants({ variant: 'default', size: 'sm' })}>
               <Plus size={16} aria-hidden="true" />
               <span>{t('newSale')}</span>
             </Link>
@@ -332,18 +333,17 @@ export function SalesHistory() {
           <div className="stack" style={{ gap: '10px' }}>
             <Link
               to={`/sales/${menuSale.id}/receipt`}
-              className="button button-secondary"
-              style={{ minHeight: '44px', justifyContent: 'flex-start', gap: '10px' }}
+              className={`${buttonVariants({ variant: 'outline' })} tw-justify-start`}
               onClick={() => setMenuSale(null)}
             >
               <Printer size={18} aria-hidden="true" />
               <span>{t('shareReceipt')}</span>
             </Link>
             {!menuSale.voidedAt && (
-              <button
+              <Button
                 type="button"
-                className="button button-secondary"
-                style={{ minHeight: '44px', justifyContent: 'flex-start', gap: '10px', color: 'var(--color-owed)' }}
+                variant="outline"
+                className="tw-justify-start tw-text-destructive"
                 onClick={() => {
                   const target = menuSale;
                   setMenuSale(null);
@@ -352,7 +352,7 @@ export function SalesHistory() {
               >
                 <Ban size={18} aria-hidden="true" />
                 <span>{t('voidSale')}</span>
-              </button>
+              </Button>
             )}
           </div>
         </BottomSheet>

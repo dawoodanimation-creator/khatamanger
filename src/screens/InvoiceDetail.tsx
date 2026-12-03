@@ -14,6 +14,7 @@ import {
   ActionBar,
   Badge,
   Button,
+  buttonVariants,
   Card,
   CardContent,
   Dialog,
@@ -82,7 +83,7 @@ export function InvoiceDetail() {
           <EmptyState
             title={t('notFound')}
             action={
-              <Link to="/invoices" className="button button-primary">
+              <Link to="/invoices" className={buttonVariants({ variant: 'default' })}>
                 {isUr ? 'انوائسز' : 'Invoices'}
               </Link>
             }

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useParams, Link } from 'react-router';
 import { Printer } from 'lucide-react';
 import { Header } from '../components/Header';
+import { Button, buttonVariants } from '../components/ui/button';
 import { PageLoading } from '../components/PageLoading';
 import { useI18n } from '../i18n';
 import { useLedger } from '../state/LedgerContext';
@@ -25,7 +26,7 @@ export function SaleReceiptPrint() {
         <Header title={t('saleReceipt')} backTo="/sales" />
         <div className="page-content empty-state text-center">
           <p>{t('notFound')}</p>
-          <Link to="/sales" className="button button-primary" style={{ width: 'auto', marginTop: '12px' }}>
+          <Link to="/sales" className={`${buttonVariants({ variant: 'default' })} tw-mt-3`}>
             {t('sales')}
           </Link>
         </div>
@@ -72,14 +73,14 @@ export function SaleReceiptPrint() {
               >
                 A4
               </button>
-              <button
+              <Button
                 type="button"
-                className="button button-primary desktop-compact-btn"
+                size="sm"
                 onClick={() => window.print()}
               >
                 <Printer size={16} aria-hidden="true" />
                 <span>{t('print')}</span>
-              </button>
+              </Button>
             </div>
           }
         />
