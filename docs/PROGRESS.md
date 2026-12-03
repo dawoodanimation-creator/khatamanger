@@ -11,8 +11,10 @@
 - H. Resume Step 1B.4–1B.11, Steps 2, 10, 11, 12
 
 ## Current Step
-- **Active:** Step 1B.4–1B.11 + Step 7/9 gaps + UX Audit + A/B comparisons
-- **Next:** Step 12 final verification
+- **Active:** Step 12 — Final verification & report
+- **Next:** None
+
+## Completed Items
 
 ## Completed Items
 - `e9a3402`: Step 0 — Netlify CSP / Service Worker
@@ -29,4 +31,15 @@
 - `1a9581a`: E. Step 7 — Sale/Purchase CTAs on Home & SideDrawer, Purchases (`/purchases/new`), Suppliers ledger (`/suppliers`), `recordPurchase` & `recordSupplierPayment`
 - `c0b25b4`: F. Step 3 — 3-screen Onboarding wizard (`Onboarding.tsx` migrated to UI kit, `+92` phone prefix, business type chips)
 - `8edfe98`: G. Step 9 — Accounting wiring (purchases + supplier payments auto-posted in `convertLedgerToJournal`, `/accounting-reports` in `DesktopSidebar`, `schemaVersion: 6`, `supabase/migrations/20261203000001_init_khata_accounting.sql`, `.env.example`)
-- `4c7bbab`: Sheet `tw-` prefix fix + initial `UX_AUDIT.md` (needs full rewrite with real metrics)
+- `4c7bbab`: Sheet `tw-` prefix fix
+- `9abe01a`: Step 1B.4 — `PinLockScreen` + `MoreMenu` migrated to UI kit
+- `1fbd0e8`: Step 1B.5 — `Home`, `CustomersDesktopTable`, `DesktopDashboard` migrated to UI kit + deduped Home `"New sale"` CTA
+- `cc431b2`: Step 1B.6 — `CustomerForm`, `CustomerDetail`, `TransactionForm`, `MissingCustomer` migrated to UI kit
+- `555e533`: Step 1B.7 — `ExpensesHome`, `ExpenseForm`, `ExpenseCategoriesSettings` migrated to UI kit
+- `c35712d`: Step 1B.8 — `Items`, `ItemsDesktopTable`, `ProductForm`, `ProductDetail`, `StockEntry`, `BarcodeLabelsPrint`, `BarcodeScannerModal`, `ProductPhotoPicker` migrated to UI kit
+- `45f5080`: Step 1B.9 — `NewSale`, `SalesHistory`, `SaleReceiptPrint`, `InvoiceDetail` migrated to UI kit
+- `901b088`: Step 1B.10 — `AccountingReports`, `Backup`, `Settings`, `DemoBanner`, `ReviewControls` migrated to UI kit
+- `e72b168`: Step 1B.11 — Removed 217 lines of dead legacy CSS from `src/styles.css` (`3932` -> `3716` lines; 0 `button-primary`/`button-secondary` remaining)
+- `d2ac0c6`: Step 7 gaps — Sale returns with restock/khata reduction/Credit Note on `InvoiceDetail`, `/sales` search/filters/bills count, 3-step checkout in `NewSale`, `/activity` history screen
+- `f91f2be`: Step 9 gaps — Auto-post stock adjustments & sale returns in `localLedger.ts`, demo accounting test, `SyncStatusPill` & conditional Supabase auth UI in `Settings.tsx`
+- Step 2/10/11/12 — Rewrote `docs/UX_AUDIT.md` with real `J1`–`J22` metrics + 5 Step 11 A/B comparisons, final verification suite
