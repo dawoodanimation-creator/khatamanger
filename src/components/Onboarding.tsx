@@ -1,18 +1,21 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { BookOpen, ReceiptText, Layers, Check, Plus } from 'lucide-react';
+import { BookOpen, ReceiptText, Layers, Check, Plus, ArrowLeft } from 'lucide-react';
 import { useI18n } from '../i18n';
 import { useLedger } from '../state/LedgerContext';
 import type { Language, UseMode } from '../models/ledger';
 import { formatPakistaniPhoneInput } from '../utils/phone';
 import { SHOP_TYPE_PRESETS } from '../utils/shopPresets';
+import { Button } from './ui/button';
+import { Input } from './ui/input';
+import { Badge } from './ui/badge';
 
 export function Onboarding({ onDismissed }: { onDismissed: () => void }) {
   const { t } = useI18n();
   const { ledger, updateSettings } = useLedger();
   const navigate = useNavigate();
 
-  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
+  const [step, setStep] = useState<1 | 2 | 3>(1);
   const [language, setLanguage] = useState<Language>(ledger.settings.language);
   const [shopName, setShopName] = useState(ledger.settings.profile?.shopName ?? '');
   const [ownerName, setOwnerName] = useState(ledger.settings.profile?.ownerName ?? '');
@@ -25,8 +28,7 @@ export function Onboarding({ onDismissed }: { onDismissed: () => void }) {
   const [showCustomShop, setShowCustomShop] = useState(false);
   const [customShopInput, setCustomShopInput] = useState('');
 
-  const needsShopStep = useMode !== 'expenses';
-  const totalSteps = needsShopStep ? 4 : 3;
+  const totalSteps = 3;
 
   function toggleShopType(id: string) {
     setShopTypes(prev => (prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]));
@@ -47,8 +49,7 @@ export function Onboarding({ onDismissed }: { onDismissed: () => void }) {
     onDismissed();
   }
 
-  async function handleFinish(overrideMode?: UseMode) {
-    const finalMode = overrideMode ?? useMode;
+  async function handleFinish() {
     const profile = {
       ...(shopName.trim() ? { shopName: shopName.trim() } : {}),
       ...(ownerName.trim() ? { ownerName: ownerName.trim() } : {}),
@@ -57,70 +58,106 @@ export function Onboarding({ onDismissed }: { onDismissed: () => void }) {
     await updateSettings({
       language,
       onboarded: true,
-      useMode: finalMode,
+      useMode,
       ...(shopTypes.length > 0 ? { shopTypes } : {}),
       ...(customShopTypes.length > 0 ? { customShopTypes } : {}),
       ...(Object.keys(profile).length > 0 ? { profile } : {}),
     });
     onDismissed();
-    if (finalMode === 'expenses') {
+    if (useMode === 'expenses') {
       navigate('/expenses', { replace: true });
     }
   }
 
   return (
-    <div className="onboarding-overlay" role="dialog" aria-modal="true" aria-label={t('onboardingWelcome')}>
-      <div className="onboarding-card">
-        <div className="onboarding-top-row">
-          <span className="onboarding-step-pill">
+    <div
+      className="onboarding-overlay tw-fixed tw-inset-0 tw-z-50 tw-flex tw-items-center tw-justify-center tw-bg-black/50 tw-p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label={t('onboardingWelcome')}
+    >
+      <div className="tw-w-full tw-max-w-md tw-rounded-2xl tw-border tw-border-border tw-bg-card tw-text-card-foreground tw-p-5 tw-shadow-xl tw-grid tw-gap-4">
+        <div className="tw-flex tw-items-center tw-justify-between">
+          <Badge variant="muted" dir="ltr">
             {step} / {totalSteps}
-          </span>
-          <button type="button" className="text-link-quiet" onClick={() => void handleSkip()}>
+          </Badge>
+          <Button type="button" variant="ghost" size="sm" onClick={() => void handleSkip()}>
             {t('skip')}
-          </button>
+          </Button>
         </div>
 
-        <h1 className="onboarding-title">{t('onboardingWelcome')}</h1>
+        <h1 className="tw-text-xl tw-font-bold tw-tracking-tight">{t('onboardingWelcome')}</h1>
 
         {step === 1 && (
-          <div className="onboarding-step-body">
-            <p className="onboarding-subtitle">{t('onboardingLanguageStep')}</p>
-            <div className="onboarding-choice-stack">
-              <button
-                type="button"
-                className={`onboarding-choice-btn ${language === 'en' ? 'is-active' : ''}`}
-                onClick={() => {
-                  setLanguage('en');
-                  void updateSettings({ language: 'en' });
-                }}
-              >
-                <span>English</span>
-                {language === 'en' && <Check size={18} aria-hidden="true" />}
-              </button>
-              <button
-                type="button"
-                className={`onboarding-choice-btn urdu-label ${language === 'ur' ? 'is-active' : ''}`}
-                dir="rtl"
-                onClick={() => {
-                  setLanguage('ur');
-                  void updateSettings({ language: 'ur' });
-                }}
-              >
-                <span>اردو</span>
-                {language === 'ur' && <Check size={18} aria-hidden="true" />}
-              </button>
+          <div className="tw-grid tw-gap-4">
+            <div className="tw-grid tw-gap-2">
+              <p className="tw-text-sm tw-text-muted-foreground">{t('onboardingLanguageStep')}</p>
+              <div className="tw-grid tw-grid-cols-2 tw-gap-2">
+                <Button
+                  type="button"
+                  variant={language === 'en' ? 'default' : 'outline'}
+                  onClick={() => {
+                    setLanguage('en');
+                    void updateSettings({ language: 'en' });
+                  }}
+                >
+                  <span>English</span>
+                  {language === 'en' && <Check size={16} aria-hidden="true" />}
+                </Button>
+                <Button
+                  type="button"
+                  variant={language === 'ur' ? 'default' : 'outline'}
+                  className="urdu-label"
+                  dir="rtl"
+                  onClick={() => {
+                    setLanguage('ur');
+                    void updateSettings({ language: 'ur' });
+                  }}
+                >
+                  <span>اردو</span>
+                  {language === 'ur' && <Check size={16} aria-hidden="true" />}
+                </Button>
+              </div>
+            </div>
+
+            <div className="tw-grid tw-gap-2">
+              <p className="tw-text-sm tw-text-muted-foreground">{t('onboardingUseStep')}</p>
+              <div className="tw-grid tw-gap-2">
+                {(
+                  [
+                    ['both', t('useBoth'), Layers],
+                    ['khata', t('useKhataOnly'), BookOpen],
+                    ['expenses', t('useExpensesOnly'), ReceiptText],
+                  ] as const
+                ).map(([mode, label, Icon]) => (
+                  <Button
+                    key={mode}
+                    type="button"
+                    variant={useMode === mode ? 'default' : 'outline'}
+                    className="tw-justify-between"
+                    onClick={() => setUseMode(mode)}
+                  >
+                    <span className="tw-flex tw-items-center tw-gap-2">
+                      <Icon size={16} aria-hidden="true" />
+                      <span>{label}</span>
+                    </span>
+                    {useMode === mode && <Check size={16} aria-hidden="true" />}
+                  </Button>
+                ))}
+              </div>
             </div>
           </div>
         )}
 
         {step === 2 && (
-          <div className="onboarding-step-body">
-            <p className="onboarding-subtitle">{t('onboardingProfileStep')}</p>
-            <div className="form-field">
-              <label htmlFor="onb-shop">{t('shopName')}</label>
-              <input
+          <div className="tw-grid tw-gap-3">
+            <p className="tw-text-sm tw-text-muted-foreground">{t('onboardingProfileStep')}</p>
+            <div className="tw-grid tw-gap-1">
+              <label htmlFor="onb-shop" className="tw-text-xs tw-font-medium">
+                {t('shopName')}
+              </label>
+              <Input
                 id="onb-shop"
-                className="form-control-input"
                 value={shopName}
                 onChange={e => setShopName(e.target.value)}
                 maxLength={100}
@@ -128,11 +165,12 @@ export function Onboarding({ onDismissed }: { onDismissed: () => void }) {
                 placeholder={t('shopName')}
               />
             </div>
-            <div className="form-field">
-              <label htmlFor="onb-owner">{t('ownerName')}</label>
-              <input
+            <div className="tw-grid tw-gap-1">
+              <label htmlFor="onb-owner" className="tw-text-xs tw-font-medium">
+                {t('ownerName')}
+              </label>
+              <Input
                 id="onb-owner"
-                className="form-control-input"
                 value={ownerName}
                 onChange={e => setOwnerName(e.target.value)}
                 maxLength={100}
@@ -140,137 +178,109 @@ export function Onboarding({ onDismissed }: { onDismissed: () => void }) {
                 placeholder={t('ownerName')}
               />
             </div>
-            <div className="form-field">
-              <label htmlFor="onb-phone">{t('phone')}</label>
-              <input
-                id="onb-phone"
-                className="form-control-input"
-                type="tel"
-                inputMode="tel"
-                dir="ltr"
-                value={phone}
-                onChange={e => setPhone(formatPakistaniPhoneInput(e.target.value))}
-                placeholder="03XX-XXXXXXX"
-              />
+            <div className="tw-grid tw-gap-1">
+              <label htmlFor="onb-phone" className="tw-text-xs tw-font-medium">
+                {t('phone')}
+              </label>
+              <div className="tw-flex tw-items-center tw-gap-2" dir="ltr">
+                <span className="tw-inline-flex tw-items-center tw-justify-center tw-min-h-[44px] tw-px-3 tw-rounded-lg tw-border tw-border-input tw-bg-muted tw-text-sm tw-font-medium">
+                  +92
+                </span>
+                <Input
+                  id="onb-phone"
+                  type="tel"
+                  inputMode="tel"
+                  dir="ltr"
+                  value={phone}
+                  onChange={e => setPhone(formatPakistaniPhoneInput(e.target.value))}
+                  placeholder="03XX-XXXXXXX"
+                  className="tw-flex-1"
+                />
+              </div>
             </div>
           </div>
         )}
 
         {step === 3 && (
-          <div className="onboarding-step-body">
-            <p className="onboarding-subtitle">{t('onboardingUseStep')}</p>
-            <div className="onboarding-choice-stack">
-              <button
-                type="button"
-                className={`onboarding-choice-btn ${useMode === 'khata' ? 'is-active' : ''}`}
-                onClick={() => setUseMode('khata')}
-              >
-                <span className="flex items-center gap-2">
-                  <BookOpen size={18} aria-hidden="true" />
-                  <span>{t('useKhataOnly')}</span>
-                </span>
-                {useMode === 'khata' && <Check size={18} aria-hidden="true" />}
-              </button>
-              <button
-                type="button"
-                className={`onboarding-choice-btn ${useMode === 'expenses' ? 'is-active' : ''}`}
-                onClick={() => setUseMode('expenses')}
-              >
-                <span className="flex items-center gap-2">
-                  <ReceiptText size={18} aria-hidden="true" />
-                  <span>{t('useExpensesOnly')}</span>
-                </span>
-                {useMode === 'expenses' && <Check size={18} aria-hidden="true" />}
-              </button>
-              <button
-                type="button"
-                className={`onboarding-choice-btn ${useMode === 'both' ? 'is-active' : ''}`}
-                onClick={() => setUseMode('both')}
-              >
-                <span className="flex items-center gap-2">
-                  <Layers size={18} aria-hidden="true" />
-                  <span>{t('useBoth')}</span>
-                </span>
-                {useMode === 'both' && <Check size={18} aria-hidden="true" />}
-              </button>
-            </div>
-          </div>
-        )}
-
-        {step === 4 && (
-          <div className="onboarding-step-body">
-            <p className="onboarding-subtitle">{t('onboardingShopTypeStep')}</p>
-            <div className="chip-wrap-row onboarding-shop-grid">
+          <div className="tw-grid tw-gap-3">
+            <p className="tw-text-sm tw-text-muted-foreground">{t('onboardingShopTypeStep')}</p>
+            <div className="tw-flex tw-flex-wrap tw-gap-2">
               {SHOP_TYPE_PRESETS.map(preset => {
                 const active = shopTypes.includes(preset.id);
                 return (
-                  <button
+                  <Button
                     key={preset.id}
                     type="button"
-                    className={`choice-chip ${active ? 'is-active' : ''}`}
+                    size="sm"
+                    variant={active ? 'default' : 'outline'}
                     aria-pressed={active}
                     onClick={() => toggleShopType(preset.id)}
                   >
                     {language === 'ur' ? preset.nameUr : preset.nameEn}
-                  </button>
+                  </Button>
                 );
               })}
               {customShopTypes.map(cs => (
-                <button
+                <Button
                   key={cs}
                   type="button"
-                  className="choice-chip is-active"
+                  size="sm"
+                  variant="default"
                   onClick={() => setCustomShopTypes(prev => prev.filter(x => x !== cs))}
                 >
                   {cs}
-                </button>
+                </Button>
               ))}
-              <button
+              <Button
                 type="button"
-                className="choice-chip choice-chip-add"
+                size="sm"
+                variant="outline"
                 onClick={() => setShowCustomShop(v => !v)}
               >
                 <Plus size={14} aria-hidden="true" />
                 <span>{t('customShopType').replace(/^\+\s*/, '')}</span>
-              </button>
+              </Button>
             </div>
             {showCustomShop && (
-              <div className="custom-chip-inline">
-                <input
+              <div className="tw-flex tw-items-center tw-gap-2">
+                <Input
                   type="text"
-                  className="form-control-input"
                   value={customShopInput}
                   onChange={e => setCustomShopInput(e.target.value)}
                   maxLength={60}
                   placeholder={t('customCategoryPlaceholder')}
                 />
-                <button type="button" className="button button-secondary" onClick={addCustomShop}>
+                <Button type="button" variant="secondary" onClick={addCustomShop}>
                   {t('save')}
-                </button>
+                </Button>
               </div>
             )}
           </div>
         )}
 
-        <div className="onboarding-actions">
-          {step < totalSteps ? (
-            <button
+        <div className="tw-flex tw-items-center tw-gap-2 tw-pt-2">
+          {step > 1 && (
+            <Button
               type="button"
-              className="button button-primary"
-              style={{ width: '100%' }}
-              onClick={() => setStep(prev => (prev + 1) as 1 | 2 | 3 | 4)}
+              variant="outline"
+              onClick={() => setStep(prev => (prev - 1) as 1 | 2 | 3)}
+              aria-label={t('back')}
+            >
+              <ArrowLeft size={16} aria-hidden="true" />
+            </Button>
+          )}
+          {step < totalSteps ? (
+            <Button
+              type="button"
+              className="tw-flex-1"
+              onClick={() => setStep(prev => (prev + 1) as 1 | 2 | 3)}
             >
               {t('next')}
-            </button>
+            </Button>
           ) : (
-            <button
-              type="button"
-              className="button button-primary"
-              style={{ width: '100%' }}
-              onClick={() => void handleFinish()}
-            >
+            <Button type="button" className="tw-flex-1" onClick={() => void handleFinish()}>
               {t('finish')}
-            </button>
+            </Button>
           )}
         </div>
       </div>

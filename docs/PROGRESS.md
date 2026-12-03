@@ -11,8 +11,8 @@
 - H. Resume Step 1B.4–1B.11, Steps 2, 10, 11, 12
 
 ## Current Step
-- **Active:** F. Step 3 — Onboarding wizard
-- **Next:** G. Step 9 — Accounting wiring + Supabase migrations
+- **Active:** G. Step 9 — Accounting wiring + Supabase migrations
+- **Next:** H. Resume Step 1B.4–1B.11, Steps 2, 10, 11, 12
 
 ## Completed Items
 - `e9a3402`: Step 0 — Netlify CSP / Service Worker
@@ -26,4 +26,5 @@
 - `3580dfa`: C. Step 5 — Stock Entry (`/stock/entry`, `/stock/movements`, `applyStockEntryBatch`)
 - `af569d7`: Fix Round (pre-Step 6) — Atomic `invoiceNumber`, typed `"VOID"` confirm, Stock Entry Reason/Supplier/Pay/Bill Photo/10-min Undo + `reverseStockBatch`, `SideDrawer` `<Link>` + i18n keys
 - `f2797b7`: D. Step 6 — Fast barcode scan mode (`InlineBarcodeScanner.tsx`), hold/resume bills, quick cash + change due in `NewSale.tsx`
-- E. Step 7 — Sale/Purchase CTAs on Home & SideDrawer, Purchases (`/purchases/new`), Suppliers ledger (`/suppliers`), `recordPurchase` & `recordSupplierPayment`
+- `1a9581a`: E. Step 7 — Sale/Purchase CTAs on Home & SideDrawer, Purchases (`/purchases/new`), Suppliers ledger (`/suppliers`), `recordPurchase` & `recordSupplierPayment`
+- F. Step 3 — 3-screen Onboarding wizard (`Onboarding.tsx` migrated to UI kit, `+92` phone prefix, business type chips)
