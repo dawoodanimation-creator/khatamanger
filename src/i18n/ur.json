@@ -717,5 +717,22 @@
   "billPhotoLabel": "بل کی تصویر (اختیاری)",
   "undoEntryLabel": "واپس لیں (ریورس)",
   "reversedLabel": "واپس لیا گیا",
-  "reason_sample": "نمونہ"
+  "reason_sample": "نمونہ",
+  "scanMode": "اسکین موڈ",
+  "scanModeActive": "مسلسل اسکین جاری ہے",
+  "soundOn": "آواز آن",
+  "soundOff": "آواز بند",
+  "lastScanned": "آخری اسکین",
+  "notFoundAddOrSearch": "نہیں ملا",
+  "addProduct": "آئٹم شامل کریں",
+  "holdBill": "بل ہولڈ کریں",
+  "heldBills": "ہولڈ بل",
+  "resumeBill": "دوبارہ کھولیں",
+  "discardBill": "ختم کریں",
+  "billHeld": "بل ہولڈ کر دیا گیا",
+  "quickCash": "فوری نقد",
+  "exactAmount": "پوری رقم",
+  "tenderedRs": "وصول شدہ نقد (روپے)",
+  "changeDue": "واپسی بقایا",
+  "typeBarcodeHint": "یا بارکوڈ لکھ کر Enter دبائیں"
 }

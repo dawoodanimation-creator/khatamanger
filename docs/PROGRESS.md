@@ -11,8 +11,8 @@
 - H. Resume Step 1B.4–1B.11, Steps 2, 10, 11, 12
 
 ## Current Step
-- **Active:** D. Step 6 — Fast barcode scan mode in New Sale
-- **Next:** E. Step 7 — Sale/Purchase CTAs, sales UX, purchases, returns
+- **Active:** E. Step 7 — Sale/Purchase CTAs, sales UX, purchases, returns
+- **Next:** F. Step 3 — Onboarding wizard
 
 ## Completed Items
 - `e9a3402`: Step 0 — Netlify CSP / Service Worker
@@ -24,4 +24,5 @@
 - `b251cbf`: A. Step 8 — Invoices (`/invoices`, `/invoices/:invoiceId`, `/sales/:saleId/receipt`, sequential `INV-YYYY-NNNN`)
 - `9f04037`: B. Step 4 — Side drawer (`SideDrawer.tsx` + `Header.tsx`)
 - `3580dfa`: C. Step 5 — Stock Entry (`/stock/entry`, `/stock/movements`, `applyStockEntryBatch`)
-- Fix Round (pre-Step 6): Atomic `invoiceNumber` assignment & `migrationV5` backfill, typed `"VOID"` confirm in `InvoiceDetail`, Stock Entry Reason/Supplier/Pay/Bill Photo/10-min Undo + `reverseStockBatch`, `SideDrawer` `<Link>` + i18n keys, 60-check new routes matrix
+- `af569d7`: Fix Round (pre-Step 6) — Atomic `invoiceNumber`, typed `"VOID"` confirm, Stock Entry Reason/Supplier/Pay/Bill Photo/10-min Undo + `reverseStockBatch`, `SideDrawer` `<Link>` + i18n keys
+- D. Step 6 — Fast barcode scan mode (`InlineBarcodeScanner.tsx`), hold/resume bills, quick cash + change due in `NewSale.tsx`

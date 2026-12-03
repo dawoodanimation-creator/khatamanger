@@ -12,11 +12,16 @@ import {
   AlertTriangle,
   ShoppingCart,
   UserPlus,
+  Pause,
+  Play,
+  Banknote,
 } from 'lucide-react';
 import { Header } from '../components/Header';
-import { BarcodeScannerModal } from '../components/BarcodeScannerModal';
+import { InlineBarcodeScanner } from '../components/InlineBarcodeScanner';
 import { BottomSheet } from '../components/BottomSheet';
 import { Modal } from '../components/Modal';
+import { Button } from '../components/ui/button';
+import { Badge } from '../components/ui/badge';
 import { useI18n } from '../i18n';
 import { useLedger } from '../state/LedgerContext';
 import { useUiPrefs } from '../state/UiPrefsContext';
@@ -39,6 +44,34 @@ interface CartLine {
   unitPricePaisa: number;
   unitCostPaisa: number;
   discountPaisa: number;
+}
+
+interface HeldBill {
+  id: string;
+  label: string;
+  createdAt: string;
+  cart: CartLine[];
+  customerId: string;
+  paymentMethod: SalePaymentMethod;
+  overallDiscountRs: string;
+  note: string;
+}
+
+function loadHeldBills(shopId: string): HeldBill[] {
+  try {
+    const raw = localStorage.getItem(`khata_held_bills_${shopId}`);
+    return raw ? (JSON.parse(raw) as HeldBill[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveHeldBills(shopId: string, bills: HeldBill[]) {
+  try {
+    localStorage.setItem(`khata_held_bills_${shopId}`, JSON.stringify(bills));
+  } catch {
+    // Ignore storage quota errors
+  }
 }
 
 export function NewSale() {
@@ -66,7 +99,12 @@ export function NewSale() {
   const [customerId, setCustomerId] = useState('');
   const [paidNowRs, setPaidNowRs] = useState('');
   const [note, setNote] = useState('');
-  const [isScannerOpen, setIsScannerOpen] = useState(false);
+  const [isInlineScanOpen, setIsInlineScanOpen] = useState(false);
+  const [notFoundCode, setNotFoundCode] = useState<string | null>(null);
+  const [lastScannedLabel, setLastScannedLabel] = useState<string | null>(null);
+  const [heldBills, setHeldBills] = useState<HeldBill[]>(() => loadHeldBills(activeShop.id));
+  const [showHeldBills, setShowHeldBills] = useState(false);
+  const [tenderedRs, setTenderedRs] = useState('');
   const [isCartSheetOpen, setIsCartSheetOpen] = useState(false);
   const [photoUrls, setPhotoUrls] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
@@ -145,16 +183,64 @@ export function NewSale() {
   }
 
   function handleBarcodeScan(code: string) {
-    const match = shopProducts.find(p => p.barcode === code.trim());
+    const clean = code.trim();
+    if (!clean) return;
+    const match = shopProducts.find(p => p.barcode?.trim() === clean);
     if (match) {
       addProductToCart(match);
+      setNotFoundCode(null);
+      setLastScannedLabel(match.name);
       setError('');
     } else {
-      setError(`${t('productNotFound')}: ${code}`);
+      setNotFoundCode(clean);
+      if (!isInlineScanOpen) {
+        setError(`${t('productNotFound')}: ${clean}`);
+      }
     }
   }
 
-  useBarcodeScannerHardware(handleBarcodeScan, !isScannerOpen && !completedSaleId);
+  function handleHoldBill() {
+    if (cart.length === 0) return;
+    const label = `${cart.length} ${t('items')} · ${formatMoney(totalPaisa, 'Rs', prefs.numberFormat)}`;
+    const next: HeldBill[] = [
+      {
+        id: `hold_${Date.now()}`,
+        label,
+        createdAt: new Date().toISOString(),
+        cart,
+        customerId,
+        paymentMethod,
+        overallDiscountRs,
+        note,
+      },
+      ...heldBills,
+    ];
+    setHeldBills(next);
+    saveHeldBills(activeShop.id, next);
+    resetForNextSale();
+  }
+
+  function handleResumeBill(billId: string) {
+    const target = heldBills.find(b => b.id === billId);
+    if (!target) return;
+    setCart(target.cart);
+    setCustomerId(target.customerId);
+    setPaymentMethod(target.paymentMethod);
+    setOverallDiscountRs(target.overallDiscountRs);
+    setNote(target.note);
+    const next = heldBills.filter(b => b.id !== billId);
+    setHeldBills(next);
+    saveHeldBills(activeShop.id, next);
+    setShowHeldBills(false);
+  }
+
+  function handleDiscardHeldBill(billId: string) {
+    const next = heldBills.filter(b => b.id !== billId);
+    setHeldBills(next);
+    saveHeldBills(activeShop.id, next);
+  }
+
+  useBarcodeScannerHardware(handleBarcodeScan, !completedSaleId);
 
   const subtotalPaisa = cart.reduce(
     (sum, l) => sum + computeSaleLineTotal(l.qty, l.unitPricePaisa, l.discountPaisa),
@@ -243,9 +329,12 @@ export function NewSale() {
     setCart([]);
     setOverallDiscountRs('');
     setPaidNowRs('');
+    setTenderedRs('');
     setNote('');
     setPaymentMethod('cash');
     setCustomerId('');
+    setNotFoundCode(null);
+    setLastScannedLabel(null);
     setError('');
   }
 
@@ -347,12 +436,14 @@ export function NewSale() {
           </div>
           <button
             type="button"
-            className="button button-secondary"
-            onClick={() => setIsScannerOpen(true)}
-            aria-label={t('scanBarcode')}
+            className={`button ${isInlineScanOpen ? 'button-primary' : 'button-secondary'}`}
+            onClick={() => setIsInlineScanOpen(v => !v)}
+            aria-pressed={isInlineScanOpen}
+            aria-label={t('scanMode')}
             style={{ width: 'auto', minHeight: '46px', padding: '0 12px', flexShrink: 0 }}
           >
             <ScanBarcode size={19} aria-hidden="true" />
+            <span>{t('scanMode')}</span>
           </button>
           <button
             type="button"
@@ -377,6 +468,69 @@ export function NewSale() {
             <span>{t('customItem')}</span>
           </button>
         </div>
+
+        {(cart.length > 0 || heldBills.length > 0) && (
+          <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-2 tw-mb-3">
+            {cart.length > 0 && (
+              <Button type="button" variant="outline" size="sm" onClick={handleHoldBill}>
+                <Pause size={14} aria-hidden="true" />
+                <span>{t('holdBill')}</span>
+              </Button>
+            )}
+            {heldBills.length > 0 && (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => setShowHeldBills(v => !v)}
+              >
+                <Play size={14} aria-hidden="true" />
+                <span>
+                  {t('heldBills')} ({heldBills.length})
+                </span>
+              </Button>
+            )}
+          </div>
+        )}
+
+        {showHeldBills && heldBills.length > 0 && (
+          <div className="tw-rounded-xl tw-border tw-border-border tw-bg-card tw-p-3 tw-mb-3 tw-grid tw-gap-2">
+            {heldBills.map(bill => (
+              <div
+                key={bill.id}
+                className="tw-flex tw-items-center tw-justify-between tw-gap-2 tw-rounded-lg tw-border tw-border-border/60 tw-px-3 tw-py-2"
+              >
+                <div className="tw-min-w-0">
+                  <div className="tw-text-sm tw-font-medium tw-truncate">{bill.label}</div>
+                  {bill.note && <div className="tw-text-xs tw-text-muted-foreground tw-truncate">{bill.note}</div>}
+                </div>
+                <div className="tw-flex tw-items-center tw-gap-1.5 tw-shrink-0">
+                  <Button type="button" size="sm" onClick={() => handleResumeBill(bill.id)}>
+                    {t('resumeBill')}
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => handleDiscardHeldBill(bill.id)}
+                  >
+                    {t('discardBill')}
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <InlineBarcodeScanner
+          isOpen={isInlineScanOpen}
+          onClose={() => setIsInlineScanOpen(false)}
+          onScan={handleBarcodeScan}
+          notFoundCode={notFoundCode}
+          onSearchNotFound={code => setSearch(code)}
+          onDismissNotFound={() => setNotFoundCode(null)}
+          lastAddedLabel={lastScannedLabel}
+        />
 
         {/* 2-Column Scrollable POS Product Grid */}
         {matchingProducts.length === 0 ? (
@@ -727,6 +881,62 @@ export function NewSale() {
               </div>
             </div>
 
+            {paymentMethod === 'cash' && (
+              <div className="tw-rounded-xl tw-border tw-border-border tw-bg-muted/20 tw-p-3 tw-grid tw-gap-2">
+                <div className="tw-flex tw-items-center tw-justify-between tw-gap-2">
+                  <span className="tw-text-xs tw-font-semibold tw-flex tw-items-center tw-gap-1">
+                    <Banknote size={14} aria-hidden="true" />
+                    {t('quickCash')}
+                  </span>
+                  {(() => {
+                    const tenderedPaisa = Math.round((parseFloat(tenderedRs) || 0) * 100);
+                    const changePaisa = Math.max(0, tenderedPaisa - totalPaisa);
+                    return tenderedPaisa > 0 ? (
+                      <Badge variant={tenderedPaisa >= totalPaisa ? 'default' : 'destructive'} dir="ltr">
+                        {t('changeDue')}: {formatMoney(changePaisa, 'Rs', prefs.numberFormat)}
+                      </Badge>
+                    ) : null;
+                  })()}
+                </div>
+                <div className="tw-flex tw-flex-wrap tw-gap-1.5">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setTenderedRs(String(Math.round(totalPaisa / 100)))}
+                  >
+                    {t('exactAmount')}
+                  </Button>
+                  {[500, 1000, 5000].map(amt => (
+                    <Button
+                      key={amt}
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      dir="ltr"
+                      onClick={() => setTenderedRs(String(amt))}
+                    >
+                      Rs {amt.toLocaleString('en-US')}
+                    </Button>
+                  ))}
+                </div>
+                <div className="form-field">
+                  <label htmlFor="sale-tendered-rs">{t('tenderedRs')}</label>
+                  <input
+                    id="sale-tendered-rs"
+                    type="number"
+                    min="0"
+                    step="any"
+                    dir="ltr"
+                    className="form-control-input"
+                    value={tenderedRs}
+                    onChange={e => setTenderedRs(e.target.value)}
+                    placeholder={String(Math.round(totalPaisa / 100))}
+                  />
+                </div>
+              </div>
+            )}
+
             {(paymentMethod === 'khata' || paymentMethod === 'partial') && (
               <div style={{ display: 'grid', gap: '10px' }}>
                 <div className="flex items-end gap-2">
@@ -789,13 +999,6 @@ export function NewSale() {
           </div>
         </BottomSheet>
       )}
-
-      <BarcodeScannerModal
-        isOpen={isScannerOpen}
-        onClose={() => setIsScannerOpen(false)}
-        onScan={handleBarcodeScan}
-        title={t('scanProductBarcode')}
-      />
 
       {quickCustOpen && (
         <Modal

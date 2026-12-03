@@ -717,5 +717,22 @@
   "billPhotoLabel": "Bill photo (optional)",
   "undoEntryLabel": "Undo (reverse)",
   "reversedLabel": "Reversed",
-  "reason_sample": "Sample"
+  "reason_sample": "Sample",
+  "scanMode": "Scan mode",
+  "scanModeActive": "Continuous scan active",
+  "soundOn": "Sound on",
+  "soundOff": "Sound off",
+  "lastScanned": "Last scanned",
+  "notFoundAddOrSearch": "Not found",
+  "addProduct": "Add product",
+  "holdBill": "Hold bill",
+  "heldBills": "Held bills",
+  "resumeBill": "Resume",
+  "discardBill": "Discard",
+  "billHeld": "Bill put on hold",
+  "quickCash": "Quick cash",
+  "exactAmount": "Exact",
+  "tenderedRs": "Cash received (Rs)",
+  "changeDue": "Change due",
+  "typeBarcodeHint": "Or type / scan barcode & press Enter"
 }
