@@ -8,6 +8,7 @@ import '@fontsource/inter/700.css';
 import '@fontsource/noto-nastaliq-urdu/400.css';
 import '@fontsource/noto-nastaliq-urdu/700.css';
 import './styles.css';
+import './styles/kit.css';
 import './registerSw';
 import App from './App';
 import { LedgerProvider } from './state/LedgerContext';

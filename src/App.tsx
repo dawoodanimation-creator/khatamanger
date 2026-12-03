@@ -15,6 +15,9 @@ import { Backup } from './screens/Backup';
 import { MonthlySummary } from './screens/MonthlySummary';
 import { ExpensesHome } from './screens/ExpensesHome';
 import { AccountingReports } from './screens/AccountingReports';
+const KitShowcase = import.meta.env.DEV
+  ? lazy(() => import('./screens/KitShowcase').then(m => ({ default: m.KitShowcase })))
+  : null;
 import { ExpenseForm } from './screens/ExpenseForm';
 import { ExpenseReports } from './screens/ExpenseReports';
 import { ExpenseCategoriesSettings } from './screens/ExpenseCategoriesSettings';
@@ -239,6 +242,16 @@ function AppShell() {
             <Route path="/settings/categories" element={<ExpenseCategoriesSettings/>}/>
             <Route path="/expenses" element={useMode === 'khata' ? <Navigate to="/" replace/> : <ExpensesHome/>}/>
             <Route path="/accounting-reports" element={<AccountingReports/>}/>
+            {KitShowcase && (
+              <Route
+                path="/__kit"
+                element={
+                  <Suspense fallback={<div className="page-content">Loading...</div>}>
+                    <KitShowcase/>
+                  </Suspense>
+                }
+              />
+            )}
             <Route path="/expenses/new" element={useMode === 'khata' ? <Navigate to="/" replace/> : <ExpenseForm/>}/>
             <Route path="/expenses/:expenseId/edit" element={useMode === 'khata' ? <Navigate to="/" replace/> : <ExpenseForm/>}/>
             <Route path="/expenses/reports" element={useMode === 'khata' ? <Navigate to="/" replace/> : <ExpenseReports/>}/>

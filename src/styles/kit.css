@@ -1,0 +1,55 @@
+@tailwind components;
+@tailwind utilities;
+
+/* Shadcn-compatible semantic CSS variables mapped 1:1 from src/theme/tokens.ts */
+:root {
+  --background: var(--color-bg, #f4f7f5);
+  --foreground: var(--color-text, #16241d);
+  --card: var(--color-surface, #ffffff);
+  --card-foreground: var(--color-text, #16241d);
+  --popover: var(--color-surface, #ffffff);
+  --popover-foreground: var(--color-text, #16241d);
+  --primary: var(--color-primary, #086b57);
+  --primary-foreground: #ffffff;
+  --secondary: var(--color-primary-soft, #e5f3ee);
+  --secondary-foreground: var(--color-primary, #086b57);
+  --muted: var(--color-surface-subtle, #eef3ef);
+  --muted-foreground: var(--color-text-muted, #4f6359);
+  --accent: var(--color-primary-soft, #e5f3ee);
+  --accent-foreground: var(--color-primary, #086b57);
+  --destructive: var(--color-owed, #b42318);
+  --destructive-foreground: #ffffff;
+  --border: var(--color-border, #d8e1dc);
+  --input: var(--color-border-strong, #b8c6be);
+  --ring: var(--color-primary, #086b57);
+  --radius: 0.75rem;
+}
+
+[data-theme='dark'] {
+  --background: var(--color-bg, #0d1512);
+  --foreground: var(--color-text, #eef4f0);
+  --card: var(--color-surface, #15211c);
+  --card-foreground: var(--color-text, #eef4f0);
+  --popover: var(--color-surface, #15211c);
+  --popover-foreground: var(--color-text, #eef4f0);
+  --primary: var(--color-primary, #43b590);
+  --primary-foreground: #071913;
+  --secondary: var(--color-primary-soft, #17342b);
+  --secondary-foreground: #dff7ee;
+  --muted: var(--color-surface-subtle, #1b2a24);
+  --muted-foreground: var(--color-text-muted, #a7bbb1);
+  --accent: var(--color-primary-soft, #17342b);
+  --accent-foreground: #dff7ee;
+  --destructive: var(--color-owed, #ff857d);
+  --destructive-foreground: #1b0908;
+  --border: var(--color-border, #283b33);
+  --input: var(--color-border-strong, #395247);
+  --ring: var(--color-primary, #43b590);
+}
+
+/* Urdu Nastaliq line-height & font-stack helper for kit components */
+[dir='rtl'] .kit-urdu-safe,
+[lang='ur'] .kit-urdu-safe {
+  font-family: var(--font-urdu, 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', serif);
+  line-height: 1.9;
+}
