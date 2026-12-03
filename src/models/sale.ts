@@ -31,6 +31,10 @@ export interface Sale {
   note?: string;
   voidedAt?: string;
   voidReason?: string;
+  invoiceNumber?: string;
+  taxPaisa?: number;
+  returnedAt?: string;
+  returnReason?: string;
 }
 
 /**

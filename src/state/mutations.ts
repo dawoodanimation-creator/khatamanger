@@ -3,6 +3,7 @@ import type { LedgerTransaction } from '../models/transaction';
 import type { CategoryBudget, Expense, ExpenseCategory } from '../models/expense';
 import type { Product } from '../models/product';
 import type { StockMovement } from '../models/stockMovement';
+import { nextInvoiceNumber } from '../utils/invoiceNumber';
 import { computeSaleLineTotal, type Sale, type SaleLine, type SalePaymentMethod } from '../models/sale';
 import {
   DEFAULT_SHOP_ID,
@@ -497,6 +498,7 @@ export function completeSale(ledger: Ledger, input: CompleteSaleInput): Ledger {
 
   const saleRecord: Sale = {
     id: saleId,
+    invoiceNumber: nextInvoiceNumber(ledger.sales ?? [], shopId, saleDate),
     shopId,
     date: saleDate,
     createdAt: now,

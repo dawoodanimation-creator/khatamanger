@@ -1,21 +1,23 @@
-# Khata Manager — Autonomous Run Progress
+# Khata Manager — Autonomous Run Progress (Reordered)
+
+## New Execution Order
+- A. Step 8 — Invoices (`/invoices`, `/invoices/:invoiceId`, `/sales/:saleId/receipt`)
+- B. Step 4 — Side drawer (hamburger) built with kit `Sheet`
+- C. Step 5 — Stock Entry (`/stock/entry`, `/stock/movements`)
+- D. Step 6 — Fast barcode scan mode in New Sale
+- E. Step 7 — Sale/Purchase CTAs, sales UX, purchases, returns
+- F. Step 3 — Onboarding wizard
+- G. Step 9 — Accounting wiring + Supabase migrations
+- H. Resume Step 1B.4–1B.11, Steps 2, 10, 11, 12
 
 ## Current Step
-- **Active:** Step 1B.4 (`Onboarding.tsx` and PIN lock screen)
-- **Next:** Step 1B.5 (`Home.tsx` and desktop dashboard)
+- **Active:** A. Step 8 — Invoices (verifying & pushing)
+- **Next:** B. Step 4 — Side drawer (hamburger)
 
 ## Completed Items
-- `e9a3402`: Step 0 — Netlify CSP / Service Worker (`src/registerSw.ts`, `scripts/check-no-inline-script.mjs`)
-- `3ad235d`: Step 1 — UI kit foundation (`src/components/ui/*`, `docs/DESIGN_SYSTEM.md`, `/__kit`)
-- `eb95a80`: Step 1 fix — `tw-` prefix on kit utilities
-- `2ce00e6`: Step 1 fix — dual `@config` (`tailwind.legacy.config.ts` + `tailwind.config.ts`), `baseline:diff`, `PROGRESS.md`
-- `1B.1`: Migrated `PageLoading.tsx` to kit `Card` + `Skeleton` (`6d2aa73`)
-- `1B.2`: Migrated `Modal.tsx` and `BottomSheet.tsx` to kit `Dialog` and `Drawer` (`7e6f7a7`)
-- `1B.3`: Migrated `SyncStatusPill.tsx` to kit `Badge`
-
-## Open Issues
-- Restore `e9a3402` legacy Tailwind utilities (`.flex`, `.grid`, `.hidden`, `.text-xs`, `.gap-2`, `sm:`, etc.) via `tailwind.legacy.config.ts` + `@config` without colliding with `tw-` kit utilities.
-- Fix `/__kit` axe issues (unnamed Combobox/Select trigger, contrast, heading order).
-
-## Decisions Taken
-- Use Tailwind 3.4 `@config` directive with two configs: `tailwind.legacy.config.ts` (unprefixed, exact `e9a3402` config) and `tailwind.config.ts` (`prefix: 'tw-'` for `src/components/ui/**` and `KitShowcase.tsx`).
+- `e9a3402`: Step 0 — Netlify CSP / Service Worker
+- `3ad235d`, `eb95a80`, `2ce00e6`: Step 1 — UI kit foundation + dual `@config`
+- `6d2aa73`: Step 1B.1 — `PageLoading` -> `Card` + `Skeleton`
+- `7e6f7a7`, `be04d74`: Step 1B.2 — `Modal` / `BottomSheet` -> `Dialog` / `Drawer`
+- `b9945ce`: Step 1B.3 — `SyncStatusPill` -> `Badge`
+- `07bfb58`, `2993c96`, `3c4e119`, `3093764`: Route-level lazy loading + SW precache + offline fix

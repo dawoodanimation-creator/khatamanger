@@ -12,6 +12,7 @@ const ROUTES = [
   '/items/new',
   '/sales',
   '/sales/new',
+  '/invoices',
   '/expenses',
   '/expenses/new',
   '/expenses/reports',

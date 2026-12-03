@@ -39,8 +39,11 @@ const StatementPrint = lazy(() =>
 const BarcodeLabelsPrint = lazy(() =>
   import('./screens/BarcodeLabelsPrint').then(m => ({ default: m.BarcodeLabelsPrint }))
 );
-const SaleReceiptPrint = lazy(() =>
-  import('./screens/SaleReceiptPrint').then(m => ({ default: m.SaleReceiptPrint }))
+const InvoicesList = lazy(() =>
+  import('./screens/InvoicesList').then(m => ({ default: m.InvoicesList }))
+);
+const InvoiceDetail = lazy(() =>
+  import('./screens/InvoiceDetail').then(m => ({ default: m.InvoiceDetail }))
 );
 export default function App() {
   return (
@@ -233,14 +236,9 @@ function AppShell() {
             <Route path="/items/:productId/edit" element={<ProductForm />} />
             <Route path="/sales" element={<SalesHistory />} />
             <Route path="/sales/new" element={<NewSale />} />
-            <Route
-              path="/sales/:saleId/receipt"
-              element={
-                <Suspense fallback={<div className="page-content" />}>
-                  <SaleReceiptPrint />
-                </Suspense>
-              }
-            />
+            <Route path="/invoices" element={<InvoicesList />} />
+            <Route path="/invoices/:invoiceId" element={<InvoiceDetail />} />
+            <Route path="/sales/:saleId/receipt" element={<InvoiceDetail />} />
             <Route path="/settings/backup" element={<Backup/>}/>
             <Route path="/settings/categories" element={<ExpenseCategoriesSettings/>}/>
             <Route path="/expenses" element={useMode === 'khata' ? <Navigate to="/" replace/> : <ExpensesHome/>}/>
