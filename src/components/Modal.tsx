@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { useI18n } from '../i18n';
 import {
   Button,
@@ -18,9 +18,18 @@ interface ModalProps {
 
 export function Modal({ title, children, onDismiss, actions }: ModalProps) {
   const { t } = useI18n();
+  useEffect(() => {
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    return () => {
+      if (previousFocus?.isConnected) previousFocus.focus({ preventScroll: true });
+    };
+  }, []);
   return (
     <Dialog open onOpenChange={open => { if (!open) onDismiss(); }}>
-      <DialogContent>
+      <DialogContent
+        onInteractOutside={e => e.preventDefault()}
+        onPointerDownOutside={e => e.preventDefault()}
+      >
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>

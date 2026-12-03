@@ -16,7 +16,17 @@ interface BottomSheetProps {
 export function BottomSheet({ title, children, onDismiss, actions }: BottomSheetProps) {
   return (
     <Drawer open onOpenChange={open => { if (!open) onDismiss(); }}>
-      <DrawerContent>
+      <DrawerContent
+        onOpenAutoFocus={e => {
+          const target = (e.currentTarget as HTMLElement | null)?.querySelector<HTMLElement>(
+            '[aria-label="Close"]'
+          );
+          if (target) {
+            e.preventDefault();
+            target.focus({ preventScroll: true });
+          }
+        }}
+      >
         <DrawerHeader>
           <DrawerTitle>{title}</DrawerTitle>
         </DrawerHeader>
