@@ -45,8 +45,9 @@ try {
   await waitForServer(BASE_URL);
   const browser = await chromium.launch({
     headless: true,
-    executablePath:
-      'C:/Users/GNG/AppData/Local/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-win64/chrome-headless-shell.exe',
+    ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
+      ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH }
+      : {}),
   });
 
   const rows = [];

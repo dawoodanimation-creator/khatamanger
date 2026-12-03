@@ -11,20 +11,22 @@ import { Home } from './screens/Home';
 import { Settings } from './screens/Settings';
 import { CustomerForm } from './screens/CustomerForm';
 import { TransactionForm } from './screens/TransactionForm';
-import { Backup } from './screens/Backup';
-import { MonthlySummary } from './screens/MonthlySummary';
+import { PageLoading } from './components/PageLoading';
+const Backup = lazy(() => import('./screens/Backup').then(m => ({ default: m.Backup })));
+const MonthlySummary = lazy(() => import('./screens/MonthlySummary').then(m => ({ default: m.MonthlySummary })));
 import { ExpensesHome } from './screens/ExpensesHome';
-import { AccountingReports } from './screens/AccountingReports';
+const AccountingReports = lazy(() => import('./screens/AccountingReports').then(m => ({ default: m.AccountingReports })));
 const KitShowcase = import.meta.env.DEV
   ? lazy(() => import('./screens/KitShowcase').then(m => ({ default: m.KitShowcase })))
   : null;
 import { ExpenseForm } from './screens/ExpenseForm';
-import { ExpenseReports } from './screens/ExpenseReports';
-import { ExpenseCategoriesSettings } from './screens/ExpenseCategoriesSettings';
-import { ProductForm } from './screens/ProductForm';
-import { NewSale } from './screens/NewSale';
-import { SalesHistory } from './screens/SalesHistory';
-import { CustomersWorkspace, ItemsWorkspace } from './screens/DesktopWorkspaces';
+const ExpenseReports = lazy(() => import('./screens/ExpenseReports').then(m => ({ default: m.ExpenseReports })));
+const ExpenseCategoriesSettings = lazy(() => import('./screens/ExpenseCategoriesSettings').then(m => ({ default: m.ExpenseCategoriesSettings })));
+const ProductForm = lazy(() => import('./screens/ProductForm').then(m => ({ default: m.ProductForm })));
+const NewSale = lazy(() => import('./screens/NewSale').then(m => ({ default: m.NewSale })));
+const SalesHistory = lazy(() => import('./screens/SalesHistory').then(m => ({ default: m.SalesHistory })));
+import { CustomersWorkspace } from './screens/DesktopWorkspaces';
+const ItemsWorkspace = lazy(() => import('./screens/DesktopWorkspaces').then(m => ({ default: m.ItemsWorkspace })));
 import { DesktopDashboard } from './components/DesktopDashboard';
 import { DesktopSidebar } from './components/DesktopSidebar';
 import { BottomNav } from './components/BottomNav';
@@ -186,7 +188,7 @@ function AppShell() {
             </div>
           </div>
         ) : loadError && location.pathname !== '/settings/backup' ? <div className="page-content empty-state"><BookOpen/><h1>{t('loadError')}</h1><p>{t('previewStorageError')}</p><Link className="button button-primary" to="/settings/backup">{t('import')}</Link></div>
-          : <><Routes>
+          : <><Suspense fallback={<PageLoading />}><Routes>
             <Route path="/" element={useMode === 'expenses' && ledger.settings.onboarded ? <Navigate to="/expenses" replace/> : (isDesktop ? <DesktopDashboard/> : <Home/>)}/>
             <Route path="/settings" element={<Settings/>}/>
             <Route path="/summary" element={useMode === 'expenses' ? <Navigate to="/expenses/reports" replace/> : <MonthlySummary/>}/>
@@ -256,7 +258,7 @@ function AppShell() {
             <Route path="/expenses/:expenseId/edit" element={useMode === 'khata' ? <Navigate to="/" replace/> : <ExpenseForm/>}/>
             <Route path="/expenses/reports" element={useMode === 'khata' ? <Navigate to="/" replace/> : <ExpenseReports/>}/>
             <Route path="*" element={<div className="page-content empty-state"><h1>{t('notFound')}</h1><Link to="/" className="button button-primary">{t('home')}</Link></div>}/>
-          </Routes>
+          </Routes></Suspense>
           {!isTabletOrDesktop && ['/', '/items', '/sales', '/expenses', '/settings', '/summary', '/expenses/reports'].includes(location.pathname) && <BottomNav/>}
           {!onboardingDismissed && !ledger.settings.onboarded && ledger.customers.length === 0 && ledger.transactions.length === 0 && (ledger.expenses?.length ?? 0) === 0 && location.pathname === '/' && (
             <Onboarding onDismissed={() => setOnboardingDismissed(true)}/>

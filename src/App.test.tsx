@@ -150,7 +150,7 @@ test('backup upload validates first; cancellation keeps data; confirmation repla
   const user = userEvent.setup(); open('/settings/backup', seeded());
   const replacement = { ...emptyLedger(), settings: { language: 'ur' as const, darkMode: true } };
   const file = new File([encodeLedger(replacement)], 'khata.json', { type: 'application/json' });
-  const upload = screen.getByLabelText('Restore from backup file');
+  const upload = await screen.findByLabelText('Restore from backup file');
   await user.upload(upload, file);
   await screen.findByRole('dialog', { name: 'Replace current data?' });
   await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }));
