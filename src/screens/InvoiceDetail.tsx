@@ -23,6 +23,7 @@ import {
   DialogTitle,
   EmptyState,
   FilterChip,
+  Input,
   PageContainer,
 } from '@/components/ui';
 
@@ -67,6 +68,7 @@ export function InvoiceDetail() {
 
   const [paperSize, setPaperSize] = useState<PaperSize>('58mm');
   const [confirmVoid, setConfirmVoid] = useState(false);
+  const [voidText, setVoidText] = useState('');
 
   if (!isHydrated) return <PageLoading backTo="/invoices" />;
 
@@ -231,7 +233,7 @@ export function InvoiceDetail() {
             <div className="tw-mt-3 tw-border-t tw-border-dashed tw-border-slate-300 tw-pt-2 tw-text-center">
               <InvoiceBarcodeSvg value={invNumber} />
               <div className="tw-mt-1 tw-text-[11px] tw-text-slate-600">
-                {isUr ? 'خریداری کا شکریہ!' : 'Thank you for your business!'}
+                {t('invoiceThankYou')}
               </div>
             </div>
           </CardContent>
@@ -246,16 +248,16 @@ export function InvoiceDetail() {
               className="tw-inline-flex tw-min-h-[44px] tw-items-center tw-gap-2 tw-rounded-lg tw-bg-secondary tw-px-3 tw-text-sm tw-font-semibold tw-text-secondary-foreground tw-no-underline"
             >
               <Share2 className="tw-h-4 tw-w-4" aria-hidden="true" />
-              <span>{isUr ? 'شیئر' : 'Share'}</span>
+              <span>{t('shareLabel')}</span>
             </a>
             <Button onClick={() => window.print()}>
               <Printer className="tw-h-4 tw-w-4" aria-hidden="true" />
               <span>{t('print')} / PDF</span>
             </Button>
             {!sale.voidedAt && (
-              <Button variant="destructive" onClick={() => setConfirmVoid(true)}>
+              <Button variant="destructive" onClick={() => { setVoidText(''); setConfirmVoid(true); }}>
                 <Ban className="tw-h-4 tw-w-4" aria-hidden="true" />
-                <span>{isUr ? 'منسوخ' : 'Void'}</span>
+                <span>{t('voidLabel')}</span>
               </Button>
             )}
           </ActionBar>
@@ -265,25 +267,31 @@ export function InvoiceDetail() {
       <Dialog open={confirmVoid} onOpenChange={setConfirmVoid}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{isUr ? 'انوائس منسوخ کریں؟' : 'Void this invoice?'}</DialogTitle>
+            <DialogTitle>{t('voidInvoiceTitle')}</DialogTitle>
           </DialogHeader>
           <p className="tw-text-sm tw-text-muted-foreground">
-            {isUr
-              ? 'اس سے اسٹاک واپس ہو جائے گا اور کھاتہ بیلنس ایڈجسٹ ہو گا۔'
-              : 'This restores stock quantities and reverses any khata balance.'}
+            {t('voidInvoiceBody')}
           </p>
+          <Input
+            aria-label={t('typeVoidPlaceholder')}
+            placeholder={t('typeVoidPlaceholder')}
+            value={voidText}
+            onChange={e => setVoidText(e.target.value)}
+            dir="ltr"
+          />
           <DialogFooter>
             <Button variant="secondary" onClick={() => setConfirmVoid(false)}>
               {t('cancel')}
             </Button>
             <Button
               variant="destructive"
+              disabled={voidText.trim().toUpperCase() !== 'VOID'}
               onClick={async () => {
                 await voidSale(sale.id, 'Voided from invoice');
                 setConfirmVoid(false);
               }}
             >
-              {isUr ? 'منسوخ کریں' : 'Confirm Void'}
+              {t('confirmVoid')}
             </Button>
           </DialogFooter>
         </DialogContent>

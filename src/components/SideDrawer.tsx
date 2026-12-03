@@ -1,4 +1,4 @@
-import { useLocation, useNavigate } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import {
   BarChart3,
   BookOpen,
@@ -40,7 +40,6 @@ export function SideDrawer({
   const { t, language } = useI18n();
   const { ledger, updateSettings } = useLedger();
   const location = useLocation();
-  const navigate = useNavigate();
   const isUr = language === 'ur';
 
   const activeShop = getActiveShop(ledger);
@@ -53,52 +52,47 @@ export function SideDrawer({
     s => !s.deletedAt && !s.voidedAt && (s.shopId === activeShop.id || !s.shopId)
   ).length;
 
-  function go(to: string) {
-    onOpenChange(false);
-    navigate(to);
-  }
-
   const groups: Array<{
     title: string;
     items: Array<{ label: string; to: string; icon: typeof Home; badge?: string | number }>;
   }> = [
     {
-      title: isUr ? 'بنیادی' : 'MAIN',
+      title: t('drawerMain'),
       items: [
         { label: t('home'), to: '/', icon: Home },
         { label: t('customers'), to: '/customers', icon: Users, badge: ledger.customers.length || undefined },
         { label: t('newSale'), to: '/sales/new', icon: ShoppingCart },
-        { label: isUr ? 'نیا خرچ' : 'Add Expense', to: '/expenses/new', icon: PlusCircle },
+        { label: t('addExpenseLabel'), to: '/expenses/new', icon: PlusCircle },
       ],
     },
     {
-      title: isUr ? 'اسٹاک' : 'STOCK',
+      title: t('drawerStock'),
       items: [
         {
-          label: isUr ? 'آئٹمز اور اسٹاک' : 'Products & Stock',
+          label: t('productsAndStock'),
           to: '/items',
           icon: Package,
           badge: lowStockCount > 0 ? `${products.length} · ${lowStockCount}!` : products.length || undefined,
         },
-        { label: isUr ? 'اسٹاک ان / آؤٹ' : 'Stock Entry', to: '/stock/entry', icon: PlusCircle },
-        { label: isUr ? 'اسٹاک ہسٹری' : 'Stock Movements', to: '/stock/movements', icon: BookOpen },
-        { label: isUr ? 'بارکوڈ لیبلز' : 'Barcode labels', to: '/items/labels', icon: Printer },
+        { label: t('stockEntryTitle'), to: '/stock/entry', icon: PlusCircle },
+        { label: t('stockMovementsTitle'), to: '/stock/movements', icon: BookOpen },
+        { label: t('barcodeLabelsTitle'), to: '/items/labels', icon: Printer },
       ],
     },
     {
-      title: isUr ? 'رقم اور رپورٹس' : 'MONEY',
+      title: t('drawerMoney'),
       items: [
         { label: t('sales'), to: '/sales', icon: ReceiptText, badge: salesCount || undefined },
-        { label: isUr ? 'انوائسز' : 'Invoices', to: '/invoices', icon: FileText },
-        { label: isUr ? 'ماہانہ خلاصہ' : 'Reports', to: '/summary', icon: BarChart3 },
-        { label: isUr ? 'اکاؤنٹنگ رپورٹس' : 'Accounting reports', to: '/accounting-reports', icon: BookOpen },
+        { label: t('invoicesTitle'), to: '/invoices', icon: FileText },
+        { label: t('monthlySummary'), to: '/summary', icon: BarChart3 },
+        { label: t('accountingReportsTitle'), to: '/accounting-reports', icon: BookOpen },
       ],
     },
     {
-      title: isUr ? 'ایپ' : 'APP',
+      title: t('drawerApp'),
       items: [
         { label: t('settings'), to: '/settings', icon: Settings },
-        { label: isUr ? 'بیک اپ اور ایکسپورٹ' : 'Backup & export', to: '/settings/backup', icon: Database },
+        { label: t('backupAndExport'), to: '/settings/backup', icon: Database },
       ],
     },
   ];
@@ -116,7 +110,7 @@ export function SideDrawer({
           </div>
         </SheetHeader>
 
-        <div className="tw-space-y-4 tw-pt-2">
+        <nav aria-label={t('more')} className="tw-space-y-4 tw-pt-2">
           {groups.map(group => (
             <div key={group.title} className="tw-space-y-1">
               <div className="tw-px-2 tw-text-[11px] tw-font-semibold tw-tracking-wider tw-text-muted-foreground">
@@ -126,11 +120,12 @@ export function SideDrawer({
                 const Icon = item.icon;
                 const active = location.pathname === item.to;
                 return (
-                  <button
+                  <Link
                     key={item.to}
-                    type="button"
-                    onClick={() => go(item.to)}
-                    className={`tw-flex tw-min-h-[44px] tw-w-full tw-items-center tw-justify-between tw-rounded-lg tw-px-2.5 tw-text-sm tw-font-medium tw-cursor-pointer ${
+                    to={item.to}
+                    onClick={() => onOpenChange(false)}
+                    aria-current={active ? 'page' : undefined}
+                    className={`tw-flex tw-min-h-[44px] tw-w-full tw-items-center tw-justify-between tw-rounded-lg tw-px-2.5 tw-text-sm tw-font-medium tw-no-underline ${
                       active
                         ? 'tw-bg-primary tw-text-primary-foreground'
                         : 'tw-text-foreground hover:tw-bg-muted'
@@ -143,7 +138,7 @@ export function SideDrawer({
                     {item.badge !== undefined && (
                       <Badge variant={active ? 'secondary' : 'muted'}>{item.badge}</Badge>
                     )}
-                  </button>
+                  </Link>
                 );
               })}
             </div>
@@ -173,7 +168,7 @@ export function SideDrawer({
               <span>{t('darkMode')}</span>
             </button>
           </div>
-        </div>
+        </nav>
       </SheetContent>
     </Sheet>
   );

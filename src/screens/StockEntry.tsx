@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { CheckCircle2, PackagePlus, Trash2 } from 'lucide-react';
+import { CheckCircle2, PackagePlus, RotateCcw, Trash2 } from 'lucide-react';
 import { Header } from '../components/Header';
 import { useI18n } from '../i18n';
 import { useLedger } from '../state/LedgerContext';
@@ -18,6 +18,7 @@ import {
   Checkbox,
   Combobox,
   DatePicker,
+  FilterChip,
   FormField,
   Input,
   PageContainer,
@@ -35,9 +36,17 @@ interface DraftLine {
 
 const DRAFT_KEY = 'khata.stock_entry_draft.v1';
 
+const OUT_REASONS: Array<{ value: StockMovementReason; labelEn: string; labelUr: string }> = [
+  { value: 'damaged', labelEn: 'Damaged', labelUr: 'خراب' },
+  { value: 'expired', labelEn: 'Expired', labelUr: 'ایکسپائر' },
+  { value: 'own_use', labelEn: 'Own use', labelUr: 'ذاتی استعمال' },
+  { value: 'lost', labelEn: 'Lost', labelUr: 'گمشدہ' },
+  { value: 'sample', labelEn: 'Sample', labelUr: 'نمونہ' },
+];
+
 export function StockEntry() {
-  const { language } = useI18n();
-  const { ledger, applyStockBatch } = useLedger();
+  const { t, language } = useI18n();
+  const { ledger, applyStockBatch, reverseStockBatch } = useLedger();
   const { prefs } = useUiPrefs();
   const [searchParams] = useSearchParams();
   const isUr = language === 'ur';
@@ -56,6 +65,9 @@ export function StockEntry() {
   );
   const [date, setDate] = useState(todayISO());
   const [reference, setReference] = useState('');
+  const [supplier, setSupplier] = useState('');
+  const [payMode, setPayMode] = useState<'paid' | 'later'>('paid');
+  const [billPhotoName, setBillPhotoName] = useState('');
   const [reason, setReason] = useState<StockMovementReason>(
     initialType === 'out' ? 'damaged' : initialType === 'adjust' ? 'adjustment' : 'purchase'
   );
@@ -75,7 +87,13 @@ export function StockEntry() {
   });
   const [allowNegative, setAllowNegative] = useState(false);
   const [selectedProdId, setSelectedProdId] = useState('');
-  const [savedSummary, setSavedSummary] = useState<{ count: number; totalPaisa: number } | null>(null);
+  const [savedSummary, setSavedSummary] = useState<{
+    batchId: string;
+    count: number;
+    totalPaisa: number;
+    savedAtMs: number;
+    reversed: boolean;
+  } | null>(null);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -131,14 +149,25 @@ export function StockEntry() {
       setError(isUr ? 'اسٹاک منفی ہو رہا ہے — نیچے اجازت دیں' : 'Stock would go negative — check override below');
       return;
     }
+    const batchId = `se_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+    const fullNote = [
+      supplier.trim() ? `${t('supplierLabel')}: ${supplier.trim()}` : '',
+      entryType === 'in' ? (payMode === 'paid' ? t('paidNowLabel') : t('payLaterLabel')) : '',
+      billPhotoName ? `Bill: ${billPhotoName}` : '',
+      note.trim(),
+    ]
+      .filter(Boolean)
+      .join(' · ');
+
     const ok = await applyStockBatch({
+      batchId,
       shopId: activeShop.id,
       entryType,
       reason:
         entryType === 'in' ? 'purchase' : entryType === 'adjust' ? 'adjustment' : reason,
       date,
       reference: reference.trim() || undefined,
-      note: note.trim() || undefined,
+      note: fullNote || undefined,
       lines: lines.map(l => ({
         productId: l.productId,
         qty: l.qty,
@@ -150,20 +179,29 @@ export function StockEntry() {
       try {
         localStorage.removeItem(DRAFT_KEY);
       } catch {}
-      setSavedSummary({ count: lines.length, totalPaisa: totalCostPaisa });
+      setSavedSummary({
+        batchId,
+        count: lines.length,
+        totalPaisa: totalCostPaisa,
+        savedAtMs: Date.now(),
+        reversed: false,
+      });
     }
   }
 
   if (savedSummary) {
+    const canUndo = !savedSummary.reversed && Date.now() - savedSummary.savedAtMs < 10 * 60 * 1000;
     return (
       <>
-        <Header title={isUr ? 'اسٹاک اندراج' : 'Stock Entry'} backTo="/items" />
+        <Header title={t('stockEntryTitle')} backTo="/items" />
         <PageContainer className="tw-space-y-4">
           <Card>
             <CardContent className="tw-flex tw-flex-col tw-items-center tw-gap-3 tw-p-6 tw-text-center">
               <CheckCircle2 className="tw-h-12 tw-w-12 tw-text-primary" aria-hidden="true" />
               <h2 className="tw-m-0 tw-text-lg tw-font-bold">
-                {isUr ? 'اسٹاک اپ ڈیٹ ہو گیا!' : 'Stock updated!'}
+                {savedSummary.reversed
+                  ? t('reversedLabel')
+                  : isUr ? 'اسٹاک اپ ڈیٹ ہو گیا!' : 'Stock updated!'}
               </h2>
               <p className="tw-m-0 tw-text-sm tw-text-muted-foreground">
                 {savedSummary.count} {isUr ? 'آئٹمز' : 'items'}
@@ -172,6 +210,18 @@ export function StockEntry() {
                   : ''}
               </p>
               <div className="tw-flex tw-flex-wrap tw-justify-center tw-gap-2">
+                {canUndo && (
+                  <Button
+                    variant="destructive"
+                    onClick={async () => {
+                      const ok = await reverseStockBatch(savedSummary.batchId);
+                      if (ok) setSavedSummary({ ...savedSummary, reversed: true });
+                    }}
+                  >
+                    <RotateCcw className="tw-h-4 tw-w-4" aria-hidden="true" />
+                    <span>{t('undoEntryLabel')}</span>
+                  </Button>
+                )}
                 <Button
                   onClick={() => {
                     setLines([]);
@@ -184,7 +234,7 @@ export function StockEntry() {
                   {isUr ? 'آئٹمز دیکھیں' : 'View products'}
                 </Link>
                 <Link to="/stock/movements" className="button button-secondary">
-                  {isUr ? 'ہسٹری' : 'Movements'}
+                  {t('stockMovementsTitle')}
                 </Link>
               </div>
             </CardContent>
@@ -196,7 +246,7 @@ export function StockEntry() {
 
   return (
     <>
-      <Header title={isUr ? 'اسٹاک اندراج' : 'Stock Entry'} backTo="/items" />
+      <Header title={t('stockEntryTitle')} backTo="/items" />
       <PageContainer className="tw-space-y-4">
         <SegmentedControl
           ariaLabel="Entry type"
@@ -206,9 +256,9 @@ export function StockEntry() {
             setReason(v === 'out' ? 'damaged' : v === 'adjust' ? 'adjustment' : 'purchase');
           }}
           options={[
-            { value: 'in', label: isUr ? 'اسٹاک ان (خرید)' : 'Stock In' },
-            { value: 'out', label: isUr ? 'اسٹاک آؤٹ' : 'Stock Out' },
-            { value: 'adjust', label: isUr ? 'ایڈجسٹمنٹ' : 'Adjustment' },
+            { value: 'in', label: t('stockInLabel') },
+            { value: 'out', label: t('stockOutLabel') },
+            { value: 'adjust', label: t('adjustmentLabel') },
           ]}
         />
 
@@ -225,12 +275,57 @@ export function StockEntry() {
                 placeholder="BILL-101"
               />
             </FormField>
-            <FormField label={isUr ? 'نوٹ' : 'Note'} htmlFor="se-note" className="sm:tw-col-span-2">
+            {entryType === 'in' && (
+              <>
+                <FormField label={t('supplierLabel')} htmlFor="se-supplier">
+                  <Input
+                    id="se-supplier"
+                    value={supplier}
+                    onChange={e => setSupplier(e.target.value)}
+                    placeholder={isUr ? 'سپلائر کا نام' : 'Supplier name'}
+                  />
+                </FormField>
+                <FormField label={t('paidNowLabel')}>
+                  <div className="tw-flex tw-gap-2">
+                    <FilterChip active={payMode === 'paid'} onClick={() => setPayMode('paid')}>
+                      {t('paidNowLabel')}
+                    </FilterChip>
+                    <FilterChip active={payMode === 'later'} onClick={() => setPayMode('later')}>
+                      {t('payLaterLabel')}
+                    </FilterChip>
+                  </div>
+                </FormField>
+              </>
+            )}
+            {(entryType === 'out' || entryType === 'adjust') && (
+              <FormField label={t('reasonLabel')} className="sm:tw-col-span-2">
+                <div className="tw-flex tw-flex-wrap tw-gap-2">
+                  {OUT_REASONS.map(r => (
+                    <FilterChip
+                      key={r.value}
+                      active={reason === r.value}
+                      onClick={() => setReason(r.value)}
+                    >
+                      {isUr ? r.labelUr : r.labelEn}
+                    </FilterChip>
+                  ))}
+                </div>
+              </FormField>
+            )}
+            <FormField label={isUr ? 'نوٹ' : 'Note'} htmlFor="se-note">
               <Input
                 id="se-note"
                 value={note}
                 onChange={e => setNote(e.target.value)}
                 placeholder={isUr ? 'اختیاری تفصیل' : 'Optional note'}
+              />
+            </FormField>
+            <FormField label={t('billPhotoLabel')} htmlFor="se-photo">
+              <Input
+                id="se-photo"
+                type="file"
+                accept="image/*"
+                onChange={e => setBillPhotoName(e.target.files?.[0]?.name || '')}
               />
             </FormField>
           </CardContent>
@@ -338,10 +433,10 @@ export function StockEntry() {
           </div>
           <Button onClick={() => void handleSave()} disabled={lines.length === 0}>
             {entryType === 'in'
-              ? `${isUr ? 'اسٹاک شامل کریں' : 'Add'} ${totalQty} · ${formatMoney(totalCostPaisa, 'Rs', prefs.numberFormat)}`
+              ? `${t('stockInLabel')} (${totalQty}) · ${formatMoney(totalCostPaisa, 'Rs', prefs.numberFormat)}`
               : entryType === 'out'
-                ? `${isUr ? 'اسٹاک نکالیں' : 'Stock Out'} (${totalQty})`
-                : `${isUr ? 'ایڈجسٹ کریں' : 'Save Adjustment'}`}
+                ? `${t('stockOutLabel')} (${totalQty})`
+                : t('adjustmentLabel')}
           </Button>
         </ActionBar>
       </PageContainer>

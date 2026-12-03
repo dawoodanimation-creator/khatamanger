@@ -1,5 +1,6 @@
 import { DEFAULT_SHOP_ID, type Ledger } from '../models/ledger';
 import { migrateLedgerToV4 } from './migrationV4';
+import { backfillSaleInvoiceNumbers } from './invoiceNumber';
 import type { Sale } from '../models/sale';
 
 /**
@@ -13,11 +14,13 @@ export function migrateLedgerToV5(ledger: Ledger): Ledger {
   const activeShopId = v4Ledger.activeShopId || primaryShopId;
 
   const rawSales: Sale[] = Array.isArray(v4Ledger.sales) ? v4Ledger.sales : [];
-  const sales: Sale[] = rawSales.map(s => ({
-    ...s,
-    shopId: s.shopId || activeShopId,
-    updatedAt: s.updatedAt || s.createdAt || new Date().toISOString(),
-  }));
+  const sales: Sale[] = backfillSaleInvoiceNumbers(
+    rawSales.map(s => ({
+      ...s,
+      shopId: s.shopId || activeShopId,
+      updatedAt: s.updatedAt || s.createdAt || new Date().toISOString(),
+    }))
+  );
 
   return {
     ...v4Ledger,

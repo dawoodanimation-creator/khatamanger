@@ -6,6 +6,7 @@ export type StockOutReason =
   | 'own_use'
   | 'returned_to_supplier'
   | 'lost'
+  | 'sample'
   | 'other'
   | 'adjustment';
 

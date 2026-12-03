@@ -23,4 +23,5 @@
 - `07bfb58`, `2993c96`, `3c4e119`, `3093764`: Route-level lazy loading + SW precache + offline fix
 - `b251cbf`: A. Step 8 — Invoices (`/invoices`, `/invoices/:invoiceId`, `/sales/:saleId/receipt`, sequential `INV-YYYY-NNNN`)
 - `9f04037`: B. Step 4 — Side drawer (`SideDrawer.tsx` + `Header.tsx`)
-- C. Step 5 — Stock Entry (`/stock/entry`, `/stock/movements`, `applyStockEntryBatch`)
+- `3580dfa`: C. Step 5 — Stock Entry (`/stock/entry`, `/stock/movements`, `applyStockEntryBatch`)
+- Fix Round (pre-Step 6): Atomic `invoiceNumber` assignment & `migrationV5` backfill, typed `"VOID"` confirm in `InvoiceDetail`, Stock Entry Reason/Supplier/Pay/Bill Photo/10-min Undo + `reverseStockBatch`, `SideDrawer` `<Link>` + i18n keys, 60-check new routes matrix

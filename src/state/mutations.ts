@@ -587,6 +587,7 @@ export interface StockEntryBatchLine {
  * For Stock In with unitCostPaisa > 0, updates product costPricePaisa using weighted average.
  */
 export interface StockEntryBatchInput {
+  batchId?: string;
   shopId?: string;
   entryType: 'in' | 'out' | 'adjust';
   reason: import('../models/stockMovement').StockMovementReason;
@@ -606,7 +607,7 @@ export function applyStockEntryBatch(
   const shopId = input.shopId || ledger.activeShopId || ledger.shops?.[0]?.id || DEFAULT_SHOP_ID;
   const now = new Date().toISOString();
   const entryDate = input.date || now.slice(0, 10);
-  const batchId = `se_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+  const batchId = input.batchId || `se_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
 
   const products = [...(ledger.products ?? [])];
   const newMovements: StockMovement[] = [];
@@ -656,6 +657,40 @@ export function applyStockEntryBatch(
   const nextMovements = [...(ledger.stockMovements ?? []), ...newMovements];
   const updatedProducts = syncProductsStock(products, nextMovements);
 
+  return {
+    ...ledger,
+    products: updatedProducts,
+    stockMovements: nextMovements,
+  };
+}
+
+/**
+ * Reverses all StockMovements belonging to a batch refId by creating opposite movements.
+ */
+export function reverseStockBatch(ledger: Ledger, refId: string): Ledger {
+  const existing = ledger.stockMovements ?? [];
+  const targets = existing.filter(m => m.refId === refId);
+  if (targets.length === 0) return ledger;
+
+  const alreadyReversed = existing.some(m => m.refId === `rev_${refId}`);
+  if (alreadyReversed) return ledger;
+
+  const now = new Date().toISOString();
+  const today = now.slice(0, 10);
+  const reversals: StockMovement[] = targets.map((m, i) => ({
+    id: `sm_rev_${refId}_${i}`,
+    productId: m.productId,
+    shopId: m.shopId,
+    qty: -m.qty,
+    reason: 'adjustment',
+    refId: `rev_${refId}`,
+    note: `Reversal of ${refId}`,
+    date: today,
+    createdAt: now,
+  }));
+
+  const nextMovements = [...existing, ...reversals];
+  const updatedProducts = syncProductsStock(ledger.products ?? [], nextMovements);
   return {
     ...ledger,
     products: updatedProducts,
