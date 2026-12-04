@@ -10,19 +10,19 @@ import { ActiveSectionProvider, useActiveSection } from './state/ActiveSectionCo
 import { ModeSegmentedSwitch } from './components/ModeSegmentedSwitch';
 import { themeVariables, tokens } from './theme/tokens';
 import { Home } from './screens/Home';
-import { Settings } from './screens/Settings';
-import { CustomerForm } from './screens/CustomerForm';
-import { TransactionForm } from './screens/TransactionForm';
+const Settings = lazy(() => import('./screens/Settings').then(m => ({ default: m.Settings })));
+const CustomerForm = lazy(() => import('./screens/CustomerForm').then(m => ({ default: m.CustomerForm })));
+const TransactionForm = lazy(() => import('./screens/TransactionForm').then(m => ({ default: m.TransactionForm })));
 import { PageLoading } from './components/PageLoading';
 import { LazyErrorBoundary } from './components/LazyErrorBoundary';
 const Backup = lazy(() => import('./screens/Backup').then(m => ({ default: m.Backup })));
 const MonthlySummary = lazy(() => import('./screens/MonthlySummary').then(m => ({ default: m.MonthlySummary })));
-import { ExpensesHome } from './screens/ExpensesHome';
+const ExpensesHome = lazy(() => import('./screens/ExpensesHome').then(m => ({ default: m.ExpensesHome })));
 const AccountingReports = lazy(() => import('./screens/AccountingReports').then(m => ({ default: m.AccountingReports })));
 const KitShowcase = import.meta.env.DEV
   ? lazy(() => import('./screens/KitShowcase').then(m => ({ default: m.KitShowcase })))
   : null;
-import { ExpenseForm } from './screens/ExpenseForm';
+const ExpenseForm = lazy(() => import('./screens/ExpenseForm').then(m => ({ default: m.ExpenseForm })));
 const ExpenseReports = lazy(() => import('./screens/ExpenseReports').then(m => ({ default: m.ExpenseReports })));
 const ExpenseCategoriesSettings = lazy(() => import('./screens/ExpenseCategoriesSettings').then(m => ({ default: m.ExpenseCategoriesSettings })));
 const ProductForm = lazy(() => import('./screens/ProductForm').then(m => ({ default: m.ProductForm })));
@@ -30,7 +30,7 @@ const NewSale = lazy(() => import('./screens/NewSale').then(m => ({ default: m.N
 const NewPurchase = lazy(() => import('./screens/NewPurchase').then(m => ({ default: m.NewPurchase })));
 const Suppliers = lazy(() => import('./screens/Suppliers').then(m => ({ default: m.Suppliers })));
 const SalesHistory = lazy(() => import('./screens/SalesHistory').then(m => ({ default: m.SalesHistory })));
-import { CustomersWorkspace } from './screens/DesktopWorkspaces';
+const CustomersWorkspace = lazy(() => import('./screens/DesktopWorkspaces').then(m => ({ default: m.CustomersWorkspace })));
 const ItemsWorkspace = lazy(() => import('./screens/DesktopWorkspaces').then(m => ({ default: m.ItemsWorkspace })));
 import { DesktopDashboard } from './components/DesktopDashboard';
 import { DesktopSidebar } from './components/DesktopSidebar';

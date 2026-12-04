@@ -27,7 +27,6 @@ import {
   MonitorDown,
 } from 'lucide-react';
 import { Link } from 'react-router';
-import { Backup } from './Backup';
 import { ReviewControls } from '../components/ReviewControls';
 import { DemoBanner } from '../components/DemoBanner';
 import { BottomSheet } from '../components/BottomSheet';
@@ -611,8 +610,7 @@ export function Settings() {
         </div>
       </section>
 
-      {/* Embedded hidden Backup? No, /settings/backup route handles full Backup & CSV */}
-      {false && <Backup embedded />}
+      {/* /settings/backup route handles full Backup & CSV */}
 
       {/* Profile Bottom Sheet */}
       {showProfileSheet && (

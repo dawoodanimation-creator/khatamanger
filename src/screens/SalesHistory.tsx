@@ -161,7 +161,7 @@ export function SalesHistory() {
             >
               <Download size={18} aria-hidden="true" />
             </button>
-            <Link to="/sales/new" className={buttonVariants({ variant: 'default', size: 'sm' })}>
+            <Link to="/sales/new" className={buttonVariants({ variant: 'default', size: 'default' })}>
               <Plus size={16} aria-hidden="true" />
               <span>{t('newSale')}</span>
             </Link>

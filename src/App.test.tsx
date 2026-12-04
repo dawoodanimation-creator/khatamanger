@@ -68,18 +68,18 @@ describe('complete customer flow', () => {
   test('validates, saves, records credit/payment and persists after remount', async () => {
     const user = userEvent.setup(); const app = open();
     await user.click(screen.getByRole('link', { name: 'Add customer' }));
-    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await user.click(await screen.findByRole('button', { name: 'Save' }));
     expect(screen.getByText('Enter a name (up to 100 characters).')).toBeTruthy();
     await user.type(screen.getByLabelText('Name'), 'Ali');
     await user.type(screen.getByLabelText('Phone'), '03001234567');
     await user.click(screen.getByRole('button', { name: 'Save' }));
     await user.click(await screen.findByRole('link', { name: /Ali/ }));
-    await user.click(screen.getByRole('link', { name: 'Udhaar Diya' }));
-    await user.type(screen.getByLabelText('Amount (Rs)'), '100.10');
+    await user.click(await screen.findByRole('link', { name: 'Udhaar Diya' }));
+    await user.type(await screen.findByLabelText('Amount (Rs)'), '100.10');
     await user.click(screen.getByRole('button', { name: 'Save udhaar' }));
     await waitFor(() => expect(within(document.querySelector('.customer-summary')!).getByText('Rs 100.10')).toBeTruthy());
     await user.click(screen.getByRole('link', { name: 'Payment Mili' }));
-    await user.type(screen.getByLabelText('Amount (Rs)'), '150.10');
+    await user.type(await screen.findByLabelText('Amount (Rs)'), '150.10');
     await user.click(screen.getByRole('button', { name: 'Save payment' }));
     await waitFor(() => expect(within(document.querySelector('.customer-summary')!).getByText('You owe')).toBeTruthy());
     expect(screen.queryByRole('region', { name: 'Send balance reminder' })).toBeNull();
@@ -133,7 +133,7 @@ test('reminder dialog contains the exact message and functional share URLs', asy
 
 test('demo load and reset ask before replacing records and preserve settings', async () => {
   const user = userEvent.setup(); open('/settings');
-  await user.click(screen.getByRole('switch', { name: 'Dark mode' }));
+  await user.click(await screen.findByRole('switch', { name: 'Dark mode' }));
   await user.click(screen.getByRole('button', { name: 'Load demo data' }));
   await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }));
   expect(readLedger(localStorage).customers).toEqual([]);
@@ -225,7 +225,7 @@ test('a huge accepted balance shows an entry-specific range warning and blocks a
   const data = seeded();
   data.transactions = Array.from({ length: 9008 }, (_, i) => ({ ...data.transactions[0], id: String(i), amountPaisa: i === 9007 ? 199254749998 : 999999999999 }));
   const user = userEvent.setup(); open('/customer/ali/credit', data);
-  await user.type(screen.getByLabelText('Amount (Rs)'), '0.01');
+  await user.type(await screen.findByLabelText('Amount (Rs)'), '0.01');
   expect(screen.getByText('This amount would put the balance beyond this preview’s exact number range. No change has been saved.')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Save udhaar' }).hasAttribute('disabled')).toBe(true);
   expect(readLedger(localStorage).transactions).toHaveLength(9008);
