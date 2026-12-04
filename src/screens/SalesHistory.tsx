@@ -3,6 +3,8 @@ import { Link } from 'react-router';
 import { Button, buttonVariants } from '../components/ui/button';
 import { Plus, Download, Printer, Ban, TrendingUp, MoreVertical, Search } from 'lucide-react';
 import { Input } from '../components/ui/input';
+import { Card } from '../components/ui/card';
+import { FilterChip } from '../components/ui/filter-chip';
 import { Header } from '../components/Header';
 import { Modal } from '../components/Modal';
 import { BottomSheet } from '../components/BottomSheet';
@@ -181,15 +183,14 @@ export function SalesHistory() {
               ['custom', t('customRange')],
             ] as const
           ).map(([id, label]) => (
-            <button
+            <FilterChip
               key={id}
-              type="button"
-              className={`filter-chip ${range === id ? 'filter-chip-active' : ''}`}
-              style={{ minHeight: '44px', height: '44px' }}
+              active={range === id}
+              className="tw-min-h-[44px]"
               onClick={() => setRange(id)}
             >
               {label}
-            </button>
+            </FilterChip>
           ))}
         </div>
 
@@ -197,11 +198,11 @@ export function SalesHistory() {
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
             <div className="form-field">
               <label htmlFor="sales-from">{t('fromDate')}</label>
-              <input id="sales-from" type="date" className="form-control-input" value={customFrom} onChange={e => setCustomFrom(e.target.value)} />
+              <Input id="sales-from" type="date" value={customFrom} onChange={e => setCustomFrom(e.target.value)} />
             </div>
             <div className="form-field">
               <label htmlFor="sales-to">{t('toDate')}</label>
-              <input id="sales-to" type="date" className="form-control-input" value={customTo} onChange={e => setCustomTo(e.target.value)} />
+              <Input id="sales-to" type="date" value={customTo} onChange={e => setCustomTo(e.target.value)} />
             </div>
           </div>
         )}
@@ -229,21 +230,20 @@ export function SalesHistory() {
                 ['voided', t('voidLabel')],
               ] as const
             ).map(([id, label]) => (
-              <button
+              <FilterChip
                 key={id}
-                type="button"
-                className={`filter-chip ${statusFilter === id ? 'filter-chip-active' : ''}`}
+                active={statusFilter === id}
                 onClick={() => setStatusFilter(id)}
               >
                 {label}
-              </button>
+              </FilterChip>
             ))}
           </div>
         </div>
 
         {/* KPI Grid */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '10px' }}>
-          <div className="v3-card" style={{ padding: '14px' }}>
+          <Card className="tw-p-3.5">
             <span className="text-xs text-muted">{t('salesLabel')}</span>
             <strong className="amount-nowrap" style={{ display: 'block', fontSize: '18px', color: 'var(--color-primary)', marginTop: '2px' }} dir="ltr">
               {formatMoney(summary.totalSales, 'Rs', prefs.numberFormat)}
@@ -251,14 +251,14 @@ export function SalesHistory() {
             <span className="text-xs text-muted" dir="ltr">
               {summary.billCount} {t('billsCountLabel')}
             </span>
-          </div>
-          <div className="v3-card" style={{ padding: '14px' }}>
+          </Card>
+          <Card className="tw-p-3.5">
             <span className="text-xs text-muted">{t('grossProfit')}</span>
             <strong className="amount-nowrap" style={{ display: 'block', fontSize: '18px', color: 'var(--color-payable)', marginTop: '2px' }} dir="ltr">
               {formatMoney(summary.grossProfit, 'Rs', prefs.numberFormat)}
             </strong>
-          </div>
-          <div className="v3-card" style={{ padding: '14px' }}>
+          </Card>
+          <Card className="tw-p-3.5">
             <span className="text-xs text-muted">{t('cashVsKhata')}</span>
             <div style={{ display: 'grid', gap: '2px', marginTop: '4px', fontSize: '12px' }}>
               <div className="flex items-center justify-between gap-2">
@@ -270,18 +270,18 @@ export function SalesHistory() {
                 <strong className="amount-nowrap" style={{ color: 'var(--color-owed)' }} dir="ltr">{formatMoney(summary.khataPosted, 'Rs', prefs.numberFormat)}</strong>
               </div>
             </div>
-          </div>
-          <div className="v3-card" style={{ padding: '14px' }}>
+          </Card>
+          <Card className="tw-p-3.5">
             <span className="text-xs text-muted">{t('discountsLabel')}</span>
             <strong className="amount-nowrap" style={{ display: 'block', fontSize: '18px', marginTop: '2px' }} dir="ltr">
               {formatMoney(summary.totalDiscounts, 'Rs', prefs.numberFormat)}
             </strong>
-          </div>
+          </Card>
         </div>
 
         {/* Top Selling Items */}
         {summary.topItems.length > 0 && (
-          <section className="v3-card" style={{ padding: '14px' }}>
+          <Card className="tw-p-3.5">
             <h2 style={{ fontSize: '15px', fontWeight: 700, marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
               <TrendingUp size={16} aria-hidden="true" />
               <span>{t('topSellingItems')}</span>
@@ -294,14 +294,14 @@ export function SalesHistory() {
                 </div>
               ))}
             </div>
-          </section>
+          </Card>
         )}
 
         {/* Sales List */}
         {filteredSales.length === 0 ? (
-          <div className="v3-card text-center" style={{ padding: '28px' }}>
+          <Card className="tw-p-7 tw-text-center">
             <p className="text-muted">{t('noSalesInRange')}</p>
-          </div>
+          </Card>
         ) : (
           <div style={{ display: 'grid', gap: '10px' }}>
             {filteredSales.map((sale, idx) => {
@@ -323,16 +323,9 @@ export function SalesHistory() {
                 : '';
 
               return (
-                <div
+                <Card
                   key={sale.id}
-                  className="v3-card"
-                  style={{
-                    padding: '12px 14px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: '10px',
-                  }}
+                  className="tw-flex tw-items-center tw-justify-between tw-gap-2.5 tw-px-3.5 tw-py-3"
                 >
                   <div style={{ minWidth: 0, flex: 1 }}>
                     <div className="flex items-center gap-2 flex-wrap">
@@ -379,7 +372,7 @@ export function SalesHistory() {
                   >
                     <MoreVertical size={18} aria-hidden="true" />
                   </button>
-                </div>
+                </Card>
               );
             })}
           </div>
@@ -442,9 +435,8 @@ export function SalesHistory() {
           <div style={{ display: 'grid', gap: '10px' }}>
             <div className="form-field">
               <label htmlFor="void-confirm-input">VOID</label>
-              <input
+              <Input
                 id="void-confirm-input"
-                className="form-control-input"
                 value={voidTyped}
                 onChange={e => setVoidTyped(e.target.value)}
                 placeholder="VOID"
@@ -454,9 +446,8 @@ export function SalesHistory() {
             </div>
             <div className="form-field">
               <label htmlFor="void-reason-input">{t('reason')}</label>
-              <input
+              <Input
                 id="void-reason-input"
-                className="form-control-input"
                 value={voidReason}
                 onChange={e => setVoidReason(e.target.value)}
                 placeholder={t('optionalNote')}
