@@ -22,6 +22,9 @@ import { BottomSheet } from '../components/BottomSheet';
 import { Modal } from '../components/Modal';
 import { Button, buttonVariants } from '../components/ui/button';
 import { Badge } from '../components/ui/badge';
+import { Card } from '../components/ui/card';
+import { FilterChip } from '../components/ui/filter-chip';
+import { Input } from '../components/ui/input';
 import { useI18n } from '../i18n';
 import { useLedger } from '../state/LedgerContext';
 import { useUiPrefs } from '../state/UiPrefsContext';
@@ -535,9 +538,9 @@ export function NewSale() {
 
         {/* 2-Column Scrollable POS Product Grid */}
         {matchingProducts.length === 0 ? (
-          <div className="v3-card text-center" style={{ padding: '24px' }}>
+          <Card className="tw-p-6 tw-text-center">
             <p className="text-muted text-sm">{t('noMatches')}</p>
-          </div>
+          </Card>
         ) : (
           <div className="pos-product-grid" aria-label={t('selectProduct')}>
             {matchingProducts.map(p => {
@@ -546,9 +549,9 @@ export function NewSale() {
               const pal = getAvatarPalette(p.name, ledger.settings.darkMode);
 
               return (
-                <div
+                <Card
                   key={p.id}
-                  className={`pos-product-tile v3-card ${inCart ? 'is-in-cart' : ''}`}
+                  className={`pos-product-tile ${inCart ? 'is-in-cart' : ''}`}
                 >
                   <button
                     type="button"
@@ -619,7 +622,7 @@ export function NewSale() {
                       </button>
                     </div>
                   )}
-                </div>
+                </Card>
               );
             })}
           </div>
@@ -721,9 +724,8 @@ export function NewSale() {
                     {line.productId ? (
                       <strong style={{ fontSize: '14px' }}>{line.name}</strong>
                     ) : (
-                      <input
-                        className="form-control-input"
-                        style={{ minHeight: '44px', flex: 1 }}
+                      <Input
+                        className="tw-flex-1"
                         value={line.name}
                         onChange={e =>
                           setCart(prev => prev.map(l => (l.id === line.id ? { ...l, name: e.target.value } : l)))
@@ -794,13 +796,12 @@ export function NewSale() {
 
                     <div className="form-field">
                       <label style={{ fontSize: '11px' }}>{t('unitPrice')}</label>
-                      <input
+                      <Input
                         type="number"
                         step="any"
                         min="0"
                         dir="ltr"
-                        className="form-control-input"
-                        style={{ minHeight: '44px', padding: '4px 8px' }}
+                        className="tw-px-2 tw-py-1"
                         value={(line.unitPricePaisa / 100).toString()}
                         onChange={e => {
                           const paisa = Math.max(0, Math.round((parseFloat(e.target.value) || 0) * 100));
@@ -813,13 +814,12 @@ export function NewSale() {
 
                     <div className="form-field">
                       <label style={{ fontSize: '11px' }}>{t('lineDiscount')}</label>
-                      <input
+                      <Input
                         type="number"
                         step="any"
                         min="0"
                         dir="ltr"
-                        className="form-control-input"
-                        style={{ minHeight: '44px', padding: '4px 8px' }}
+                        className="tw-px-2 tw-py-1"
                         value={line.discountPaisa ? (line.discountPaisa / 100).toString() : ''}
                         placeholder="0"
                         onChange={e => {
@@ -849,13 +849,12 @@ export function NewSale() {
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
               <div className="form-field">
                 <label htmlFor="sale-overall-discount">{t('overallDiscount')}</label>
-                <input
+                <Input
                   id="sale-overall-discount"
                   type="number"
                   min="0"
                   step="any"
                   dir="ltr"
-                  className="form-control-input"
                   value={overallDiscountRs}
                   onChange={e => setOverallDiscountRs(e.target.value)}
                   placeholder="0"
@@ -864,10 +863,9 @@ export function NewSale() {
 
               <div className="form-field">
                 <label htmlFor="sale-note">{t('note')}</label>
-                <input
+                <Input
                   id="sale-note"
                   type="text"
-                  className="form-control-input"
                   value={note}
                   onChange={e => setNote(e.target.value)}
                   placeholder={t('optionalNote')}
@@ -891,15 +889,14 @@ export function NewSale() {
                     ['partial', t('partialPayment')],
                   ] as const
                 ).map(([method, label]) => (
-                  <button
+                  <FilterChip
                     key={method}
-                    type="button"
-                    className={`filter-chip ${paymentMethod === method ? 'filter-chip-active' : ''}`}
-                    style={{ minHeight: '44px', height: '44px' }}
+                    active={paymentMethod === method}
+                    className="tw-min-h-[44px]"
                     onClick={() => setPaymentMethod(method)}
                   >
                     {label}
-                  </button>
+                  </FilterChip>
                 ))}
               </div>
             </div>
@@ -945,13 +942,12 @@ export function NewSale() {
                 </div>
                 <div className="form-field">
                   <label htmlFor="sale-tendered-rs">{t('tenderedRs')}</label>
-                  <input
+                  <Input
                     id="sale-tendered-rs"
                     type="number"
                     min="0"
                     step="any"
                     dir="ltr"
-                    className="form-control-input"
                     value={tenderedRs}
                     onChange={e => setTenderedRs(e.target.value)}
                     placeholder={String(Math.round(totalPaisa / 100))}
@@ -967,10 +963,9 @@ export function NewSale() {
                     <label htmlFor="sale-customer">{t('customerLabel')} *</label>
                     <select
                       id="sale-customer"
-                      className="form-control-input"
+                      className="tw-flex tw-min-h-[44px] tw-w-full tw-rounded-md tw-border tw-border-input tw-bg-background tw-px-2.5 tw-text-sm tw-text-foreground"
                       value={customerId}
                       onChange={e => setCustomerId(e.target.value)}
-                      style={{ background: 'var(--color-surface)', color: 'var(--color-text)', padding: '0 10px' }}
                     >
                       <option value="">{t('selectCustomerPrompt')}</option>
                       {shopCustomers.map(c => (
@@ -995,26 +990,25 @@ export function NewSale() {
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', alignItems: 'center' }}>
                     <div className="form-field">
                       <label htmlFor="sale-paid-now">{t('paidNowRs')}</label>
-                      <input
+                      <Input
                         id="sale-paid-now"
                         type="number"
                         min="0"
                         step="any"
                         dir="ltr"
-                        className="form-control-input"
                         value={paidNowRs}
                         onChange={e => setPaidNowRs(e.target.value)}
                         placeholder="0"
                       />
                     </div>
-                    <div className="v3-card" style={{ padding: '10px 12px', background: 'var(--color-owed-soft)' }}>
+                    <Card className="tw-px-3 tw-py-2.5" style={{ background: 'var(--color-owed-soft)' }}>
                       <span style={{ fontSize: '12px', color: 'var(--color-muted)', display: 'block' }}>
                         {t('toKhataRemainder')}
                       </span>
                       <strong className="amount-nowrap" style={{ color: 'var(--color-owed)' }} dir="ltr">
                         {formatMoney(khataRemainderPaisa, 'Rs', prefs.numberFormat)}
                       </strong>
-                    </div>
+                    </Card>
                   </div>
                 )}
               </div>
@@ -1038,9 +1032,8 @@ export function NewSale() {
           <div style={{ display: 'grid', gap: '12px' }}>
             <div className="form-field">
               <label htmlFor="qc-name">{t('name')}</label>
-              <input
+              <Input
                 id="qc-name"
-                className="form-control-input"
                 value={quickCustName}
                 onChange={e => setQuickCustName(e.target.value)}
                 autoFocus
@@ -1048,9 +1041,8 @@ export function NewSale() {
             </div>
             <div className="form-field">
               <label htmlFor="qc-phone">{t('phone')}</label>
-              <input
+              <Input
                 id="qc-phone"
-                className="form-control-input"
                 value={quickCustPhone}
                 onChange={e => setQuickCustPhone(e.target.value)}
                 dir="ltr"
