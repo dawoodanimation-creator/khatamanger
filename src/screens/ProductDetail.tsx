@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, Link } from 'react-router';
 import { Button, buttonVariants } from '../components/ui/button';
+import { Card } from '../components/ui/card';
+import { Input } from '../components/ui/input';
 import {
   Edit2,
   Trash2,
@@ -211,16 +213,7 @@ export function ProductDetail() {
 
       <div className="page-content v3-page-content" style={{ paddingBottom: '96px' }}>
         {/* Product Hero Info */}
-        <div
-          className="v3-card"
-          style={{
-            padding: '16px',
-            marginBottom: '14px',
-            display: 'flex',
-            gap: '14px',
-            alignItems: 'center',
-          }}
-        >
+        <Card className="tw-p-4 tw-mb-3.5 tw-flex tw-gap-3.5 tw-items-center">
           <div
             style={{
               width: '68px',
@@ -264,15 +257,12 @@ export function ProductDetail() {
               {product.sku && <span>SKU: {product.sku}</span>}
             </div>
           </div>
-        </div>
+        </Card>
 
         {/* Stock Level Hero Card */}
-        <div
-          className="v3-card"
+        <Card
+          className="tw-p-5 tw-mb-3.5 tw-text-center"
           style={{
-            padding: '20px',
-            marginBottom: '14px',
-            textAlign: 'center',
             backgroundColor: heroBg,
             border: heroBorder,
           }}
@@ -349,19 +339,10 @@ export function ProductDetail() {
               <span>{t('stockOut') || 'Stock Out'}</span>
             </Button>
           </div>
-        </div>
+        </Card>
 
         {/* Pricing Summary Card */}
-        <div
-          className="v3-card"
-          style={{
-            padding: '16px',
-            marginBottom: '20px',
-            display: 'grid',
-            gridTemplateColumns: '1fr 1fr',
-            gap: '12px',
-          }}
-        >
+        <Card className="tw-p-4 tw-mb-5 tw-grid tw-grid-cols-2 tw-gap-3">
           <div>
             <span style={{ fontSize: '12px', color: 'var(--color-muted)', display: 'block' }}>
               {t('salePrice') || 'Sale Price'}
@@ -379,7 +360,7 @@ export function ProductDetail() {
               {formatMoney(product.costPricePaisa, 'Rs')}
             </span>
           </div>
-        </div>
+        </Card>
 
         {/* Movement History Header & Filter */}
         <div className="flex items-center justify-between gap-2" style={{ marginBottom: '12px' }}>
@@ -392,18 +373,9 @@ export function ProductDetail() {
 
           <select
             aria-label={t('stockMovementHistory') || 'Filter movement history'}
-            className="form-control-input"
+            className="tw-flex tw-min-h-[44px] tw-w-auto tw-rounded-md tw-border tw-border-input tw-bg-background tw-px-2.5 tw-text-[13px] tw-text-foreground"
             value={movementFilter}
             onChange={e => setMovementFilter(e.target.value)}
-            style={{
-              width: 'auto',
-              minHeight: '44px',
-              height: '44px',
-              fontSize: '13px',
-              padding: '0 10px',
-              backgroundColor: 'var(--color-surface)',
-              color: 'var(--color-text)',
-            }}
           >
             <option value="all">{t('allReasons') || 'All Reasons'}</option>
             <option value="purchase">{t('reasonPurchase') || 'Purchase'}</option>
@@ -423,24 +395,17 @@ export function ProductDetail() {
 
         {/* Movement History List */}
         {filteredMovements.length === 0 ? (
-          <div className="v3-card text-center" style={{ padding: '24px', color: 'var(--color-muted)', fontSize: '14px' }}>
+          <Card className="tw-p-6 tw-text-center tw-text-sm" style={{ color: 'var(--color-muted)' }}>
             {t('noMovementsYet') || 'No stock movements recorded yet.'}
-          </div>
+          </Card>
         ) : (
           <div style={{ display: 'grid', gap: '8px' }}>
             {filteredMovements.map(m => {
               const isPositive = m.qty > 0;
               return (
-                <div
+                <Card
                   key={m.id}
-                  className="v3-card"
-                  style={{
-                    padding: '12px 14px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: '10px',
-                  }}
+                  className="tw-flex tw-items-center tw-justify-between tw-gap-2.5 tw-px-3.5 tw-py-3"
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
                     <span
@@ -495,7 +460,7 @@ export function ProductDetail() {
                   >
                     {isPositive ? `+${m.qty}` : `${m.qty}`} {product.unit}
                   </div>
-                </div>
+                </Card>
               );
             })}
           </div>
@@ -571,12 +536,11 @@ export function ProductDetail() {
               <label htmlFor="adjust-qty">
                 {t('quantity') || 'Quantity'} ({product.unit}) *
               </label>
-              <input
+              <Input
                 id="adjust-qty"
                 type="number"
                 min="0.01"
                 step="any"
-                className="form-control-input"
                 value={adjustQty}
                 onChange={e => setAdjustQty(e.target.value)}
                 placeholder="e.g. 10"
@@ -591,10 +555,9 @@ export function ProductDetail() {
               <label htmlFor="adjust-reason">{t('reason') || 'Reason'}</label>
               <select
                 id="adjust-reason"
-                className="form-control-input"
+                className="tw-flex tw-min-h-[44px] tw-w-full tw-rounded-md tw-border tw-border-input tw-bg-background tw-px-3 tw-text-sm tw-text-foreground"
                 value={adjustReason}
                 onChange={e => setAdjustReason(e.target.value as StockMovementReason)}
-                style={{ backgroundColor: 'var(--color-surface)', color: 'var(--color-text)', padding: '0 12px' }}
               >
                 {adjustType === 'add' ? (
                   <>
@@ -620,10 +583,9 @@ export function ProductDetail() {
             {/* Date */}
             <div className="form-field">
               <label htmlFor="adjust-date">{t('date') || 'Date'}</label>
-              <input
+              <Input
                 id="adjust-date"
                 type="date"
-                className="form-control-input"
                 value={adjustDate}
                 onChange={e => setAdjustDate(e.target.value)}
               />
@@ -632,10 +594,9 @@ export function ProductDetail() {
             {/* Note */}
             <div className="form-field">
               <label htmlFor="adjust-note">{t('notes') || 'Note'}</label>
-              <input
+              <Input
                 id="adjust-note"
                 type="text"
-                className="form-control-input"
                 value={adjustNote}
                 onChange={e => setAdjustNote(e.target.value)}
                 placeholder={t('optionalNote') || 'Optional note...'}
