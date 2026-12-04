@@ -1051,15 +1051,6 @@ bdi[dir=ltr], .reminder-message, .entry-amount { line-height: var(--type-line-bo
   animation: sheetSlideUp 180ms ease-out;
 }
 
-button,
-.btn,
-.choice-chip,
-
-button:active:not(:disabled),
-.btn:active:not(:disabled),
-.choice-chip:active:not(:disabled),
-
-
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
