@@ -13,6 +13,7 @@ button { cursor: pointer; }
 button, a, input { outline: none; }
 :focus-visible { outline: var(--layout-focus-width) solid var(--color-focus); outline-offset: var(--space-s1); }
 svg { flex-shrink: 0; width: var(--layout-icon-size); height: var(--layout-icon-size); }
+svg.lucide { stroke-width: 1.75; }
 h1,h2,p { margin: 0; }
 h1,h2 { font-weight: var(--type-weight-semibold); }
 bdi[dir=ltr] { font-family: var(--type-font-english); }
