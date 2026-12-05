@@ -171,3 +171,28 @@
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
+
+@keyframes check-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.65);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.tw-animate-check-pop {
+  animation: check-pop 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tw-animate-check-pop {
+    animation: none;
+  }
+}

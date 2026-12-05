@@ -78,7 +78,7 @@ function saveHeldBills(shopId: string, bills: HeldBill[]) {
 }
 
 export function NewSale() {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const { ledger, completeSale, saveCustomer, getProductPhoto } = useLedger();
   const { prefs } = useUiPrefs();
 
@@ -96,6 +96,7 @@ export function NewSale() {
   );
 
   const [search, setSearch] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [cart, setCart] = useState<CartLine[]>([]);
   const [overallDiscountRs, setOverallDiscountRs] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<SalePaymentMethod>('cash');
@@ -144,12 +145,25 @@ export function NewSale() {
   const [quickCustName, setQuickCustName] = useState('');
   const [quickCustPhone, setQuickCustPhone] = useState('');
 
+  const productCategories = useMemo(() => {
+    const set = new Set<string>();
+    for (const p of shopProducts) {
+      const cat = p.category?.trim();
+      if (cat) set.add(cat);
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [shopProducts]);
+
   const matchingProducts = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return shopProducts.slice(0, 24);
+    const filteredByCat =
+      selectedCategory === 'all'
+        ? shopProducts
+        : shopProducts.filter(p => (p.category?.trim() || '') === selectedCategory);
+    if (!q) return filteredByCat.slice(0, 24);
     const out: Product[] = [];
-    for (let i = 0; i < shopProducts.length; i++) {
-      const p = shopProducts[i];
+    for (let i = 0; i < filteredByCat.length; i++) {
+      const p = filteredByCat[i];
       if (
         p.name.toLowerCase().includes(q) ||
         (p.barcode && p.barcode.toLowerCase().includes(q)) ||
@@ -160,7 +174,7 @@ export function NewSale() {
       }
     }
     return out;
-  }, [shopProducts, search]);
+  }, [shopProducts, search, selectedCategory]);
 
   function addProductToCart(p: Product) {
     setCart(prev => {
@@ -366,45 +380,42 @@ export function NewSale() {
     return (
       <>
         <Header title={t('saleCompleted')} backTo="/sales" />
-        <div className="page-content v3-page-content" style={{ maxWidth: '540px', margin: '0 auto', textAlign: 'center', paddingTop: '32px' }}>
+        <div className="page-content v3-page-content tw-max-w-[520px] tw-mx-auto tw-text-center tw-pt-8">
           <div
-            style={{
-              width: '68px',
-              height: '68px',
-              borderRadius: '50%',
-              background: 'var(--color-payable-soft)',
-              color: 'var(--color-payable)',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              marginBottom: '14px',
-            }}
+            className="tw-animate-check-pop tw-inline-flex tw-items-center tw-justify-center tw-w-20 tw-h-20 tw-rounded-full tw-bg-emerald-500/15 tw-text-emerald-600 dark:tw-text-emerald-400 tw-mb-4 tw-shadow-soft"
           >
-            <CheckCircle2 size={36} aria-hidden="true" />
+            <CheckCircle2 size={44} strokeWidth={1.75} aria-hidden="true" />
           </div>
-          <h2 style={{ fontSize: '22px', fontWeight: 700, marginBottom: '6px' }}>{t('saleCompleted')}</h2>
+          <h2 className="tw-text-2xl tw-font-extrabold tw-tracking-tight tw-mb-1">{t('saleCompleted')}</h2>
+          {savedSale?.invoiceNumber && (
+            <div className="tw-mb-2">
+              <Badge variant="secondary" dir="ltr" className="tw-tabular-nums">
+                {savedSale.invoiceNumber}
+              </Badge>
+            </div>
+          )}
           {savedSale && (
-            <p style={{ fontSize: '28px', fontWeight: 800, color: 'var(--color-primary)', marginBottom: '20px' }} dir="ltr">
+            <p className="tw-text-3xl tw-font-extrabold tw-text-primary tw-tabular-nums tw-mb-6" dir="ltr">
               {formatMoney(savedSale.totalPaisa, 'Rs', prefs.numberFormat)}
             </p>
           )}
 
-          <div style={{ display: 'grid', gap: '10px' }}>
-            <Link to={`/sales/${completedSaleId}/receipt`} className={buttonVariants({ variant: 'default' })}>
-              <Printer size={18} aria-hidden="true" />
+          <div className="tw-grid tw-gap-2.5">
+            <Link to={`/sales/${completedSaleId}/receipt`} className={buttonVariants({ variant: 'default', size: 'lg' })}>
+              <Printer size={18} strokeWidth={1.75} aria-hidden="true" />
               <span>{t('shareReceipt')}</span>
             </Link>
             <a
               href={waHref}
               target="_blank"
               rel="noopener noreferrer"
-              className={buttonVariants({ variant: 'outline' })}
+              className={buttonVariants({ variant: 'outline', size: 'lg' })}
             >
-              <MessageCircle size={18} aria-hidden="true" />
+              <MessageCircle size={18} strokeWidth={1.75} aria-hidden="true" />
               <span>{t('whatsapp')}</span>
             </a>
-            <Button type="button" variant="outline" onClick={resetForNextSale}>
-              <Plus size={18} aria-hidden="true" />
+            <Button type="button" variant="outline" size="lg" onClick={resetForNextSale}>
+              <Plus size={18} strokeWidth={1.75} aria-hidden="true" />
               <span>{t('newSale')}</span>
             </Button>
           </div>
@@ -425,10 +436,15 @@ export function NewSale() {
           </div>
         )}
 
-        {/* Top Search + Prominent Scan + Custom Item */}
-        <div className="flex items-center gap-2" style={{ marginBottom: '12px' }}>
-          <div className="search-field flex items-center gap-2" style={{ marginTop: 0, flex: 1 }}>
-            <Search size={18} className="search-icon" aria-hidden="true" />
+        {/* Full-Width Search with Barcode Button Inside + Category Chips Under */}
+        <div className="tw-grid tw-gap-2.5 tw-mb-3">
+          <div className="tw-relative tw-flex tw-items-center tw-w-full tw-rounded-xl tw-border tw-border-border tw-bg-card tw-shadow-xs focus-within:tw-ring-2 focus-within:tw-ring-ring">
+            <Search
+              size={18}
+              strokeWidth={1.75}
+              className="tw-ms-3 tw-text-muted-foreground tw-shrink-0"
+              aria-hidden="true"
+            />
             <input
               type="search"
               value={search}
@@ -436,41 +452,64 @@ export function NewSale() {
               placeholder={t('searchOrScan')}
               aria-label={t('searchOrScan')}
               data-entry-focus
+              className="tw-w-full tw-min-h-[46px] tw-bg-transparent tw-px-2.5 tw-py-2 tw-text-sm tw-text-foreground placeholder:tw-text-muted-foreground focus:tw-outline-none"
             />
+            <Button
+              type="button"
+              variant={isInlineScanOpen ? 'default' : 'ghost'}
+              size="sm"
+              onClick={() => setIsInlineScanOpen(v => !v)}
+              aria-pressed={isInlineScanOpen}
+              aria-label={t('scanMode')}
+              className="tw-me-1.5 tw-min-h-[38px] tw-shrink-0 tw-rounded-lg"
+            >
+              <ScanBarcode size={18} strokeWidth={1.75} aria-hidden="true" />
+              <span className="tw-hidden sm:tw-inline">{t('scanMode')}</span>
+            </Button>
           </div>
-          <Button
-            type="button"
-            variant={isInlineScanOpen ? 'default' : 'outline'}
-            onClick={() => setIsInlineScanOpen(v => !v)}
-            aria-pressed={isInlineScanOpen}
-            aria-label={t('scanMode')}
-            className="tw-shrink-0"
-          >
-            <ScanBarcode size={19} aria-hidden="true" />
-            <span>{t('scanMode')}</span>
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            className="tw-shrink-0"
-            onClick={() => {
-              setCart(prev => [
-                ...prev,
-                {
-                  id: `cl_${Date.now()}`,
-                  name: t('customItem'),
-                  qty: 1,
-                  unitPricePaisa: 0,
-                  unitCostPaisa: 0,
-                  discountPaisa: 0,
-                },
-              ]);
-              setIsCartSheetOpen(true);
-            }}
-          >
-            <Plus size={16} aria-hidden="true" />
-            <span>{t('customItem')}</span>
-          </Button>
+
+          <div className="tw-flex tw-items-center tw-gap-2 tw-overflow-x-auto tw-pb-0.5">
+            <FilterChip
+              active={selectedCategory === 'all'}
+              onClick={() => setSelectedCategory('all')}
+              className="tw-shrink-0"
+            >
+              {t('all')}
+            </FilterChip>
+            {productCategories.map(cat => (
+              <FilterChip
+                key={cat}
+                active={selectedCategory === cat}
+                onClick={() => setSelectedCategory(cat)}
+                className="tw-shrink-0"
+              >
+                {cat}
+              </FilterChip>
+            ))}
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="tw-shrink-0 tw-ms-auto tw-min-h-[38px]"
+              onClick={() => {
+                setCart(prev => [
+                  ...prev,
+                  {
+                    id: `cl_${Date.now()}`,
+                    name: t('customItem'),
+                    qty: 1,
+                    unitPricePaisa: 0,
+                    unitCostPaisa: 0,
+                    discountPaisa: 0,
+                  },
+                ]);
+                setIsCartSheetOpen(true);
+              }}
+            >
+              <Plus size={15} strokeWidth={1.75} aria-hidden="true" />
+              <span>{t('customItem')}</span>
+            </Button>
+          </div>
         </div>
 
         {(cart.length > 0 || heldBills.length > 0) && (
@@ -580,10 +619,19 @@ export function NewSale() {
                     </div>
                     <strong className="pos-tile-name" dir="auto">{p.name}</strong>
                     <div className="pos-tile-meta">
-                      <span className="amount-nowrap font-bold" style={{ color: 'var(--color-primary)', fontSize: '14px' }} dir="ltr">
+                      <span className="amount-nowrap tw-font-bold tw-tabular-nums tw-text-sm tw-text-primary" dir="ltr">
                         {formatMoney(p.salePricePaisa, 'Rs', prefs.numberFormat)}
                       </span>
-                      <span className="text-xs text-muted amount-nowrap" dir="ltr">
+                      <span
+                        className={`tw-inline-flex tw-items-center tw-rounded-full tw-px-2 tw-py-0.5 tw-text-[11px] tw-font-semibold tw-tabular-nums ${
+                          p.stockQty <= 0
+                            ? 'tw-bg-destructive/15 tw-text-destructive'
+                            : p.stockQty <= p.lowStockLevel
+                            ? 'tw-bg-amber-500/15 tw-text-amber-700 dark:tw-text-amber-300'
+                            : 'tw-bg-emerald-500/15 tw-text-emerald-700 dark:tw-text-emerald-300'
+                        }`}
+                        dir="ltr"
+                      >
                         {formatStockQty(p.stockQty, p.unit)}
                       </span>
                     </div>
@@ -875,29 +923,42 @@ export function NewSale() {
             </div>
 
             <div>
-              <span style={{ fontSize: '13px', fontWeight: 600, display: 'block', marginBottom: '8px' }}>
+              <span className="tw-text-xs tw-font-semibold tw-text-muted-foreground tw-block tw-mb-2">
                 {t('paymentMethodLabel')}
               </span>
-              <div className="flex flex-wrap gap-2">
+              <div
+                role="radiogroup"
+                aria-label={t('paymentMethodLabel')}
+                className="tw-grid tw-grid-cols-2 sm:tw-grid-cols-3 tw-gap-1.5 tw-rounded-xl tw-bg-muted/50 tw-p-1.5"
+              >
                 {(
                   [
                     ['cash', t('methodCash')],
                     ['jazzcash', t('methodJazzCash')],
                     ['easypaisa', t('methodEasypaisa')],
                     ['bank', t('methodBank')],
-                    ['khata', t('addToCustomerKhata')],
+                    ['khata', language === 'ur' ? 'ادھار کھاتہ' : 'Khata'],
                     ['partial', t('partialPayment')],
                   ] as const
-                ).map(([method, label]) => (
-                  <FilterChip
-                    key={method}
-                    active={paymentMethod === method}
-                    className="tw-min-h-[44px]"
-                    onClick={() => setPaymentMethod(method)}
-                  >
-                    {label}
-                  </FilterChip>
-                ))}
+                ).map(([method, label]) => {
+                  const active = paymentMethod === method;
+                  return (
+                    <button
+                      key={method}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => setPaymentMethod(method)}
+                      className={`tw-min-h-[44px] tw-rounded-lg tw-px-2.5 tw-text-xs tw-font-semibold tw-transition-all ${
+                        active
+                          ? 'tw-bg-primary tw-text-primary-foreground tw-shadow-xs'
+                          : 'tw-bg-transparent tw-text-foreground hover:tw-bg-background/70'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
