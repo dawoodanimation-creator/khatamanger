@@ -3,6 +3,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { Save, ScanBarcode } from 'lucide-react';
 import { Header } from '../components/Header';
 import { Button } from '../components/ui/button';
+import { Input } from '../components/ui/input';
 import { useLedger } from '../state/LedgerContext';
 import { useI18n } from '../i18n';
 import { ProductPhotoPicker } from '../components/ProductPhotoPicker';
@@ -187,10 +188,9 @@ export function ProductForm() {
 
           <div className="form-field">
             <label htmlFor="product-name">{t('productName') || 'Product Name'} *</label>
-            <input
+            <Input
               id="product-name"
               type="text"
-              className="form-control-input"
               value={name}
               onChange={e => setName(e.target.value)}
               placeholder="e.g. Milk 1L, Sugar, Rice"
@@ -229,15 +229,14 @@ export function ProductForm() {
             </div>
             {showNewCat && (
               <div className="flex items-center gap-2" style={{ marginTop: '8px' }}>
-                <input
+                <Input
                   id="product-category"
                   type="text"
-                  className="form-control-input"
                   value={newCatInput}
                   onChange={e => setNewCatInput(e.target.value)}
                   placeholder="e.g. Grocery, Drinks"
                   dir="auto"
-                  style={{ flex: 1 }}
+                  className="tw-flex-1"
                 />
                 <Button
                   type="button"
@@ -264,12 +263,11 @@ export function ProductForm() {
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
             <div className="form-field">
               <label htmlFor="product-cost-price">{t('costPrice') || 'Cost Price (Rs)'}</label>
-              <input
+              <Input
                 id="product-cost-price"
                 type="number"
                 min="0"
                 step="any"
-                className="form-control-input"
                 value={costPrice}
                 onChange={e => setCostPrice(e.target.value)}
                 placeholder="0.00"
@@ -279,12 +277,11 @@ export function ProductForm() {
 
             <div className="form-field">
               <label htmlFor="product-sale-price">{t('salePrice') || 'Sale Price (Rs)'} *</label>
-              <input
+              <Input
                 id="product-sale-price"
                 type="number"
                 min="0"
                 step="any"
-                className="form-control-input"
                 value={salePrice}
                 onChange={e => setSalePrice(e.target.value)}
                 placeholder="0.00"
@@ -308,10 +305,9 @@ export function ProductForm() {
               <label htmlFor="product-unit">{t('unit') || 'Unit'}</label>
               <select
                 id="product-unit"
-                className="form-control-input"
+                className="tw-flex tw-min-h-[44px] tw-w-full tw-rounded-md tw-border tw-border-input tw-bg-background tw-px-3 tw-text-sm tw-text-foreground"
                 value={unit}
                 onChange={e => setUnit(e.target.value as ProductUnit)}
-                style={{ backgroundColor: 'var(--color-surface)', color: 'var(--color-text)', padding: '0 12px' }}
               >
                 <option value="pcs">{t('unitPcs') || 'Pieces (pcs)'}</option>
                 <option value="kg">{t('unitKg') || 'Kilogram (kg)'}</option>
@@ -324,12 +320,11 @@ export function ProductForm() {
 
             <div className="form-field">
               <label htmlFor="product-low-stock">{t('lowStockAlertLevel') || 'Low Stock Alert'}</label>
-              <input
+              <Input
                 id="product-low-stock"
                 type="number"
                 min="0"
                 step="any"
-                className="form-control-input"
                 value={lowStockLevel}
                 onChange={e => setLowStockLevel(e.target.value)}
                 placeholder="5"
@@ -341,11 +336,10 @@ export function ProductForm() {
           {!isEdit && (
             <div className="form-field">
               <label htmlFor="product-initial-stock">{t('initialStockQty') || 'Initial Stock Quantity'}</label>
-              <input
+              <Input
                 id="product-initial-stock"
                 type="number"
                 step="any"
-                className="form-control-input"
                 value={initialStock}
                 onChange={e => setInitialStock(e.target.value)}
                 placeholder="0"
@@ -361,15 +355,14 @@ export function ProductForm() {
           <div className="form-field">
             <label htmlFor="product-barcode">{t('barcode') || 'Barcode'}</label>
             <div className="flex items-center gap-2">
-              <input
+              <Input
                 id="product-barcode"
                 type="text"
-                className="form-control-input"
                 value={barcode}
                 onChange={e => setBarcode(e.target.value)}
                 placeholder="e.g. 896400012345"
                 dir="ltr"
-                style={{ flex: 1 }}
+                className="tw-flex-1"
               />
               <Button
                 type="button"
@@ -386,10 +379,9 @@ export function ProductForm() {
 
           <div className="form-field">
             <label htmlFor="product-sku">{t('sku') || 'SKU'}</label>
-            <input
+            <Input
               id="product-sku"
               type="text"
-              className="form-control-input"
               value={sku}
               onChange={e => setSku(e.target.value)}
               placeholder="e.g. GRO-01"
