@@ -3,6 +3,8 @@ import { useSearchParams } from 'react-router';
 import { Printer, Sparkles } from 'lucide-react';
 import { Header } from '../components/Header';
 import { Button } from '../components/ui/button';
+import { Card } from '../components/ui/card';
+import { Input } from '../components/ui/input';
 import { useI18n } from '../i18n';
 import { useLedger } from '../state/LedgerContext';
 import { useUiPrefs } from '../state/UiPrefsContext';
@@ -126,10 +128,9 @@ export function BarcodeLabelsPrint() {
             <label htmlFor="label-preset-select">{t('labelPreset')}</label>
             <select
               id="label-preset-select"
-              className="form-control-input"
+              className="tw-flex tw-min-h-[40px] tw-w-full tw-rounded-md tw-border tw-border-input tw-bg-background tw-px-2.5 tw-text-sm tw-text-foreground"
               value={presetId}
               onChange={e => setPresetId(e.target.value as LabelPresetId)}
-              style={{ minHeight: '40px', padding: '0 10px', backgroundColor: 'var(--color-surface)', color: 'var(--color-text)' }}
             >
               {(Object.keys(LABEL_PRESETS) as LabelPresetId[]).map(id => (
                 <option key={id} value={id}>
@@ -141,16 +142,15 @@ export function BarcodeLabelsPrint() {
 
           <div className="form-field" style={{ width: '110px' }}>
             <label htmlFor="label-copies-input">{t('copies')}</label>
-            <input
+            <Input
               id="label-copies-input"
               type="number"
               min="1"
               max="50"
-              className="form-control-input"
               value={copies}
               onChange={e => setCopies(Math.max(1, parseInt(e.target.value || '1', 10)))}
               dir="ltr"
-              style={{ minHeight: '40px' }}
+              className="tw-min-h-[40px]"
             />
           </div>
 
@@ -171,9 +171,9 @@ export function BarcodeLabelsPrint() {
 
       <div className="labels-print-workspace">
         {sheets.length === 0 ? (
-          <div className="v3-card text-center" style={{ padding: '32px' }}>
+          <Card className="tw-p-8 tw-text-center">
             <p className="text-muted">{t('noProductsFound')}</p>
-          </div>
+          </Card>
         ) : (
           sheets.map(sheet => (
             <section

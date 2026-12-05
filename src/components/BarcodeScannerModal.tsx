@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { X, Flashlight, Camera, AlertCircle, ArrowRight } from 'lucide-react';
 import { useI18n } from '../i18n';
 import { Button } from './ui/button';
+import { Input } from './ui/input';
 
 interface BarcodeScannerModalProps {
   isOpen: boolean;
@@ -424,21 +425,14 @@ export function BarcodeScannerModal({
             }}
             style={{ display: 'flex', gap: '8px' }}
           >
-            <input
+            <Input
               id="manual-barcode-input"
               type="text"
-              className="form-control-input"
               value={manualCode}
               onChange={e => setManualCode(e.target.value)}
               placeholder="e.g. 896400012345"
               dir="ltr"
-              style={{
-                flex: 1,
-                minHeight: '44px',
-                backgroundColor: 'rgba(255,255,255,0.1)',
-                border: '1px solid rgba(255,255,255,0.2)',
-                color: '#ffffff',
-              }}
+              className="tw-flex-1 tw-bg-white/10 tw-border-white/20 tw-text-white"
             />
             <Button
               type="submit"

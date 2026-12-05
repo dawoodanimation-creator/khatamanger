@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { buttonVariants } from './ui/button';
+import { FilterChip } from './ui/filter-chip';
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -212,15 +213,15 @@ export function DesktopDashboard() {
           <div className="flex items-center gap-2">
             <h1 className="desktop-page-title">{t('dashboard')}</h1>
             {shops.length >= 2 && (
-              <button
-                type="button"
-                className="filter-chip"
+              <FilterChip
                 onClick={() => setShowShopSwitcher(true)}
-                style={{ minHeight: '36px', height: '36px' }}
+                className="tw-min-h-[36px] tw-h-9"
               >
-                <Store size={14} aria-hidden="true" />
-                <span>{activeShop.name}</span>
-              </button>
+                <span className="tw-inline-flex tw-items-center tw-gap-1.5">
+                  <Store size={14} aria-hidden="true" />
+                  <span>{activeShop.name}</span>
+                </span>
+              </FilterChip>
             )}
           </div>
           <p className="desktop-page-subtitle">
@@ -257,7 +258,7 @@ export function DesktopDashboard() {
 
       {/* 5 KPI Cards */}
       <section className="desktop-kpi-grid" aria-label={t('dashboardKpis')}>
-        <Link to="/customers" className="v3-card desktop-kpi-card">
+        <Link to="/customers" className="tw-rounded-xl tw-border tw-border-border tw-bg-card tw-text-card-foreground tw-shadow-sm desktop-kpi-card">
           <span className="desktop-kpi-label">{t('toReceive')}</span>
           <strong className="desktop-kpi-value" style={{ color: 'var(--color-owed)' }} dir="ltr">
             {fmt(toReceive)}
@@ -267,7 +268,7 @@ export function DesktopDashboard() {
           </span>
         </Link>
 
-        <Link to="/customers" className="v3-card desktop-kpi-card">
+        <Link to="/customers" className="tw-rounded-xl tw-border tw-border-border tw-bg-card tw-text-card-foreground tw-shadow-sm desktop-kpi-card">
           <span className="desktop-kpi-label">{t('toPay')}</span>
           <strong className="desktop-kpi-value" style={{ color: 'var(--color-payable)' }} dir="ltr">
             {fmt(toPay)}
@@ -277,7 +278,7 @@ export function DesktopDashboard() {
           </span>
         </Link>
 
-        <div className="v3-card desktop-kpi-card">
+        <div className="tw-rounded-xl tw-border tw-border-border tw-bg-card tw-text-card-foreground tw-shadow-sm desktop-kpi-card">
           <span className="desktop-kpi-label">{t('todaysSales')}</span>
           <strong className="desktop-kpi-value" style={{ color: 'var(--color-primary)' }} dir="ltr">
             {fmt(todaySales)}
@@ -287,7 +288,7 @@ export function DesktopDashboard() {
           </span>
         </div>
 
-        <Link to="/items?filter=low_stock" className="v3-card desktop-kpi-card">
+        <Link to="/items?filter=low_stock" className="tw-rounded-xl tw-border tw-border-border tw-bg-card tw-text-card-foreground tw-shadow-sm desktop-kpi-card">
           <span className="desktop-kpi-label">{t('lowStock')}</span>
           <strong
             className="desktop-kpi-value"
@@ -300,7 +301,7 @@ export function DesktopDashboard() {
           </span>
         </Link>
 
-        <Link to="/expenses" className="v3-card desktop-kpi-card">
+        <Link to="/expenses" className="tw-rounded-xl tw-border tw-border-border tw-bg-card tw-text-card-foreground tw-shadow-sm desktop-kpi-card">
           <span className="desktop-kpi-label">{t('thisMonthExpenses')}</span>
           <strong className="desktop-kpi-value" dir="ltr">
             {fmt(monthExpenses)}
@@ -317,7 +318,7 @@ export function DesktopDashboard() {
       {/* 3-Column Bottom Grid */}
       <section className="desktop-panels-grid">
         {/* Recent Activity */}
-        <div className="v3-card desktop-panel-card">
+        <div className="tw-rounded-xl tw-border tw-border-border tw-bg-card tw-text-card-foreground tw-shadow-sm desktop-panel-card">
           <div className="desktop-card-header">
             <h2 className="desktop-card-title">{t('recentActivity')}</h2>
             <Link to="/customers" className="desktop-card-link">
@@ -352,7 +353,7 @@ export function DesktopDashboard() {
         </div>
 
         {/* Overdue Customers */}
-        <div className="v3-card desktop-panel-card">
+        <div className="tw-rounded-xl tw-border tw-border-border tw-bg-card tw-text-card-foreground tw-shadow-sm desktop-panel-card">
           <div className="desktop-card-header">
             <h2 className="desktop-card-title">{t('filterOverdue')}</h2>
             <span className="count-badge">{overdueList.length}</span>
@@ -381,7 +382,7 @@ export function DesktopDashboard() {
         </div>
 
         {/* Low Stock List */}
-        <div className="v3-card desktop-panel-card">
+        <div className="tw-rounded-xl tw-border tw-border-border tw-bg-card tw-text-card-foreground tw-shadow-sm desktop-panel-card">
           <div className="desktop-card-header">
             <h2 className="desktop-card-title">{t('lowStock')}</h2>
             <Link to="/items?filter=low_stock" className="desktop-card-link">

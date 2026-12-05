@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { Button, buttonVariants } from '../components/ui/button';
+import { Input } from '../components/ui/input';
 import { AlertTriangle, BarChart3, ChevronLeft, ChevronRight, Clock, Plus, SlidersHorizontal, X } from 'lucide-react';
 import { Header } from '../components/Header';
 import { BottomSheet } from '../components/BottomSheet';
@@ -472,9 +473,8 @@ export function ExpensesHome() {
       {showFilterSheet && (
         <BottomSheet title={t('filtersLabel')} onDismiss={() => setShowFilterSheet(false)}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', paddingBottom: '12px' }}>
-            <input
+            <Input
               type="search"
-              className="form-control-input"
               value={query}
               onChange={e => setQuery(e.target.value)}
               placeholder={t('searchExpenses')}

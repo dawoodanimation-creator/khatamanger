@@ -63,7 +63,7 @@ export function SalesExpensesChart({ points }: SalesExpensesChartProps) {
   const activePoint = hoverIdx !== null ? points[hoverIdx] : null;
 
   return (
-    <div className="v3-card desktop-chart-card">
+    <div className="tw-rounded-xl tw-border tw-border-border tw-bg-card tw-text-card-foreground tw-shadow-sm desktop-chart-card">
       <div className="desktop-card-header">
         <div>
           <h2 className="desktop-card-title">{t('salesVsExpenses30d')}</h2>

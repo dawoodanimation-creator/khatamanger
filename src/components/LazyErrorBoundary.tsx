@@ -1,5 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { useI18n } from '../i18n';
 
 interface Props {
@@ -16,7 +17,7 @@ function ErrorFallback({ onRetry }: { onRetry: () => void }) {
   const isUr = language === 'ur';
   return (
     <div className="page-content v3-page-content" role="alert">
-      <div className="v3-card" style={{ padding: '24px', textAlign: 'center' }}>
+      <Card className="tw-p-6 tw-text-center">
         <h1 style={{ fontSize: '18px', marginBottom: '8px' }}>
           {isUr ? 'صفحہ لوڈ نہیں ہو سکا' : 'Could not load this screen'}
         </h1>
@@ -31,7 +32,7 @@ function ErrorFallback({ onRetry }: { onRetry: () => void }) {
             {isUr ? 'ریفریش کریں' : 'Reload'}
           </Button>
         </div>
-      </div>
+      </Card>
     </div>
   );
 }

@@ -55,7 +55,7 @@ export function StatementPrint() {
       </div>
 
       <div className="page-content v3-page-content statement-print-page">
-        <section className="v3-card statement-a4-sheet">
+        <section className="tw-rounded-xl tw-border tw-border-border tw-bg-card tw-text-card-foreground tw-shadow-sm statement-a4-sheet">
           <div className="statement-shop-header">
             <div>
               <h1 dir="auto" className="statement-shop-name">

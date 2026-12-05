@@ -618,9 +618,8 @@ export function Settings() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', paddingBottom: '12px' }}>
             <div className="form-field">
               <label htmlFor="profile-shop">{t('shopName')}</label>
-              <input
+              <Input
                 id="profile-shop"
-                className="form-control-input"
                 value={settings.profile?.shopName ?? ''}
                 onChange={e => updateSettings({ profile: { ...settings.profile, shopName: e.target.value } })}
                 maxLength={100}
@@ -629,9 +628,8 @@ export function Settings() {
             </div>
             <div className="form-field">
               <label htmlFor="profile-owner">{t('ownerName')}</label>
-              <input
+              <Input
                 id="profile-owner"
-                className="form-control-input"
                 value={settings.profile?.ownerName ?? ''}
                 onChange={e => updateSettings({ profile: { ...settings.profile, ownerName: e.target.value } })}
                 maxLength={100}
@@ -640,9 +638,8 @@ export function Settings() {
             </div>
             <div className="form-field">
               <label htmlFor="profile-phone">{t('phone')}</label>
-              <input
+              <Input
                 id="profile-phone"
-                className="form-control-input"
                 type="tel"
                 inputMode="tel"
                 dir="ltr"
@@ -657,9 +654,8 @@ export function Settings() {
             </div>
             <div className="form-field">
               <label htmlFor="profile-payment">{t('paymentNumber')}</label>
-              <input
+              <Input
                 id="profile-payment"
-                className="form-control-input"
                 type="tel"
                 inputMode="tel"
                 dir="ltr"

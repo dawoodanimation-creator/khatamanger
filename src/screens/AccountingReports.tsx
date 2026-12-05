@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react';
 import { Printer } from 'lucide-react';
 import { useI18n } from '../i18n';
 import { Button } from '../components/ui/button';
+import { Card } from '../components/ui/card';
+import { FilterChip } from '../components/ui/filter-chip';
 import { useLedger } from '../state/LedgerContext';
 import { useUiPrefs } from '../state/UiPrefsContext';
 import { formatMoney } from '../utils/numberFormat';
@@ -63,36 +65,33 @@ export function AccountingReports() {
       </header>
 
       <div className="flex flex-wrap gap-2" role="tablist" style={{ marginBottom: 12 }}>
-        <button
-          type="button"
+        <FilterChip
           role="tab"
           aria-selected={tab === 'trial'}
-          className={`filter-chip ${tab === 'trial' ? 'is-active' : ''}`}
+          active={tab === 'trial'}
           onClick={() => setTab('trial')}
         >
           {language === 'ur' ? 'ٹرائل بیلنس' : 'Trial Balance'}
-        </button>
-        <button
-          type="button"
+        </FilterChip>
+        <FilterChip
           role="tab"
           aria-selected={tab === 'pnl'}
-          className={`filter-chip ${tab === 'pnl' ? 'is-active' : ''}`}
+          active={tab === 'pnl'}
           onClick={() => setTab('pnl')}
         >
           {language === 'ur' ? 'نفع و نقصان' : 'Profit & Loss'}
-        </button>
-        <button
-          type="button"
+        </FilterChip>
+        <FilterChip
           role="tab"
           aria-selected={tab === 'balance'}
-          className={`filter-chip ${tab === 'balance' ? 'is-active' : ''}`}
+          active={tab === 'balance'}
           onClick={() => setTab('balance')}
         >
           {language === 'ur' ? 'بیلنس شیٹ' : 'Balance Sheet'}
-        </button>
+        </FilterChip>
       </div>
 
-      <div className="v3-card flex flex-wrap items-center gap-2" style={{ marginBottom: 16 }}>
+      <Card className="tw-p-3 tw-flex tw-flex-wrap tw-items-center tw-gap-2 tw-mb-4">
         {tab !== 'balance' && (
           <label className="flex items-center gap-2">
             <span>{language === 'ur' ? 'سے' : 'From'}</span>
@@ -113,10 +112,10 @@ export function AccountingReports() {
             onChange={e => setToDate(e.target.value)}
           />
         </label>
-      </div>
+      </Card>
 
       {tab === 'trial' && (
-        <section className="v3-card">
+        <Card className="tw-p-4">
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
               <tr>
@@ -142,11 +141,11 @@ export function AccountingReports() {
               </tr>
             </tfoot>
           </table>
-        </section>
+        </Card>
       )}
 
       {tab === 'pnl' && (
-        <section className="v3-card">
+        <Card className="tw-p-4">
           <h3>{language === 'ur' ? 'آمدن' : 'Income'}</h3>
           {pnl.incomeRows.map(r => (
             <div key={r.accountId} className="flex justify-between">
@@ -166,11 +165,11 @@ export function AccountingReports() {
             <strong>{language === 'ur' ? 'خالص منافع' : 'Net Profit'}</strong>
             <strong dir="ltr">{fmt(pnl.netProfitPaisa)}</strong>
           </div>
-        </section>
+        </Card>
       )}
 
       {tab === 'balance' && (
-        <section className="v3-card">
+        <Card className="tw-p-4">
           <h3>{language === 'ur' ? 'اثاثے' : 'Assets'}</h3>
           {bs.assetRows.map(r => (
             <div key={r.accountId} className="flex justify-between">
@@ -204,7 +203,7 @@ export function AccountingReports() {
             <strong>{language === 'ur' ? 'کل واجبات و سرمایہ' : 'Total Liabilities & Equity'}</strong>
             <strong dir="ltr">{fmt(bs.totalLiabilitiesPaisa + bs.totalEquityPaisa)}</strong>
           </div>
-        </section>
+        </Card>
       )}
     </div>
   );

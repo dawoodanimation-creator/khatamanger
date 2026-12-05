@@ -3,6 +3,7 @@ import { useParams, Link } from 'react-router';
 import { Printer } from 'lucide-react';
 import { Header } from '../components/Header';
 import { Button, buttonVariants } from '../components/ui/button';
+import { FilterChip } from '../components/ui/filter-chip';
 import { PageLoading } from '../components/PageLoading';
 import { useI18n } from '../i18n';
 import { useLedger } from '../state/LedgerContext';
@@ -57,22 +58,20 @@ export function SaleReceiptPrint() {
           backTo="/sales"
           actions={
             <div className="flex items-center gap-2">
-              <button
-                type="button"
-                className={`filter-chip ${paperSize === '58mm' ? 'filter-chip-active' : ''}`}
-                style={{ minHeight: '36px', height: '36px' }}
+              <FilterChip
+                active={paperSize === '58mm'}
+                className="tw-min-h-[36px] tw-h-9"
                 onClick={() => setPaperSize('58mm')}
               >
                 58mm
-              </button>
-              <button
-                type="button"
-                className={`filter-chip ${paperSize === 'a4' ? 'filter-chip-active' : ''}`}
-                style={{ minHeight: '36px', height: '36px' }}
+              </FilterChip>
+              <FilterChip
+                active={paperSize === 'a4'}
+                className="tw-min-h-[36px] tw-h-9"
                 onClick={() => setPaperSize('a4')}
               >
                 A4
-              </button>
+              </FilterChip>
               <Button
                 type="button"
                 size="sm"
@@ -88,7 +87,7 @@ export function SaleReceiptPrint() {
 
       <div className="page-content v3-page-content" style={{ display: 'flex', justifyContent: 'center' }}>
         <section
-          className="v3-card"
+          className="tw-rounded-xl tw-border tw-border-border tw-shadow-sm"
           style={{
             width: paperSize === '58mm' ? '58mm' : '100%',
             maxWidth: paperSize === '58mm' ? '58mm' : '720px',

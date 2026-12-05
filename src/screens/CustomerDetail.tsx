@@ -252,7 +252,7 @@ export function CustomerDetail() {
 
       <div className="page-content detail-content v3-page-content">
         {/* White Hero Card */}
-        <section className="v3-card customer-summary v3-rise" style={{ '--rise-idx': 0 } as React.CSSProperties}>
+        <section className="tw-rounded-xl tw-border tw-border-border tw-bg-card tw-text-card-foreground tw-shadow-sm customer-summary v3-rise" style={{ '--rise-idx': 0 } as React.CSSProperties}>
           <div className="customer-hero-top">
             {(() => {
               const pal = getAvatarPalette(customer.name, ledger.settings.darkMode);

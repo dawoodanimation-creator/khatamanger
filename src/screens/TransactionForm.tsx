@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState, useEffect, type FormEvent } from 'react';
 import { useNavigate, useParams, Link } from 'react-router';
 import { Button, buttonVariants } from '../components/ui/button';
+import { Input } from '../components/ui/input';
 import {
   CalendarDays,
   Check,
@@ -622,9 +623,8 @@ function TransactionFormInner({ kind, customer }: { kind: TransactionKind; custo
             )}
             {showCustomCat && (
               <div className="custom-chip-inline">
-                <input
+                <Input
                   type="text"
-                  className="form-control-input"
                   value={customCatInput}
                   onChange={e => setCustomCatInput(e.target.value)}
                   onKeyDown={e => {

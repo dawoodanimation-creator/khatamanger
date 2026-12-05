@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Button, buttonVariants } from './ui/button';
+import { FilterChip } from './ui/filter-chip';
+import { Input } from './ui/input';
 import {
   Search,
   Plus,
@@ -363,14 +365,13 @@ export function ItemsDesktopTable({
           />
         </div>
 
-        <button
-          type="button"
-          className={`filter-chip ${lowStockOnly ? 'filter-chip-active' : ''}`}
+        <FilterChip
+          active={lowStockOnly}
           onClick={() => setLowStockOnly(v => !v)}
-          style={{ minHeight: '36px', height: '36px', padding: '0 12px' }}
+          className="tw-min-h-[36px] tw-h-9 tw-px-3"
         >
-          <span>{t('lowStock')}</span>
-        </button>
+          {t('lowStock')}
+        </FilterChip>
 
         <div style={{ position: 'relative' }}>
           <Button
@@ -715,9 +716,8 @@ export function ItemsDesktopTable({
         >
           <div className="form-field">
             <label htmlFor="bulk-cat-input">{t('category')}</label>
-            <input
+            <Input
               id="bulk-cat-input"
-              className="form-control-input"
               value={bulkCatValue}
               onChange={e => setBulkCatValue(e.target.value)}
               placeholder="e.g. Grocery"
@@ -740,11 +740,10 @@ export function ItemsDesktopTable({
         >
           <div className="form-field">
             <label htmlFor="bulk-stock-delta">{t('stockDeltaPrompt')}</label>
-            <input
+            <Input
               id="bulk-stock-delta"
               type="number"
               step="any"
-              className="form-control-input"
               value={bulkStockDelta}
               onChange={e => setBulkStockDelta(e.target.value)}
               placeholder="e.g. 10 or -2"
@@ -779,9 +778,8 @@ export function ItemsDesktopTable({
           </p>
           <div className="form-field">
             <label htmlFor="bulk-delete-confirm">DELETE</label>
-            <input
+            <Input
               id="bulk-delete-confirm"
-              className="form-control-input"
               value={bulkDeleteTyped}
               onChange={e => setBulkDeleteTyped(e.target.value)}
               placeholder="DELETE"

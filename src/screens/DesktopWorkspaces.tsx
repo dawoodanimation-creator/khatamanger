@@ -26,7 +26,7 @@ export function CustomersWorkspace() {
         {customerId ? (
           <CustomerDetail />
         ) : (
-          <div className="v3-card desktop-empty-detail">
+          <div className="tw-rounded-xl tw-border tw-border-border tw-bg-card tw-text-card-foreground tw-shadow-sm desktop-empty-detail">
             <span className="desktop-empty-icon" aria-hidden="true">
               <BookOpen size={36} />
             </span>
@@ -61,7 +61,7 @@ export function ItemsWorkspace({ detailMode = false }: { detailMode?: boolean })
         {productId ? (
           <ProductDetail />
         ) : (
-          <div className="v3-card desktop-empty-detail">
+          <div className="tw-rounded-xl tw-border tw-border-border tw-bg-card tw-text-card-foreground tw-shadow-sm desktop-empty-detail">
             <span className="desktop-empty-icon" aria-hidden="true">
               <Package size={36} />
             </span>
