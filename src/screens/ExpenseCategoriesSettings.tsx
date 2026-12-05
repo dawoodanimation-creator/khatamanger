@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ArrowDown, ArrowUp, Eye, EyeOff, Plus, Check } from 'lucide-react';
 import { Header } from '../components/Header';
 import { Button } from '../components/ui/button';
+import { Input } from '../components/ui/input';
 import { ExpenseCategoryIcon } from '../components/ExpenseCategoryIcon';
 import { useI18n } from '../i18n';
 import { useLedger } from '../state/LedgerContext';
@@ -157,8 +158,7 @@ export function ExpenseCategoriesSettings() {
             <h2 className="settings-group-title">{t('khataSection')}</h2>
             <div className="settings-group-card settings-group-card-padded" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
               <div className="custom-chip-inline" style={{ marginTop: 0 }}>
-                <input
-                  className="form-control-input"
+                <Input
                   value={newCustomerCat}
                   onChange={e => setNewCustomerCat(e.target.value)}
                   maxLength={60}
@@ -229,9 +229,8 @@ export function ExpenseCategoriesSettings() {
               </div>
               <div className="form-field">
                 <label htmlFor="cat-en">{t('categoryNameEn')}</label>
-                <input
+                <Input
                   id="cat-en"
-                  className="form-control-input"
                   value={newNameEn}
                   onChange={e => setNewNameEn(e.target.value)}
                   maxLength={80}
@@ -239,9 +238,8 @@ export function ExpenseCategoriesSettings() {
               </div>
               <div className="form-field">
                 <label htmlFor="cat-ur">{t('categoryNameUr')}</label>
-                <input
+                <Input
                   id="cat-ur"
-                  className="form-control-input"
                   dir="rtl"
                   value={newNameUr}
                   onChange={e => setNewNameUr(e.target.value)}
@@ -337,15 +335,13 @@ export function ExpenseCategoriesSettings() {
 
                 {editingId === cat.id && (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', paddingTop: '6px' }}>
-                    <input
-                      className="form-control-input"
+                    <Input
                       aria-label={t('categoryNameEn')}
                       value={editNameEn}
                       onChange={e => setEditNameEn(e.target.value)}
                       maxLength={80}
                     />
-                    <input
-                      className="form-control-input"
+                    <Input
                       aria-label={t('categoryNameUr')}
                       dir="rtl"
                       value={editNameUr}
@@ -353,8 +349,7 @@ export function ExpenseCategoriesSettings() {
                       maxLength={80}
                     />
                     {cat.kind === 'expense' && (
-                      <input
-                        className="form-control-input"
+                      <Input
                         aria-label={t('budgetLimit')}
                         placeholder={t('budgetLimit')}
                         inputMode="decimal"
