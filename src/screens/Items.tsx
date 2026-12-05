@@ -1,6 +1,7 @@
 import { useMemo, useState, useEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { Button, buttonVariants } from '../components/ui/button';
+import { FilterChip } from '../components/ui/filter-chip';
 import {
   Package,
   Search,
@@ -217,63 +218,62 @@ export function Items() {
           scrollbarWidth: 'none',
         }}
       >
-        <button
-          type="button"
+        <FilterChip
+          active={showLowStockOnly}
           onClick={() => {
             const next = !showLowStockOnly;
             setShowLowStockOnly(next);
             setSearchParams(next ? { filter: 'low_stock' } : {});
           }}
-          className="filter-chip"
           style={{
             borderColor: showLowStockOnly ? '#b91c1c' : undefined,
             backgroundColor: showLowStockOnly ? '#fee2e2' : undefined,
             color: showLowStockOnly ? '#991b1b' : undefined,
           }}
         >
-          <AlertTriangle size={15} color={showLowStockOnly ? '#991b1b' : 'currentColor'} aria-hidden="true" />
-          <span>{t('lowStock') || 'Low Stock'}</span>
-          {lowStockCount > 0 && (
-            <span
-              style={{
-                backgroundColor: '#b91c1c',
-                color: '#ffffff',
-                fontSize: '11px',
-                fontWeight: 700,
-                borderRadius: '10px',
-                padding: '1px 6px',
-              }}
-            >
-              {lowStockCount}
-            </span>
-          )}
-        </button>
+          <span className="tw-inline-flex tw-items-center tw-gap-1.5">
+            <AlertTriangle size={15} color={showLowStockOnly ? '#991b1b' : 'currentColor'} aria-hidden="true" />
+            <span>{t('lowStock') || 'Low Stock'}</span>
+            {lowStockCount > 0 && (
+              <span
+                style={{
+                  backgroundColor: '#b91c1c',
+                  color: '#ffffff',
+                  fontSize: '11px',
+                  fontWeight: 700,
+                  borderRadius: '10px',
+                  padding: '1px 6px',
+                }}
+              >
+                {lowStockCount}
+              </span>
+            )}
+          </span>
+        </FilterChip>
 
-        <button
-          type="button"
+        <FilterChip
+          active={selectedCategory === 'all' && !showLowStockOnly}
           onClick={() => {
             setSelectedCategory('all');
             setShowLowStockOnly(false);
             setSearchParams({});
           }}
-          className={`filter-chip ${selectedCategory === 'all' && !showLowStockOnly ? 'filter-chip-active' : ''}`}
         >
           {t('all') || 'All'}
-        </button>
+        </FilterChip>
 
         {categories.map(cat => (
-          <button
+          <FilterChip
             key={cat}
-            type="button"
+            active={selectedCategory === cat && !showLowStockOnly}
             onClick={() => {
               setSelectedCategory(cat);
               setShowLowStockOnly(false);
               setSearchParams({});
             }}
-            className={`filter-chip ${selectedCategory === cat && !showLowStockOnly ? 'filter-chip-active' : ''}`}
           >
             {cat}
-          </button>
+          </FilterChip>
         ))}
       </div>
 
@@ -417,7 +417,7 @@ export function Items() {
               <Link
                 key={product.id}
                 to={`/items/${product.id}`}
-                className="v3-card"
+                className="tw-rounded-xl tw-border tw-border-border tw-bg-card tw-text-card-foreground tw-shadow-sm"
                 style={{
                   display: 'flex',
                   alignItems: 'center',
