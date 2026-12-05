@@ -7,6 +7,7 @@ import { CustomerContext } from '../components/CustomerContext';
 import { MissingCustomer } from '../components/MissingCustomer';
 import { PageLoading } from '../components/PageLoading';
 import { Button, buttonVariants } from '../components/ui/button';
+import { Input } from '../components/ui/input';
 import { useI18n, type TranslationKey } from '../i18n';
 import { useLedger } from '../state/LedgerContext';
 import { useUiPrefs } from '../state/UiPrefsContext';
@@ -390,10 +391,9 @@ export function CustomerForm() {
         {/* Name Field */}
         <div className="form-field">
           <label htmlFor="customer-name">{t('name')}</label>
-          <input
+          <Input
             id="customer-name"
             data-entry-focus
-            className="form-control-input"
             value={name}
             onChange={e => {
               const val = e.target.value;
@@ -426,9 +426,8 @@ export function CustomerForm() {
         <div className="form-field">
           <label htmlFor="customer-phone">{t('phone')}</label>
           <div className="v3-input-with-tick">
-            <input
+            <Input
               id="customer-phone"
-              className="form-control-input"
               value={phone}
               onChange={e => {
                 const formatted = formatPakistaniPhoneInput(e.target.value);
@@ -497,9 +496,8 @@ export function CustomerForm() {
           </div>
           {showCustomCat && (
             <div className="custom-chip-inline">
-              <input
+              <Input
                 type="text"
-                className="form-control-input"
                 value={customCatInput}
                 onChange={e => setCustomCatInput(e.target.value)}
                 onKeyDown={e => {
@@ -554,9 +552,8 @@ export function CustomerForm() {
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginTop: '10px' }}>
                 <div>
                   <label htmlFor="opening-amount">{t('amount')}</label>
-                  <input
+                  <Input
                     id="opening-amount"
-                    className="form-control-input"
                     value={openingAmount}
                     onChange={e => {
                       setOpeningAmount(e.target.value);
@@ -570,10 +567,9 @@ export function CustomerForm() {
                 </div>
                 <div>
                   <label htmlFor="opening-date">{t('date')}</label>
-                  <input
+                  <Input
                     id="opening-date"
                     type="date"
-                    className="form-control-input"
                     value={openingDate}
                     onChange={e => {
                       setOpeningDate(e.target.value);
@@ -608,9 +604,8 @@ export function CustomerForm() {
             <div className="more-details-panel">
               <div className="form-field">
                 <label htmlFor="customer-address">{t('address')}</label>
-                <input
+                <Input
                   id="customer-address"
-                  className="form-control-input"
                   value={address}
                   onChange={e => {
                     const val = e.target.value;
@@ -636,9 +631,8 @@ export function CustomerForm() {
 
               <div className="form-field">
                 <label htmlFor="customer-whatsappPhone">{t('whatsappNumber')}</label>
-                <input
+                <Input
                   id="customer-whatsappPhone"
-                  className="form-control-input"
                   value={whatsappPhone}
                   onChange={e => {
                     const formatted = formatPakistaniPhoneInput(e.target.value);
@@ -666,9 +660,8 @@ export function CustomerForm() {
 
               <div className="form-field">
                 <label htmlFor="customer-creditLimit">{t('creditLimit')}</label>
-                <input
+                <Input
                   id="customer-creditLimit"
-                  className="form-control-input"
                   value={creditLimitInput}
                   onChange={e => {
                     const val = e.target.value;
@@ -710,9 +703,8 @@ export function CustomerForm() {
                     </button>
                   ))}
                 </div>
-                <input
+                <Input
                   id="customer-defaultDueDays"
-                  className="form-control-input"
                   value={defaultDueDaysInput}
                   onChange={e => {
                     const val = e.target.value;
