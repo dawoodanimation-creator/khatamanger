@@ -5,6 +5,8 @@ import { Header } from '../components/Header';
 import { BottomSheet } from '../components/BottomSheet';
 import { Modal } from '../components/Modal';
 import { Button } from '../components/ui/button';
+import { FilterChip } from '../components/ui/filter-chip';
+import { Input } from '../components/ui/input';
 import { ExpenseCategoryIcon } from '../components/ExpenseCategoryIcon';
 import { useI18n, type TranslationKey } from '../i18n';
 import { useLedger } from '../state/LedgerContext';
@@ -406,10 +408,9 @@ export function ExpenseForm() {
             </button>
           </div>
           {(showCustomDate || (date !== todayStr && date !== yesterdayStr)) && (
-            <input
+            <Input
               type="date"
-              className="form-control-input"
-              style={{ marginTop: '8px' }}
+              className="tw-mt-2"
               value={date}
               onChange={e => setDate(e.target.value)}
             />
@@ -454,13 +455,11 @@ export function ExpenseForm() {
             <label className="field-label">{t('repeat')}</label>
             <div className="v3-pill-chips-row flex flex-wrap gap-2" role="group" aria-label={t('repeat')}>
               {(['none', 'daily', 'weekly', 'monthly'] as const).map(freq => (
-                <button
+                <FilterChip
                   key={freq}
-                  type="button"
-                  className={`v3-filter-chip ${repeat === freq ? 'is-active v3-pill-bounce' : ''}`}
-                  aria-pressed={repeat === freq}
+                  active={repeat === freq}
                   onClick={() => setRepeat(freq)}
-                  style={{ minHeight: '44px' }}
+                  className="tw-min-h-[44px]"
                 >
                   {freq === 'none'
                     ? t('repeatNone')
@@ -469,7 +468,7 @@ export function ExpenseForm() {
                     : freq === 'weekly'
                     ? t('repeatWeekly')
                     : t('repeatMonthly')}
-                </button>
+                </FilterChip>
               ))}
             </div>
             {repeat !== 'none' && (
@@ -477,13 +476,11 @@ export function ExpenseForm() {
                 <label className="field-label" htmlFor="repeat-end-date">
                   {t('endDate')}
                 </label>
-                <input
+                <Input
                   id="repeat-end-date"
                   type="date"
                   value={endDate}
                   onChange={e => setEndDate(e.target.value)}
-                  className="form-control-input"
-                  style={{ minHeight: '44px' }}
                 />
               </div>
             )}
@@ -511,10 +508,9 @@ export function ExpenseForm() {
       {showMoreCats && (
         <BottomSheet title={t('category')} onDismiss={() => setShowMoreCats(false)}>
           <div style={{ paddingBottom: '12px' }}>
-            <input
+            <Input
               type="search"
-              className="form-control-input"
-              style={{ marginBottom: '10px' }}
+              className="tw-mb-2.5"
               value={catQuery}
               onChange={e => setCatQuery(e.target.value)}
               placeholder={t('searchCategories')}
