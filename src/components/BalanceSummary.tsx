@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { useI18n } from '../i18n';
 import { useUiPrefs } from '../state/UiPrefsContext';
@@ -8,6 +8,7 @@ interface BalanceSummaryProps {
   outstanding: number;
   payable: number;
   overdueCount?: number;
+  sparkline?: number[];
   hidden: boolean;
   onToggleHidden: () => void;
 }
@@ -48,10 +49,54 @@ function useMountCountUp(target: number, disabled: boolean): number {
   return disabled ? target : display;
 }
 
+function SparklineSvg({ values }: { values: number[] }) {
+  const gradId = useId();
+  if (!values || values.length < 2) return null;
+  const w = 120;
+  const h = 34;
+  const pad = 2;
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const span = max - min || 1;
+  const pts = values.map((v, idx) => {
+    const x = pad + (idx / (values.length - 1)) * (w - pad * 2);
+    const y = h - pad - ((v - min) / span) * (h - pad * 2);
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  });
+  const areaPts = `${pad},${h} ${pts.join(' ')} ${w - pad},${h}`;
+  return (
+    <svg
+      width={w}
+      height={h}
+      viewBox={`0 0 ${w} ${h}`}
+      fill="none"
+      aria-hidden="true"
+      className="tw-shrink-0 tw-opacity-90"
+    >
+      <defs>
+        <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="currentColor" stopOpacity="0.32" />
+          <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <polygon points={areaPts} fill={`url(#${gradId})`} />
+      <polyline
+        points={pts.join(' ')}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 export function BalanceSummary({
   outstanding,
   payable,
   overdueCount = 0,
+  sparkline,
   hidden,
   onToggleHidden,
 }: BalanceSummaryProps) {
@@ -74,7 +119,7 @@ export function BalanceSummary({
 
   return (
     <section
-      className="v3-hero-card v3-hero-khata v3-rise"
+      className="v3-hero-card v3-hero-khata v3-rise tw-rounded-xl tw-shadow-elevated"
       style={{ '--rise-idx': 0 } as React.CSSProperties}
       aria-label={t('overview')}
     >
@@ -91,17 +136,28 @@ export function BalanceSummary({
         </button>
       </div>
 
-      <bdi
-        dir="ltr"
-        className="v3-hero-amount hero-receive-amount"
-        aria-live="off"
-        aria-label={finalOutstanding}
-      >
-        {displayOutstanding}
-      </bdi>
+      <div className="tw-flex tw-items-end tw-justify-between tw-gap-3">
+        <bdi
+          dir="ltr"
+          className="v3-hero-amount hero-receive-amount tw-tabular-nums"
+          aria-live="off"
+          aria-label={finalOutstanding}
+        >
+          {displayOutstanding}
+        </bdi>
+        {!hidden && sparkline && sparkline.length >= 2 && (
+          <SparklineSvg values={sparkline} />
+        )}
+      </div>
 
-      <div className="v3-hero-subline">
-        <bdi dir="ltr">{payableText}</bdi> {t('toPay').toLowerCase()} · {overdueLabel}
+      <div className="tw-mt-3 tw-flex tw-flex-wrap tw-items-center tw-gap-2">
+        <span className="tw-inline-flex tw-items-center tw-gap-1.5 tw-rounded-full tw-bg-white/15 tw-px-2.5 tw-py-1 tw-text-xs tw-font-semibold tw-tabular-nums">
+          <span>{t('toPay')}:</span>
+          <bdi dir="ltr">{payableText}</bdi>
+        </span>
+        <span className="tw-inline-flex tw-items-center tw-gap-1 tw-rounded-full tw-bg-white/15 tw-px-2.5 tw-py-1 tw-text-xs tw-font-semibold tw-tabular-nums">
+          {overdueLabel}
+        </span>
       </div>
     </section>
   );

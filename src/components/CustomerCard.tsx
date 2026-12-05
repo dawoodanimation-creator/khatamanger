@@ -1,5 +1,5 @@
 import { memo, useRef, useState, type TouchEvent } from 'react';
-import { MessageCircle, Phone, Pin } from 'lucide-react';
+import { MessageCircle, Banknote, Phone, Pin } from 'lucide-react';
 import { Link } from 'react-router';
 import type { Customer } from '../models/customer';
 import { useI18n } from '../i18n';
@@ -147,7 +147,7 @@ export const CustomerCard = memo(function CustomerCard({
           {isSettled ? (
             <span className="v3-settled-label">{t('settled')}</span>
           ) : (
-            <bdi className="customer-balance-amount v3-row-amount" dir="ltr">
+            <bdi className="customer-balance-amount v3-row-amount tw-tabular-nums" dir="ltr">
               {hidden ? '••••••' : formatMoney(balance, t('currencyLabel'), prefs.numberFormat)}
             </bdi>
           )}
@@ -156,13 +156,14 @@ export const CustomerCard = memo(function CustomerCard({
 
       {revealed && (
         <div className="swipe-actions-tray">
-          <a
-            href={`tel:${customer.phone}`}
-            className="swipe-action-btn swipe-action-call"
-            aria-label={`${t('call')} ${customer.name}`}
+          <Link
+            to={`${customerPath(customer.id)}/payment`}
+            className="swipe-action-btn"
+            style={{ backgroundColor: 'var(--color-primary)', color: '#ffffff' }}
+            aria-label={`${t('recordPayment')} ${customer.name}`}
           >
-            <Phone size={16} aria-hidden="true" />
-          </a>
+            <Banknote size={16} aria-hidden="true" />
+          </Link>
           {waNum && (
             <a
               href={`https://wa.me/${waNum}`}
@@ -174,6 +175,13 @@ export const CustomerCard = memo(function CustomerCard({
               <MessageCircle size={16} aria-hidden="true" />
             </a>
           )}
+          <a
+            href={`tel:${customer.phone}`}
+            className="swipe-action-btn swipe-action-call"
+            aria-label={`${t('call')} ${customer.name}`}
+          >
+            <Phone size={16} aria-hidden="true" />
+          </a>
         </div>
       )}
     </div>

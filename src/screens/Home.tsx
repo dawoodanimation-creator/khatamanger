@@ -16,6 +16,9 @@ import {
   X,
 } from 'lucide-react';
 import { Link } from 'react-router';
+import { computeSaleGrossProfit } from '../models/sale';
+import { Card } from '../components/ui/card';
+import { Badge } from '../components/ui/badge';
 import { Button, buttonVariants } from '../components/ui/button';
 import { ReviewControls } from '../components/ReviewControls';
 import { Header } from '../components/Header';
@@ -86,6 +89,64 @@ export function Home() {
   const index = ledgerIndex(shopLedger);
   const hidden = !!ledger.settings.hideBalances;
   const todayStr = localDayString();
+
+  const bentoStats = useMemo(() => {
+    const yesterdayDate = new Date();
+    yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+    const yesterdayStr = localDayString(yesterdayDate);
+
+    const dayDates: string[] = [];
+    for (let i = 29; i >= 0; i--) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      dayDates.push(localDayString(d));
+    }
+    const daySalesMap = new Map<string, number>();
+    for (const d of dayDates) daySalesMap.set(d, 0);
+
+    let todaySales = 0;
+    let yesterdaySales = 0;
+    let todayProfit = 0;
+    let yesterdayProfit = 0;
+
+    for (const s of ledger.sales ?? []) {
+      if (s.voidedAt) continue;
+      if ((s.shopId || 'shop_default') !== activeShop.id) continue;
+      const d = s.date.slice(0, 10);
+      if (daySalesMap.has(d)) {
+        daySalesMap.set(d, (daySalesMap.get(d) ?? 0) + s.totalPaisa);
+      }
+      const profit = computeSaleGrossProfit(s);
+      if (d === todayStr) {
+        todaySales += s.totalPaisa;
+        todayProfit += profit;
+      } else if (d === yesterdayStr) {
+        yesterdaySales += s.totalPaisa;
+        yesterdayProfit += profit;
+      }
+    }
+
+    const deltaPct = (cur: number, prev: number): number | null => {
+      if (prev <= 0) return cur > 0 ? 100 : null;
+      return Math.round(((cur - prev) / prev) * 100);
+    };
+
+    return {
+      todaySales,
+      todayProfit,
+      salesDelta: deltaPct(todaySales, yesterdaySales),
+      profitDelta: deltaPct(todayProfit, yesterdayProfit),
+      sparkline: dayDates.map(d => daySalesMap.get(d) ?? 0),
+    };
+  }, [ledger.sales, activeShop.id, todayStr]);
+
+  const greetingText = useMemo(() => {
+    if (language === 'ur') return 'السلام علیکم';
+    const hr = new Date().getHours();
+    if (hr < 12) return 'Good morning';
+    if (hr < 17) return 'Good afternoon';
+    return 'Good evening';
+  }, [language]);
 
   const billSummary = useMemo(
     () => summarizeBills(ledger.bills ?? []),
@@ -276,11 +337,11 @@ export function Home() {
   return (
     <>
       <Header
-        caption={t('app')}
+        caption={greetingText}
         title={shopTitle}
         home
         titleExtra={
-          <div className="flex items-center gap-2">
+          <div className="tw-flex tw-items-center tw-gap-1.5">
             {hasMultipleShops && (
               <button
                 type="button"
@@ -300,111 +361,181 @@ export function Home() {
       />
 
       <div className="page-content home-content v3-page-content">
-        <DemoBanner mode="banner" />
-        {/* Single Dismissible Attention Row (merges low-stock, overdue & due-soon alerts) */}
+        {/* Single Dismissible Notices Card (max 1 visible at a time) */}
         {(() => {
           const alertCount =
             (lowStockCount > 0 ? 1 : 0) +
             (billSummary.overdue.length > 0 ? 1 : 0) +
             (billSummary.dueSoon.length > 0 ? 1 : 0);
-          if (alertCount === 0 || attentionDismissed) return null;
-          return (
-            <div className="home-attention-row" role="region" aria-label={t('alerts') || 'Alerts'}>
-              <button
-                type="button"
-                className="home-attention-trigger"
-                onClick={() => setShowAttentionSheet(true)}
-              >
-                <AlertTriangle size={15} aria-hidden="true" />
-                <span>{t('attentionAlerts', { count: String(alertCount) })}</span>
-                <ChevronDown size={14} aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                className="home-attention-dismiss"
-                aria-label={t('dismiss') || 'Dismiss'}
-                onClick={() => setAttentionDismissed(true)}
-              >
-                <X size={16} aria-hidden="true" />
-              </button>
-            </div>
-          );
+
+          if (ledger.isDemo) {
+            return <DemoBanner mode="banner" />;
+          }
+          if (alertCount > 0 && !attentionDismissed) {
+            return (
+              <div className="home-attention-row tw-mb-2.5" role="region" aria-label={t('alerts') || 'Alerts'}>
+                <button
+                  type="button"
+                  className="home-attention-trigger"
+                  onClick={() => setShowAttentionSheet(true)}
+                >
+                  <AlertTriangle size={15} aria-hidden="true" />
+                  <span>{t('attentionAlerts', { count: String(alertCount) })}</span>
+                  <ChevronDown size={14} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  className="home-attention-dismiss"
+                  aria-label={t('dismiss') || 'Dismiss'}
+                  onClick={() => setAttentionDismissed(true)}
+                >
+                  <X size={16} aria-hidden="true" />
+                </button>
+              </div>
+            );
+          }
+          if (showBackupBanner) {
+            const days = daysSinceBackup(prefs.lastBackupAt);
+            return (
+              <div className="v3-amber-chip v3-rise tw-mb-2.5" style={{ '--rise-idx': 0 } as React.CSSProperties} role="status">
+                <span className="v3-amber-text">
+                  {days !== null ? t('lastBackupDaysAgo', { days: String(days) }) : t('noBackupYet')}
+                </span>
+                <button
+                  type="button"
+                  className="v3-amber-cta-btn"
+                  onClick={() => {
+                    downloadBackup(ledger);
+                    recordBackupNow();
+                  }}
+                >
+                  {t('saveBackupAction')}
+                </button>
+                <button
+                  type="button"
+                  className="backup-banner-dismiss"
+                  aria-label={t('dismiss')}
+                  onClick={() => dismissBackupBannerToday(todayStr)}
+                >
+                  <X size={16} aria-hidden="true" />
+                </button>
+              </div>
+            );
+          }
+          return null;
         })()}
 
-        {/* Green Gradient Hero Card */}
+        {/* Hero Card with 30-day sparkline & mini stat pills */}
         <BalanceSummary
           outstanding={index.outstanding}
           payable={index.payable}
           overdueCount={counts.overdue}
+          sparkline={bentoStats.sparkline}
           hidden={hidden}
           onToggleHidden={() => updateSettings({ hideBalances: !hidden })}
         />
 
-        {/* Primary Sale & Purchase CTAs */}
-        <div className="tw-grid tw-grid-cols-2 tw-gap-2 tw-mb-3">
-          <Link to="/sales/new" className={buttonVariants({ variant: 'default', size: 'lg' })}>
-            <ShoppingCart size={18} aria-hidden="true" />
-            <span>{t('newSale')}</span>
+        {/* Bento KPI Grid (4 tiles with trend deltas & tap-through) */}
+        <div className="tw-grid tw-grid-cols-2 sm:tw-grid-cols-4 tw-gap-2.5 tw-mb-3">
+          <Link to="/sales" className="tw-no-underline">
+            <Card className="tw-p-3 tw-h-full tw-transition-transform active:tw-scale-[0.98]">
+              <div className="tw-flex tw-items-center tw-justify-between tw-gap-1">
+                <span className="tw-text-xs tw-font-medium tw-text-muted-foreground tw-truncate">
+                  {t('todaysSales')}
+                </span>
+                {bentoStats.salesDelta !== null && (
+                  <Badge variant={bentoStats.salesDelta >= 0 ? 'default' : 'destructive'} className="tw-text-[10px] tw-px-1.5 tw-py-0">
+                    {bentoStats.salesDelta >= 0 ? `+${bentoStats.salesDelta}%` : `${bentoStats.salesDelta}%`}
+                  </Badge>
+                )}
+              </div>
+              <strong className="tw-block tw-mt-1 tw-text-base tw-font-bold tw-text-foreground tw-tabular-nums" dir="ltr">
+                {hidden ? '••••' : formatMoney(bentoStats.todaySales, 'Rs', prefs.numberFormat)}
+              </strong>
+            </Card>
           </Link>
-          <Link to="/purchases/new" className={buttonVariants({ variant: 'outline', size: 'lg' })}>
-            <Truck size={18} aria-hidden="true" />
-            <span>{t('newPurchase')}</span>
-          </Link>
-        </div>
 
-        {/* Quick-Action Tiles */}
-        <div className="v3-quick-tiles v3-rise" style={{ '--rise-idx': 1, gridTemplateColumns: 'repeat(4, 1fr)' } as React.CSSProperties}>
-          <Link to="/invoices" className="v3-quick-tile">
-            <SlidersHorizontal size={20} aria-hidden="true" />
-            <span>{t('invoicesTitle')}</span>
+          <Link to="/summary" className="tw-no-underline">
+            <Card className="tw-p-3 tw-h-full tw-transition-transform active:tw-scale-[0.98]">
+              <div className="tw-flex tw-items-center tw-justify-between tw-gap-1">
+                <span className="tw-text-xs tw-font-medium tw-text-muted-foreground tw-truncate">
+                  {language === 'ur' ? 'آج کا منافع' : "Today's profit"}
+                </span>
+                {bentoStats.profitDelta !== null && (
+                  <Badge variant={bentoStats.profitDelta >= 0 ? 'default' : 'destructive'} className="tw-text-[10px] tw-px-1.5 tw-py-0">
+                    {bentoStats.profitDelta >= 0 ? `+${bentoStats.profitDelta}%` : `${bentoStats.profitDelta}%`}
+                  </Badge>
+                )}
+              </div>
+              <strong className="tw-block tw-mt-1 tw-text-base tw-font-bold tw-text-success tw-tabular-nums" dir="ltr">
+                {hidden ? '••••' : formatMoney(bentoStats.todayProfit, 'Rs', prefs.numberFormat)}
+              </strong>
+            </Card>
           </Link>
-          <Link to="/customers/new" className="v3-quick-tile">
-            <UserPlus size={20} aria-hidden="true" />
-            <span>{t('addCustomer')}</span>
+
+          <Link to="/items?filter=low_stock" className="tw-no-underline">
+            <Card className="tw-p-3 tw-h-full tw-transition-transform active:tw-scale-[0.98]">
+              <span className="tw-block tw-text-xs tw-font-medium tw-text-muted-foreground tw-truncate">
+                {t('lowStock')}
+              </span>
+              <strong
+                className={`tw-block tw-mt-1 tw-text-base tw-font-bold tw-tabular-nums ${
+                  lowStockCount > 0 ? 'tw-text-warning' : 'tw-text-foreground'
+                }`}
+              >
+                {lowStockCount}
+              </strong>
+            </Card>
           </Link>
+
           <button
             type="button"
-            className="v3-quick-tile"
+            onClick={() => setFilter('overdue')}
+            className="tw-text-start tw-bg-transparent tw-border-0 tw-p-0 tw-cursor-pointer"
+          >
+            <Card className="tw-p-3 tw-h-full tw-transition-transform active:tw-scale-[0.98]">
+              <span className="tw-block tw-text-xs tw-font-medium tw-text-muted-foreground tw-truncate">
+                {t('filterOverdue')}
+              </span>
+              <strong
+                className={`tw-block tw-mt-1 tw-text-base tw-font-bold tw-tabular-nums ${
+                  counts.overdue > 0 ? 'tw-text-destructive' : 'tw-text-foreground'
+                }`}
+              >
+                {counts.overdue}
+              </strong>
+            </Card>
+          </button>
+        </div>
+
+        {/* Horizontal Quick-Action Scroll Row */}
+        <div
+          className="tw-flex tw-gap-2 tw-overflow-x-auto tw-pb-1 tw-mb-3"
+          role="region"
+          aria-label={language === 'ur' ? 'فوری عمل' : 'Quick actions'}
+        >
+          <Link to="/customers/new" className={`${buttonVariants({ variant: 'outline', size: 'default' })} tw-shrink-0`}>
+            <UserPlus size={16} aria-hidden="true" />
+            <span>{t('addCustomer')}</span>
+          </Link>
+          <Button
+            type="button"
+            variant="outline"
+            className="tw-shrink-0"
             onClick={() => setShowBulkRemindSheet(true)}
           >
-            <Bell size={20} aria-hidden="true" />
+            <Bell size={16} aria-hidden="true" />
             <span>{t('remindersTile')}</span>
-          </button>
-          <Link to="/summary" className="v3-quick-tile">
-            <BarChart3 size={20} aria-hidden="true" />
+          </Button>
+          <Link to="/invoices" className={`${buttonVariants({ variant: 'outline', size: 'default' })} tw-shrink-0`}>
+            <SlidersHorizontal size={16} aria-hidden="true" />
+            <span>{t('invoicesTitle')}</span>
+          </Link>
+          <Link to="/summary" className={`${buttonVariants({ variant: 'outline', size: 'default' })} tw-shrink-0`}>
+            <BarChart3 size={16} aria-hidden="true" />
             <span>{t('summaryTile')}</span>
           </Link>
         </div>
-
-        {/* Slim Amber Backup Chip */}
-        {showBackupBanner && (
-          <div className="v3-amber-chip v3-rise" style={{ '--rise-idx': 2 } as React.CSSProperties} role="status">
-            <span className="v3-amber-text">
-              {(() => {
-                const days = daysSinceBackup(prefs.lastBackupAt);
-                return days !== null ? t('lastBackupDaysAgo', { days: String(days) }) : t('noBackupYet');
-              })()}
-            </span>
-            <button
-              type="button"
-              className="v3-amber-cta-btn"
-              onClick={() => {
-                downloadBackup(ledger);
-                recordBackupNow();
-              }}
-            >
-              {t('saveBackupAction')}
-            </button>
-            <button
-              type="button"
-              className="backup-banner-dismiss"
-              aria-label={t('dismiss')}
-              onClick={() => dismissBackupBannerToday(todayStr)}
-            >
-              <X size={16} aria-hidden="true" />
-            </button>
-          </div>
-        )}
 
         {/* Search Bar + Sort Control */}
         <div className="search-sort-row">
@@ -571,6 +702,18 @@ export function Home() {
             })}
           </div>
         )}
+
+        {/* Sticky Primary Actions Bar (New sale + New purchase) */}
+        <div className="tw-sticky tw-bottom-[68px] lg:tw-bottom-2 tw-z-20 tw-mt-4 tw-rounded-xl tw-border tw-border-border tw-bg-card/95 tw-backdrop-blur tw-p-2 tw-shadow-elevated tw-grid tw-grid-cols-2 tw-gap-2">
+          <Link to="/sales/new" className={buttonVariants({ variant: 'default', size: 'lg' })}>
+            <ShoppingCart size={18} aria-hidden="true" />
+            <span>{t('newSale')}</span>
+          </Link>
+          <Link to="/purchases/new" className={buttonVariants({ variant: 'outline', size: 'lg' })}>
+            <Truck size={18} aria-hidden="true" />
+            <span>{t('newPurchase')}</span>
+          </Link>
+        </div>
       </div>
 
       {/* Bulk Overdue Reminders Checklist Sheet */}
