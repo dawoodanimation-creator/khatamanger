@@ -192,7 +192,39 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tw-animate-check-pop {
-    animation: none;
+  .tw-animate-check-pop,
+  .tw-animate-sheet-up,
+  .page-content {
+    animation: none !important;
   }
+}
+
+@keyframes sheet-up {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.tw-animate-sheet-up {
+  animation: sheet-up 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.page-content {
+  animation: page-enter 170ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }

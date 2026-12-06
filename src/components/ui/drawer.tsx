@@ -16,7 +16,7 @@ export const DrawerContent = React.forwardRef<
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
-        'tw-fixed tw-inset-x-0 tw-bottom-0 tw-z-50 tw-mx-auto tw-flex tw-max-h-[85vh] tw-w-full tw-max-w-lg tw-flex-col tw-gap-3 tw-rounded-t-2xl tw-border-t tw-border-border tw-bg-card tw-p-4 tw-pb-6 tw-text-card-foreground tw-shadow-xl',
+        'tw-animate-sheet-up tw-fixed tw-inset-x-0 tw-bottom-0 tw-z-50 tw-mx-auto tw-flex tw-max-h-[85vh] tw-w-full tw-max-w-lg tw-flex-col tw-gap-3 tw-rounded-t-2xl tw-border-t tw-border-border tw-bg-card tw-p-4 tw-pb-6 tw-text-card-foreground tw-shadow-xl',
         className
       )}
       {...props}

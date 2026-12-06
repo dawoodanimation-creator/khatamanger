@@ -209,6 +209,9 @@ export function NewSale() {
       setNotFoundCode(null);
       setLastScannedLabel(match.name);
       setError('');
+      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        navigator.vibrate(10);
+      }
     } else {
       setNotFoundCode(clean);
       if (!isInlineScanOpen) {
