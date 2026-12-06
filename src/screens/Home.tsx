@@ -46,12 +46,14 @@ import { calculateCustomerOverdue } from '../utils/overdue';
 import { daysSinceBackup, localDayString, shouldShowBackupBanner } from '../utils/backupHelper';
 import { downloadBackup } from '../utils/files';
 import { buildReminderByLanguage, buildSmsUrl, buildWhatsAppUrl } from '../utils/reminderTemplates';
+import { parseQuickEntry } from '../utils/quickEntryParser';
+import { todayISO } from '../utils/dates';
 import { getActiveShop, getShopCustomers, getShopTransactions } from '../utils/shops';
 import { summarizeBills } from '../utils/bills';
 import type { SortOrder } from '../utils/uiPrefs';
 
 export function Home() {
-  const { ledger, updateSettings, saveCustomer } = useLedger();
+  const { ledger, updateSettings, saveCustomer, addTransaction } = useLedger();
   const { prefs, setSortOrder, dismissBackupBannerToday, recordBackupNow } = useUiPrefs();
   const { t, language } = useI18n();
   const [query, setQuery] = useState('');
@@ -66,6 +68,8 @@ export function Home() {
   const [showBulkRemindSheet, setShowBulkRemindSheet] = useState(false);
   const [showShopSwitcher, setShowShopSwitcher] = useState(false);
   const [showBillsModal, setShowBillsModal] = useState(false);
+  const [quickEntryText, setQuickEntryText] = useState('');
+  const [quickEntryBusy, setQuickEntryBusy] = useState(false);
 
   const activeShop = useMemo(() => getActiveShop(ledger), [ledger]);
   const shopCustomers = useMemo(
@@ -310,6 +314,67 @@ export function Home() {
     [matchingCustomers]
   );
 
+  const parsedQuickEntry = useMemo(
+    () => parseQuickEntry(quickEntryText, shopCustomers),
+    [quickEntryText, shopCustomers]
+  );
+
+  async function handleSaveQuickEntry() {
+    if (!parsedQuickEntry || quickEntryBusy) return;
+    setQuickEntryBusy(true);
+    try {
+      const ok = await addTransaction(
+        {
+          id: `tx_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          customerId: parsedQuickEntry.customer.id,
+          shopId: activeShop.id,
+          kind: parsedQuickEntry.type,
+          amountPaisa: parsedQuickEntry.amountPaisa,
+          date: todayISO(),
+          note: parsedQuickEntry.note,
+          createdAt: new Date().toISOString(),
+        },
+        parsedQuickEntry.customer
+      );
+      if (ok) setQuickEntryText('');
+    } finally {
+      setQuickEntryBusy(false);
+    }
+  }
+
+  const khataHealth = useMemo(() => {
+    const monthPrefix = todayISO().slice(0, 7);
+    let monthCredit = 0;
+    let monthPayment = 0;
+    for (const tx of shopTransactions) {
+      if (!tx.date.startsWith(monthPrefix)) continue;
+      if (tx.kind === 'credit') monthCredit += tx.amountPaisa;
+      else if (tx.kind === 'payment') monthPayment += tx.amountPaisa;
+    }
+    const collectionRate =
+      monthCredit > 0 ? Math.min(100, Math.round((monthPayment / monthCredit) * 100)) : 100;
+
+    const topDefaulters = [...shopCustomers]
+      .map(c => ({ customer: c, balance: index.balances.get(c.id) ?? 0 }))
+      .filter(x => x.balance > 0)
+      .sort((a, b) => b.balance - a.balance)
+      .slice(0, 3);
+
+    const itemQty = new Map<string, number>();
+    for (const s of ledger.sales ?? []) {
+      if (s.voidedAt || !s.date.startsWith(monthPrefix)) continue;
+      if (s.shopId && s.shopId !== activeShop.id) continue;
+      for (const l of s.lines) {
+        itemQty.set(l.name, (itemQty.get(l.name) ?? 0) + l.qty);
+      }
+    }
+    let bestItem: { name: string; qty: number } | null = null;
+    for (const [name, qty] of itemQty.entries()) {
+      if (!bestItem || qty > bestItem.qty) bestItem = { name, qty };
+    }
+    return { collectionRate, topDefaulters, bestItem };
+  }, [shopTransactions, shopCustomers, index.balances, ledger.sales, activeShop.id]);
+
   function clearSearchAndFilter() {
     setQuery('');
     setFilter('all');
@@ -356,6 +421,15 @@ export function Home() {
               </button>
             )}
             <DemoBanner mode="chip" />
+            <button
+              type="button"
+              data-testid="home-lang-toggle"
+              className="tw-inline-flex tw-items-center tw-justify-center tw-min-h-[44px] tw-min-w-[44px] tw-rounded-full tw-border tw-border-border tw-bg-card tw-px-2.5 tw-text-xs tw-font-bold tw-text-foreground hover:tw-border-primary"
+              aria-label={language === 'ur' ? 'Switch to English' : 'اردو میں تبدیل کریں'}
+              onClick={() => void updateSettings({ language: language === 'ur' ? 'en' : 'ur' })}
+            >
+              {language === 'ur' ? 'EN' : 'اردو'}
+            </button>
           </div>
         }
       />
@@ -536,6 +610,91 @@ export function Home() {
             <span>{t('summaryTile')}</span>
           </Link>
         </div>
+
+        {/* Local Quick-Entry Bar (e.g. "Ali 500 udhaar") */}
+        <div className="tw-mb-3 tw-rounded-xl tw-border tw-border-border tw-bg-card tw-p-2.5 tw-shadow-xs">
+          <div className="tw-flex tw-items-center tw-gap-2">
+            <input
+              type="text"
+              value={quickEntryText}
+              onChange={e => setQuickEntryText(e.target.value)}
+              placeholder={language === 'ur' ? 'فوری اندراج: مثلاً "Ali 500 udhaar"' : 'Quick entry: e.g. "Ali 500 udhaar" or "Sana 1000 payment"'}
+              aria-label={language === 'ur' ? 'فوری اندراج' : 'Quick entry'}
+              className="tw-flex-1 tw-min-h-[44px] tw-bg-transparent tw-px-2 tw-text-sm tw-text-foreground placeholder:tw-text-muted-foreground focus:tw-outline-none"
+            />
+            {parsedQuickEntry && (
+              <Button
+                type="button"
+                size="sm"
+                disabled={quickEntryBusy}
+                onClick={() => void handleSaveQuickEntry()}
+                className="tw-shrink-0 tw-min-h-[40px]"
+              >
+                {t('save')}
+              </Button>
+            )}
+          </div>
+          {parsedQuickEntry && (
+            <div className="tw-mt-1.5 tw-flex tw-items-center tw-justify-between tw-gap-2 tw-rounded-lg tw-bg-muted/50 tw-px-2.5 tw-py-1.5 tw-text-xs">
+              <span className="tw-font-semibold tw-truncate">{parsedQuickEntry.customer.name}</span>
+              <span className={parsedQuickEntry.type === 'payment' ? 'tw-text-emerald-600 dark:tw-text-emerald-400 tw-font-bold tw-tabular-nums' : 'tw-text-destructive tw-font-bold tw-tabular-nums'} dir="ltr">
+                {parsedQuickEntry.type === 'payment' ? 'Payment' : 'Udhaar'} · {formatMoney(parsedQuickEntry.amountPaisa, 'Rs', prefs.numberFormat)}
+              </span>
+            </div>
+          )}
+        </div>
+
+        {/* Monthly Khata Health Card */}
+        {hasFilterOrSearch ? null : (shopCustomers.length > 0 && khataHealth.topDefaulters.length > 0 && (
+          <Card className="tw-mb-3 tw-p-3.5 tw-rounded-2xl tw-border-border/80 tw-shadow-soft">
+            <div className="tw-flex tw-items-center tw-justify-between tw-gap-2 tw-mb-2">
+              <span className="tw-text-xs tw-font-bold tw-uppercase tw-tracking-wide tw-text-muted-foreground">
+                {language === 'ur' ? 'ماہانہ کھاتہ صحت' : 'Khata health (this month)'}
+              </span>
+              <Badge variant={khataHealth.collectionRate >= 70 ? 'default' : 'secondary'} dir="ltr" className="tw-tabular-nums">
+                {khataHealth.collectionRate}% {language === 'ur' ? 'وصولی' : 'collected'}
+              </Badge>
+            </div>
+            {khataHealth.bestItem && (
+              <p className="tw-text-xs tw-text-muted-foreground tw-mb-2">
+                {language === 'ur' ? 'سب سے زیادہ فروخت:' : 'Best-selling:'}{' '}
+                <strong className="tw-text-foreground">{khataHealth.bestItem.name}</strong> ({khataHealth.bestItem.qty})
+              </p>
+            )}
+            <div className="tw-grid tw-gap-1.5">
+              {khataHealth.topDefaulters.map(({ customer, balance }) => {
+                const msg = buildReminderByLanguage(
+                  language,
+                  customer.name,
+                  formatMoney(balance, 'Rs', prefs.numberFormat),
+                  ledger.settings.profile
+                );
+                const waUrl = buildWhatsAppUrl(customer.whatsappPhone || customer.phone, msg) || '#';
+                return (
+                  <div key={customer.id} className="tw-flex tw-items-center tw-justify-between tw-gap-2 tw-text-xs">
+                    <span className="tw-truncate tw-font-medium" data-testid="health-defaulter-name">
+                      {customer.name} (Defaulter)
+                    </span>
+                    <div className="tw-flex tw-items-center tw-gap-2 tw-shrink-0">
+                      <span className="tw-font-bold tw-text-destructive tw-tabular-nums" dir="ltr">
+                        {formatMoney(balance, 'Rs', prefs.numberFormat)}
+                      </span>
+                      <a
+                        href={waUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="tw-inline-flex tw-items-center tw-justify-center tw-min-h-[32px] tw-px-2 tw-rounded-md tw-bg-emerald-500/15 tw-text-emerald-700 dark:tw-text-emerald-300 tw-font-semibold"
+                        aria-label={`WhatsApp ${customer.name}`}
+                      >
+                        WA
+                      </a>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </Card>
+        ))}
 
         {/* Search Bar + Sort Control */}
         <div className="search-sort-row">
