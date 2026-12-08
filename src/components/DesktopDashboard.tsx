@@ -14,6 +14,8 @@ import {
   Store,
   ChevronRight,
   ShoppingCart,
+  Search,
+  X,
 } from 'lucide-react';
 import { useI18n } from '../i18n';
 import { useLedger } from '../state/LedgerContext';
@@ -35,6 +37,7 @@ export function DesktopDashboard() {
   const { ledger } = useLedger();
   const { prefs } = useUiPrefs();
   const [showShopSwitcher, setShowShopSwitcher] = useState(false);
+  const [desktopQuery, setDesktopQuery] = useState('');
 
   const activeShop = getActiveShop(ledger);
   const shops = ledger.shops ?? [];
@@ -57,7 +60,7 @@ export function DesktopDashboard() {
   const today = todayISO();
   const currentMonth = today.slice(0, 7);
 
-  const { toReceive, toPay, todaySales, monthExpenses, overdueList, lowStockList, series30d, recentActivity } =
+  const { toReceive, toPay, todaySales, monthExpenses, overdueList, lowStockList, series30d, recentActivity, expenseDonut, topProducts } =
     useMemo(() => {
       const idx = ledgerIndex({
         ...ledger,
@@ -189,6 +192,53 @@ export function DesktopDashboard() {
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
         .slice(0, 8);
 
+      // Expense categories donut (this month)
+      const expCatMap = new Map<string, { label: string; color: string; totalPaisa: number }>();
+      const catLookup = new Map((ledger.expenseCategories ?? []).map(c => [c.id, c]));
+      const fallbackColors = ['#0f766e', '#d97706', '#2563eb', '#dc2626', '#7c3aed', '#0891b2'];
+      let colorIdx = 0;
+      for (const exp of ledger.expenses ?? []) {
+        if (exp.kind !== 'expense' || !exp.date.startsWith(currentMonth)) continue;
+        const cat = exp.categoryId ? catLookup.get(exp.categoryId) : undefined;
+        const key = cat?.id || 'other';
+        const existing = expCatMap.get(key);
+        if (existing) {
+          existing.totalPaisa += exp.amountPaisa;
+        } else {
+          expCatMap.set(key, {
+            label: cat ? (language === 'ur' ? cat.nameUr || cat.nameEn : cat.nameEn) : language === 'ur' ? 'دیگر' : 'Other',
+            color: cat?.color || fallbackColors[colorIdx++ % fallbackColors.length],
+            totalPaisa: exp.amountPaisa,
+          });
+        }
+      }
+      const donutSlices = Array.from(expCatMap.values())
+        .filter(s => s.totalPaisa > 0)
+        .sort((a, b) => b.totalPaisa - a.totalPaisa)
+        .slice(0, 5);
+
+      // Top products by sales revenue
+      const prodRevMap = new Map<string, { name: string; qty: number; revenuePaisa: number }>();
+      for (const s of shopSales) {
+        for (const line of s.lines) {
+          const key = line.productId || line.name;
+          const prev = prodRevMap.get(key);
+          if (prev) {
+            prev.qty += line.qty;
+            prev.revenuePaisa += line.lineTotalPaisa;
+          } else {
+            prodRevMap.set(key, {
+              name: line.name,
+              qty: line.qty,
+              revenuePaisa: line.lineTotalPaisa,
+            });
+          }
+        }
+      }
+      const topProdList = Array.from(prodRevMap.values())
+        .sort((a, b) => b.revenuePaisa - a.revenuePaisa)
+        .slice(0, 5);
+
       return {
         toReceive: recv,
         toPay: pay,
@@ -198,8 +248,34 @@ export function DesktopDashboard() {
         lowStockList: lowStock,
         series30d: points,
         recentActivity: recent,
+        expenseDonut: donutSlices,
+        topProducts: topProdList,
       };
     }, [ledger, shopCustomers, shopTransactions, shopProducts, today, currentMonth, language, t]);
+
+  const searchMatches = useMemo(() => {
+    const q = desktopQuery.trim().toLowerCase();
+    if (!q) return [];
+    const out: Array<{ id: string; label: string; sub: string; to: string }> = [];
+    for (const c of shopCustomers) {
+      if (c.name.toLowerCase().includes(q) || c.phone.includes(q)) {
+        out.push({ id: `c_${c.id}`, label: c.name, sub: c.phone, to: customerPath(c.id) });
+      }
+      if (out.length >= 4) break;
+    }
+    for (const p of shopProducts) {
+      if (p.name.toLowerCase().includes(q) || (p.barcode && p.barcode.toLowerCase().includes(q))) {
+        out.push({
+          id: `p_${p.id}`,
+          label: p.name,
+          sub: formatMoney(p.salePricePaisa, 'Rs', prefs.numberFormat),
+          to: `/items/${p.id}`,
+        });
+      }
+      if (out.length >= 8) break;
+    }
+    return out;
+  }, [desktopQuery, shopCustomers, shopProducts, prefs.numberFormat]);
 
   const hidden = ledger.settings.hideBalances;
   const fmt = (paisa: number) =>
@@ -229,7 +305,45 @@ export function DesktopDashboard() {
           </p>
         </div>
 
-        <div className="tw-flex tw-items-center tw-gap-2">
+        <div className="tw-flex tw-items-center tw-gap-2 tw-flex-wrap">
+          <div className="tw-relative">
+            <div className="tw-flex tw-items-center tw-rounded-xl tw-border tw-border-border tw-bg-card tw-px-2.5 tw-shadow-xs tw-min-w-[220px]">
+              <Search size={15} strokeWidth={1.75} className="tw-text-muted-foreground tw-shrink-0" aria-hidden="true" />
+              <input
+                type="search"
+                value={desktopQuery}
+                onChange={e => setDesktopQuery(e.target.value)}
+                placeholder={t('search')}
+                aria-label={t('search')}
+                className="tw-w-full tw-min-h-[38px] tw-bg-transparent tw-px-2 tw-text-xs tw-text-foreground placeholder:tw-text-muted-foreground focus:tw-outline-none"
+              />
+              {desktopQuery && (
+                <button
+                  type="button"
+                  onClick={() => setDesktopQuery('')}
+                  aria-label="Clear search"
+                  className="tw-text-muted-foreground hover:tw-text-foreground tw-p-1"
+                >
+                  <X size={14} aria-hidden="true" />
+                </button>
+              )}
+            </div>
+            {searchMatches.length > 0 && (
+              <div className="tw-absolute tw-end-0 tw-mt-1.5 tw-w-72 tw-rounded-xl tw-border tw-border-border tw-bg-card tw-p-1.5 tw-shadow-elevated tw-z-40">
+                {searchMatches.map(m => (
+                  <Link
+                    key={m.id}
+                    to={m.to}
+                    onClick={() => setDesktopQuery('')}
+                    className="tw-flex tw-items-center tw-justify-between tw-gap-2 tw-rounded-lg tw-px-2.5 tw-py-2 tw-text-xs hover:tw-bg-muted tw-no-underline tw-text-foreground"
+                  >
+                    <span className="tw-font-semibold tw-truncate">{m.label}</span>
+                    <span className="tw-text-muted-foreground tw-shrink-0 tw-tabular-nums" dir="ltr">{m.sub}</span>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
           <Link to="/sales/new" className={buttonVariants({ variant: 'default', size: 'sm' })}>
             <ShoppingCart size={16} aria-hidden="true" />
             <span>{t('newSale')}</span>
@@ -314,6 +428,104 @@ export function DesktopDashboard() {
 
       {/* 30-day Sales vs Expenses Chart */}
       <SalesExpensesChart points={series30d} />
+
+      {/* Expenses by Category Donut + Top Products */}
+      <section className="tw-grid tw-grid-cols-1 lg:tw-grid-cols-2 tw-gap-4 tw-mt-4" aria-label={language === 'ur' ? 'تجزیاتی چارٹس' : 'Analytics charts'}>
+        <div className="tw-rounded-xl tw-border tw-border-border tw-bg-card tw-text-card-foreground tw-shadow-sm desktop-panel-card">
+          <div className="desktop-card-header">
+            <h2 className="desktop-card-title">{language === 'ur' ? 'اخراجات بلحاظ زمرہ' : 'Expenses by category'}</h2>
+            <Link to="/expenses/reports" className="desktop-card-link">
+              {t('seeAll')} <ChevronRight size={14} aria-hidden="true" />
+            </Link>
+          </div>
+          {expenseDonut.length === 0 ? (
+            <p className="text-muted text-sm">{language === 'ur' ? 'اس ماہ کوئی اخراجات نہیں' : 'No expenses this month'}</p>
+          ) : (
+            <div className="tw-flex tw-items-center tw-gap-5">
+              {(() => {
+                const total = expenseDonut.reduce((s, d) => s + d.totalPaisa, 0) || 1;
+                const radius = 40;
+                const circ = 2 * Math.PI * radius;
+                let offset = 0;
+                return (
+                  <svg width="112" height="112" viewBox="0 0 112 112" className="tw-shrink-0" aria-hidden="true">
+                    <circle cx="56" cy="56" r={radius} fill="none" stroke="var(--color-border-subtle)" strokeWidth="14" />
+                    {expenseDonut.map(slice => {
+                      const dash = (slice.totalPaisa / total) * circ;
+                      const currentOffset = offset;
+                      offset += dash;
+                      return (
+                        <circle
+                          key={slice.label}
+                          cx="56"
+                          cy="56"
+                          r={radius}
+                          fill="none"
+                          stroke={slice.color}
+                          strokeWidth="14"
+                          strokeDasharray={`${dash} ${circ - dash}`}
+                          strokeDashoffset={-currentOffset}
+                          transform="rotate(-90 56 56)"
+                        />
+                      );
+                    })}
+                    <text x="56" y="59" textAnchor="middle" fontSize="11" fontWeight="700" fill="var(--color-text)">
+                      {expenseDonut.length} {language === 'ur' ? 'زمروں' : 'cats'}
+                    </text>
+                  </svg>
+                );
+              })()}
+              <div className="tw-flex-1 tw-grid tw-gap-2 tw-min-w-0">
+                {expenseDonut.map(slice => (
+                  <div key={slice.label} className="tw-flex tw-items-center tw-justify-between tw-gap-2 tw-text-xs">
+                    <span className="tw-flex tw-items-center tw-gap-2 tw-min-w-0">
+                      <span className="tw-w-2.5 tw-h-2.5 tw-rounded-full tw-shrink-0" style={{ background: slice.color }} />
+                      <span className="tw-truncate tw-font-medium">{slice.label}</span>
+                    </span>
+                    <span className="tw-font-bold tw-tabular-nums tw-shrink-0" dir="ltr">
+                      {hidden ? '••••' : formatCompactMoney(slice.totalPaisa, 'Rs', prefs.numberFormat)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="tw-rounded-xl tw-border tw-border-border tw-bg-card tw-text-card-foreground tw-shadow-sm desktop-panel-card">
+          <div className="desktop-card-header">
+            <h2 className="desktop-card-title">{language === 'ur' ? 'نمایاں مصنوعات' : 'Top products'}</h2>
+            <Link to="/items" className="desktop-card-link">
+              {t('seeAll')} <ChevronRight size={14} aria-hidden="true" />
+            </Link>
+          </div>
+          {topProducts.length === 0 ? (
+            <p className="text-muted text-sm">{language === 'ur' ? 'ابھی تک کوئی فروخت نہیں ہوئی' : 'No sales recorded yet'}</p>
+          ) : (
+            <div className="tw-grid tw-gap-2.5">
+              {(() => {
+                const maxRev = Math.max(...topProducts.map(p => p.revenuePaisa), 1);
+                return topProducts.map(prod => {
+                  const pct = Math.max(8, Math.round((prod.revenuePaisa / maxRev) * 100));
+                  return (
+                    <div key={prod.name} className="tw-grid tw-gap-1">
+                      <div className="tw-flex tw-items-center tw-justify-between tw-gap-2 tw-text-xs">
+                        <span className="tw-font-medium tw-truncate">{prod.name}</span>
+                        <span className="tw-font-bold tw-tabular-nums tw-shrink-0" dir="ltr">
+                          {hidden ? '••••' : formatCompactMoney(prod.revenuePaisa, 'Rs', prefs.numberFormat)} · {prod.qty}
+                        </span>
+                      </div>
+                      <div className="tw-h-2 tw-w-full tw-rounded-full tw-bg-muted tw-overflow-hidden">
+                        <div className="tw-h-full tw-rounded-full tw-bg-primary" style={{ width: `${pct}%` }} />
+                      </div>
+                    </div>
+                  );
+                });
+              })()}
+            </div>
+          )}
+        </div>
+      </section>
 
       {/* 3-Column Bottom Grid */}
       <section className="desktop-panels-grid">
