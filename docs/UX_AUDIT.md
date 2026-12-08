@@ -46,3 +46,20 @@
 1. Raise `minTapPx` from `22px`/`24px` to `>= 44px` on secondary inline controls in `/stock/entry` and `/sales/new`.
 2. Add purchase edit/void workflow and live Supabase background sync conflict-resolution UI (`QuarantineItem` inspector).
 3. Verify physical `58mm`/`80mm` Bluetooth thermal printing, live camera barcode autofocus/torch, and native Android/iOS PWA install on hardware devices.
+
+## Phase L — "Premium 2026 Look" Verification (`L0`–`L8`)
+- **First-load JS gzip**: `226.41 KB` (`assets/index-CfzXkVMA.js`) — within `256.80 KB` budget.
+- **Unit & Integration Tests (`npx vitest run` × 3)**: `38` files, `170` tests passed on all 3 runs (`0` failures).
+- **Playwright Offline + SW (`qa_offline_lazy.mjs`)**: `21/21` routes passed (`0` errors), including `/items/labels`, `/sales` offline hard reload, and `abort-reload:/sales`.
+- **Playwright New Routes Matrix (`qa_new_routes_matrix.mjs`)**: `96` checks across `360/390/412 × EN/UR × light/dark` + `axe` (`0` errors).
+- **Touch Target Check (`qa_sales_44px.mjs`)**: `/sales` `New sale` button `44px`, search input `44px`.
+- **Pixel Diff (`docs/design/before/` vs `docs/design/after/`)**:
+  - `home_390.png`: `29.71%` (`390x3363` -> `390x3705`, bento KPI tiles, sparkline hero, quick entry, Khata health)
+  - `home_1280.png`: `27.63%` (`1280x800`, desktop search bar, expense category donut, top products chart)
+  - `sales_new_390.png`: `41.65%` (`390x1824` -> `390x1903`, search+scan bar, category chips, stock badges)
+  - `sales_new_1280.png`: `28.42%` (`1280x800`)
+  - `summary_390.png`: `24.17%`, `summary_1280.png`: `11.15%`
+  - `invoice_detail_390.png`: `13.08%`, `invoice_detail_1280.png`: `6.70%`
+  - `items_390.png`: `7.47%`, `items_1280.png`: `5.74%`
+  - `customer_detail_390.png`: `2.48%`, `customer_detail_1280.png`: `2.83%`
+- **Known Gap**: `qa_phase_j_matrix.mjs` timed out waiting for legacy `locator('dialog')` because `Modal` now renders Radix `[role="dialog"]`; `git push origin main` remains blocked by GitHub `403` credential mismatch (`dawoodusman07-design` vs `dawoodanimation-creator`).
