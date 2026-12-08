@@ -455,7 +455,7 @@ export function NewSale() {
               placeholder={t('searchOrScan')}
               aria-label={t('searchOrScan')}
               data-entry-focus
-              className="tw-w-full tw-min-h-[46px] tw-bg-transparent tw-px-2.5 tw-py-2 tw-text-sm tw-text-foreground placeholder:tw-text-muted-foreground focus:tw-outline-none"
+              className="tw-w-full tw-min-h-[46px] tw-border-0 tw-bg-transparent tw-px-2.5 tw-py-2 tw-text-sm tw-text-foreground placeholder:tw-text-muted-foreground focus:tw-outline-none"
             />
             <Button
               type="button"

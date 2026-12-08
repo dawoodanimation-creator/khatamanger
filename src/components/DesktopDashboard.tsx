@@ -315,7 +315,7 @@ export function DesktopDashboard() {
                 onChange={e => setDesktopQuery(e.target.value)}
                 placeholder={t('search')}
                 aria-label={t('search')}
-                className="tw-w-full tw-min-h-[38px] tw-bg-transparent tw-px-2 tw-text-xs tw-text-foreground placeholder:tw-text-muted-foreground focus:tw-outline-none"
+                className="tw-w-full tw-min-h-[38px] tw-border-0 tw-bg-transparent tw-px-2 tw-text-xs tw-text-foreground placeholder:tw-text-muted-foreground focus:tw-outline-none"
               />
               {desktopQuery && (
                 <button

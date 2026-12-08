@@ -620,7 +620,7 @@ export function Home() {
               onChange={e => setQuickEntryText(e.target.value)}
               placeholder={language === 'ur' ? 'فوری اندراج: مثلاً "Ali 500 udhaar"' : 'Quick entry: e.g. "Ali 500 udhaar" or "Sana 1000 payment"'}
               aria-label={language === 'ur' ? 'فوری اندراج' : 'Quick entry'}
-              className="tw-flex-1 tw-min-h-[44px] tw-bg-transparent tw-px-2 tw-text-sm tw-text-foreground placeholder:tw-text-muted-foreground focus:tw-outline-none"
+              className="tw-flex-1 tw-min-h-[44px] tw-border-0 tw-bg-transparent tw-px-2 tw-text-sm tw-text-foreground placeholder:tw-text-muted-foreground focus:tw-outline-none"
             />
             {parsedQuickEntry && (
               <Button
