@@ -171,7 +171,7 @@ export function SalesHistory() {
         }
       />
 
-      <div className="page-content v3-page-content" style={{ maxWidth: '960px', margin: '0 auto', paddingBottom: '96px', display: 'grid', gap: '14px' }}>
+      <div className="page-content v3-page-content" style={{ maxWidth: '1040px', margin: '0 auto', paddingBottom: '96px', display: 'grid', gap: '14px' }}>
         {/* Date range presets */}
         <div className="flex flex-wrap gap-2">
           {(
@@ -242,7 +242,7 @@ export function SalesHistory() {
         </div>
 
         {/* KPI Grid */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '10px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '10px' }}>
           <Card className="tw-p-3.5">
             <span className="text-xs text-muted">{t('salesLabel')}</span>
             <strong className="amount-nowrap" style={{ display: 'block', fontSize: '18px', color: 'var(--color-primary)', marginTop: '2px' }} dir="ltr">

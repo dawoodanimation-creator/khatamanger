@@ -12,14 +12,14 @@ Table.displayName = 'Table';
 
 export const TableHeader = React.forwardRef<HTMLTableSectionElement, React.HTMLAttributes<HTMLTableSectionElement>>(
   ({ className, ...props }, ref) => (
-    <thead ref={ref} className={cn('[&_tr]:border-b tw-border-border', className)} {...props} />
+    <thead ref={ref} className={cn('[&_tr]:tw-border-b tw-border-border', className)} {...props} />
   )
 );
 TableHeader.displayName = 'TableHeader';
 
 export const TableBody = React.forwardRef<HTMLTableSectionElement, React.HTMLAttributes<HTMLTableSectionElement>>(
   ({ className, ...props }, ref) => (
-    <tbody ref={ref} className={cn('[&_tr:last-child]:border-0', className)} {...props} />
+    <tbody ref={ref} className={cn('[&_tr:last-child]:tw-border-0', className)} {...props} />
   )
 );
 TableBody.displayName = 'TableBody';
@@ -75,7 +75,7 @@ export function DataTable<T>({
         <TableHeader className="tw-sticky tw-top-0 tw-bg-card tw-z-10">
           <TableRow>
             {columns.map(c => (
-              <TableHead key={c.key} className={c.align === 'end' ? 'text-end' : 'tw-text-start'}>
+              <TableHead key={c.key} className={c.align === 'end' ? 'tw-text-end' : 'tw-text-start'}>
                 {c.header}
               </TableHead>
             ))}
@@ -85,7 +85,7 @@ export function DataTable<T>({
           {rows.map((row, idx) => (
             <TableRow key={idx}>
               {columns.map(c => (
-                <TableCell key={c.key} className={c.align === 'end' ? 'text-end' : 'tw-text-start'}>
+                <TableCell key={c.key} className={c.align === 'end' ? 'tw-text-end' : 'tw-text-start'}>
                   {c.render(row)}
                 </TableCell>
               ))}

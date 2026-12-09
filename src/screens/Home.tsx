@@ -683,7 +683,7 @@ export function Home() {
                         href={waUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="tw-inline-flex tw-items-center tw-justify-center tw-min-h-[32px] tw-px-2 tw-rounded-md tw-bg-emerald-500/15 tw-text-emerald-700 dark:tw-text-emerald-300 tw-font-semibold"
+                        className="tw-inline-flex tw-items-center tw-justify-center tw-min-h-[44px] tw-min-w-[44px] tw-px-2 tw-rounded-md tw-bg-emerald-500/15 tw-text-emerald-700 dark:tw-text-emerald-300 tw-font-semibold"
                         aria-label={`WhatsApp ${customer.name}`}
                       >
                         WA

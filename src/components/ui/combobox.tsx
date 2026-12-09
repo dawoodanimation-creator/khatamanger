@@ -70,12 +70,12 @@ export function Combobox({
                     setQuery('');
                   }}
                   className={cn(
-                    'flex min-h-[40px] w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm text-start hover:bg-accent hover:text-accent-foreground cursor-pointer',
-                    opt.value === value && 'bg-accent text-accent-foreground font-medium'
+                    'tw-flex tw-min-h-[40px] tw-w-full tw-items-center tw-gap-2 tw-rounded-md tw-px-2 tw-py-1.5 tw-text-sm tw-text-start hover:tw-bg-accent hover:tw-text-accent-foreground tw-cursor-pointer',
+                    opt.value === value && 'tw-bg-accent tw-text-accent-foreground tw-font-medium'
                   )}
                 >
                   <Check
-                    className={cn('tw-h-4 tw-w-4 tw-shrink-0', opt.value === value ? 'opacity-100' : 'tw-opacity-0')}
+                    className={cn('tw-h-4 tw-w-4 tw-shrink-0', opt.value === value ? 'tw-opacity-100' : 'tw-opacity-0')}
                     aria-hidden="true"
                   />
                   <span className="tw-truncate">{opt.label}</span>

@@ -34,6 +34,7 @@ import { todayISO } from '../utils/dates';
 import { comparablePhone } from '../utils/phone';
 import { getAvatarPalette, getInitials } from '../utils/avatar';
 import { formatStockQty } from '../utils/stock';
+import { useMediaQuery } from '../utils/useMediaQuery';
 import { useBarcodeScannerHardware } from '../utils/useBarcodeScannerHardware';
 import { computeSaleLineTotal, type SalePaymentMethod } from '../models/sale';
 import type { Product } from '../models/product';
@@ -109,6 +110,7 @@ export function NewSale() {
   const [heldBills, setHeldBills] = useState<HeldBill[]>(() => loadHeldBills(activeShop.id));
   const [showHeldBills, setShowHeldBills] = useState(false);
   const [tenderedRs, setTenderedRs] = useState('');
+  const isDesktop = useMediaQuery('(min-width: 1024px)');
   const [isCartSheetOpen, setIsCartSheetOpen] = useState(false);
   const [checkoutStep, setCheckoutStep] = useState<1 | 2>(1);
   const [photoUrls, setPhotoUrls] = useState<Record<string, string>>({});
@@ -429,288 +431,7 @@ export function NewSale() {
 
   const cartItemCount = cart.reduce((sum, l) => sum + (Number.isInteger(l.qty) ? l.qty : 1), 0);
 
-  return (
-    <>
-      <Header title={t('newSale')} backTo="/" />
-      <div className="page-content v3-page-content" style={{ maxWidth: '960px', margin: '0 auto', paddingBottom: '128px' }}>
-        {error && (
-          <div className="v3-amber-chip" role="alert" style={{ marginBottom: '12px' }}>
-            <span className="v3-amber-text">{error}</span>
-          </div>
-        )}
-
-        {/* Full-Width Search with Barcode Button Inside + Category Chips Under */}
-        <div className="tw-grid tw-gap-2.5 tw-mb-3">
-          <div className="tw-relative tw-flex tw-items-center tw-w-full tw-rounded-xl tw-border tw-border-border tw-bg-card tw-shadow-xs focus-within:tw-ring-2 focus-within:tw-ring-ring">
-            <Search
-              size={18}
-              strokeWidth={1.75}
-              className="tw-ms-3 tw-text-muted-foreground tw-shrink-0"
-              aria-hidden="true"
-            />
-            <input
-              type="search"
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              placeholder={t('searchOrScan')}
-              aria-label={t('searchOrScan')}
-              data-entry-focus
-              className="tw-w-full tw-min-h-[46px] tw-border-0 tw-bg-transparent tw-px-2.5 tw-py-2 tw-text-sm tw-text-foreground placeholder:tw-text-muted-foreground focus:tw-outline-none"
-            />
-            <Button
-              type="button"
-              variant={isInlineScanOpen ? 'default' : 'ghost'}
-              size="sm"
-              onClick={() => setIsInlineScanOpen(v => !v)}
-              aria-pressed={isInlineScanOpen}
-              aria-label={t('scanMode')}
-              className="tw-me-1.5 tw-min-h-[38px] tw-shrink-0 tw-rounded-lg"
-            >
-              <ScanBarcode size={18} strokeWidth={1.75} aria-hidden="true" />
-              <span className="tw-hidden sm:tw-inline">{t('scanMode')}</span>
-            </Button>
-          </div>
-
-          <div className="tw-flex tw-items-center tw-gap-2 tw-overflow-x-auto tw-pb-0.5">
-            <FilterChip
-              active={selectedCategory === 'all'}
-              onClick={() => setSelectedCategory('all')}
-              className="tw-shrink-0"
-            >
-              {t('all')}
-            </FilterChip>
-            {productCategories.map(cat => (
-              <FilterChip
-                key={cat}
-                active={selectedCategory === cat}
-                onClick={() => setSelectedCategory(cat)}
-                className="tw-shrink-0"
-              >
-                {cat}
-              </FilterChip>
-            ))}
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="tw-shrink-0 tw-ms-auto tw-min-h-[38px]"
-              onClick={() => {
-                setCart(prev => [
-                  ...prev,
-                  {
-                    id: `cl_${Date.now()}`,
-                    name: t('customItem'),
-                    qty: 1,
-                    unitPricePaisa: 0,
-                    unitCostPaisa: 0,
-                    discountPaisa: 0,
-                  },
-                ]);
-                setIsCartSheetOpen(true);
-              }}
-            >
-              <Plus size={15} strokeWidth={1.75} aria-hidden="true" />
-              <span>{t('customItem')}</span>
-            </Button>
-          </div>
-        </div>
-
-        {(cart.length > 0 || heldBills.length > 0) && (
-          <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-2 tw-mb-3">
-            {cart.length > 0 && (
-              <Button type="button" variant="outline" size="sm" onClick={handleHoldBill}>
-                <Pause size={14} aria-hidden="true" />
-                <span>{t('holdBill')}</span>
-              </Button>
-            )}
-            {heldBills.length > 0 && (
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={() => setShowHeldBills(v => !v)}
-              >
-                <Play size={14} aria-hidden="true" />
-                <span>
-                  {t('heldBills')} ({heldBills.length})
-                </span>
-              </Button>
-            )}
-          </div>
-        )}
-
-        {showHeldBills && heldBills.length > 0 && (
-          <div className="tw-rounded-xl tw-border tw-border-border tw-bg-card tw-p-3 tw-mb-3 tw-grid tw-gap-2">
-            {heldBills.map(bill => (
-              <div
-                key={bill.id}
-                className="tw-flex tw-items-center tw-justify-between tw-gap-2 tw-rounded-lg tw-border tw-border-border/60 tw-px-3 tw-py-2"
-              >
-                <div className="tw-min-w-0">
-                  <div className="tw-text-sm tw-font-medium tw-truncate">{bill.label}</div>
-                  {bill.note && <div className="tw-text-xs tw-text-muted-foreground tw-truncate">{bill.note}</div>}
-                </div>
-                <div className="tw-flex tw-items-center tw-gap-1.5 tw-shrink-0">
-                  <Button type="button" size="sm" onClick={() => handleResumeBill(bill.id)}>
-                    {t('resumeBill')}
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => handleDiscardHeldBill(bill.id)}
-                  >
-                    {t('discardBill')}
-                  </Button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-
-        <InlineBarcodeScanner
-          isOpen={isInlineScanOpen}
-          onClose={() => setIsInlineScanOpen(false)}
-          onScan={handleBarcodeScan}
-          notFoundCode={notFoundCode}
-          onSearchNotFound={code => setSearch(code)}
-          onDismissNotFound={() => setNotFoundCode(null)}
-          lastAddedLabel={lastScannedLabel}
-        />
-
-        {/* 2-Column Scrollable POS Product Grid */}
-        {matchingProducts.length === 0 ? (
-          <Card className="tw-p-6 tw-text-center">
-            <p className="text-muted text-sm">{t('noMatches')}</p>
-          </Card>
-        ) : (
-          <div className="pos-product-grid" aria-label={t('selectProduct')}>
-            {matchingProducts.map(p => {
-              const inCart = cart.find(l => l.productId === p.id);
-              const photoUrl = p.photoId ? photoUrls[p.photoId] : null;
-              const pal = getAvatarPalette(p.name, ledger.settings.darkMode);
-
-              return (
-                <Card
-                  key={p.id}
-                  className={`pos-product-tile ${inCart ? 'is-in-cart' : ''}`}
-                >
-                  <button
-                    type="button"
-                    className="pos-product-tile-tap"
-                    onClick={() => addProductToCart(p)}
-                  >
-                    <div className="pos-tile-top">
-                      <div
-                        className="pos-tile-thumb"
-                        style={{
-                          backgroundColor: photoUrl ? 'var(--color-primary-soft)' : pal.bg,
-                          color: photoUrl ? 'var(--color-primary)' : pal.fg,
-                        }}
-                      >
-                        {photoUrl ? (
-                          <img src={photoUrl} alt={p.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                        ) : (
-                          <span>{getInitials(p.name)}</span>
-                        )}
-                      </div>
-                      {inCart && (
-                        <span className="pos-tile-qty-badge" dir="ltr">
-                          ×{inCart.qty}
-                        </span>
-                      )}
-                    </div>
-                    <strong className="pos-tile-name" dir="auto">{p.name}</strong>
-                    <div className="pos-tile-meta">
-                      <span className="amount-nowrap tw-font-bold tw-tabular-nums tw-text-sm tw-text-primary" dir="ltr">
-                        {formatMoney(p.salePricePaisa, 'Rs', prefs.numberFormat)}
-                      </span>
-                      <span
-                        className={`tw-inline-flex tw-items-center tw-rounded-full tw-px-2 tw-py-0.5 tw-text-[11px] tw-font-semibold tw-tabular-nums ${
-                          p.stockQty <= 0
-                            ? 'tw-bg-destructive/15 tw-text-destructive'
-                            : p.stockQty <= p.lowStockLevel
-                            ? 'tw-bg-amber-500/15 tw-text-amber-700 dark:tw-text-amber-300'
-                            : 'tw-bg-emerald-500/15 tw-text-emerald-700 dark:tw-text-emerald-300'
-                        }`}
-                        dir="ltr"
-                      >
-                        {formatStockQty(p.stockQty, p.unit)}
-                      </span>
-                    </div>
-                  </button>
-
-                  {inCart && (
-                    <div className="pos-tile-stepper">
-                      <button
-                        type="button"
-                        className="icon-button"
-                        style={{ width: '44px', height: '44px' }}
-                        aria-label="Decrease quantity"
-                        onClick={() => {
-                          if (inCart.qty <= 1) {
-                            setCart(prev => prev.filter(l => l.id !== inCart.id));
-                          } else {
-                            setCart(prev =>
-                              prev.map(l =>
-                                l.id === inCart.id ? { ...l, qty: Math.max(0.1, Number((l.qty - 1).toFixed(3))) } : l
-                              )
-                            );
-                          }
-                        }}
-                      >
-                        <Minus size={14} aria-hidden="true" />
-                      </button>
-                      <span className="font-bold text-sm amount-nowrap" dir="ltr">{inCart.qty}</span>
-                      <button
-                        type="button"
-                        className="icon-button"
-                        style={{ width: '44px', height: '44px' }}
-                        aria-label="Increase quantity"
-                        onClick={() => addProductToCart(p)}
-                      >
-                        <Plus size={14} aria-hidden="true" />
-                      </button>
-                    </div>
-                  )}
-                </Card>
-              );
-            })}
-          </div>
-        )}
-      </div>
-
-      {/* Sticky Bottom Cart Bar */}
-      <div className="pos-cart-bar-wrap">
-        <button
-          type="button"
-          className={`pos-cart-bar ${cart.length > 0 ? 'is-ready' : ''}`}
-          disabled={cart.length === 0}
-          onClick={() => setIsCartSheetOpen(true)}
-        >
-          <span className="flex items-center gap-2 min-w-0">
-            <ShoppingCart size={18} aria-hidden="true" />
-            <span className="truncate">
-              {cart.length === 0
-                ? t('cartEmptyHint')
-                : `${cartItemCount === 1 ? t('itemSingular') : t('itemPlural', { count: String(cartItemCount) })} · ${formatMoney(totalPaisa, 'Rs', prefs.numberFormat)}`}
-            </span>
-          </span>
-          {cart.length > 0 && (
-            <span className="pos-cart-bar-cta">{t('reviewCart')}</span>
-          )}
-        </button>
-      </div>
-
-      {/* Cart & Checkout BottomSheet */}
-      {isCartSheetOpen && (
-        <BottomSheet
-          title={`${t('cartItems')} (${cart.length}) · ${checkoutStep}/2`}
-          onDismiss={() => {
-            setIsCartSheetOpen(false);
-            setCheckoutStep(1);
-          }}
-          actions={
+  const cartActionsEl = (
             <div className="flex items-center justify-between gap-3" style={{ width: '100%' }}>
               <div>
                 <span style={{ fontSize: '12px', color: 'var(--color-muted)', display: 'block' }}>{t('totalLabel')}</span>
@@ -745,8 +466,9 @@ export function NewSale() {
                 )}
               </div>
             </div>
-          }
-        >
+  );
+
+  const cartBodyEl = (
           <div style={{ display: 'grid', gap: '14px' }}>
             {error && (
               <div className="v3-amber-chip" role="alert">
@@ -1080,6 +802,327 @@ export function NewSale() {
               </>
             )}
           </div>
+  );
+
+  return (
+    <>
+      <Header title={t('newSale')} backTo="/" />
+      <div
+        className="page-content v3-page-content"
+        style={
+          isDesktop
+            ? { maxWidth: '1440px', margin: '0 auto', paddingBottom: '24px', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 420px', gap: '20px', alignItems: 'start' }
+            : { maxWidth: '960px', margin: '0 auto', paddingBottom: '128px' }
+        }
+      >
+        <div className="pos-main" style={{ minWidth: 0 }}>
+        {error && (
+          <div className="v3-amber-chip" role="alert" style={{ marginBottom: '12px' }}>
+            <span className="v3-amber-text">{error}</span>
+          </div>
+        )}
+
+        {/* Full-Width Search with Barcode Button Inside + Category Chips Under */}
+        <div className="tw-grid tw-gap-2.5 tw-mb-3">
+          <div className="tw-relative tw-flex tw-items-center tw-w-full tw-rounded-xl tw-border tw-border-border tw-bg-card tw-shadow-xs focus-within:tw-ring-2 focus-within:tw-ring-ring">
+            <Search
+              size={18}
+              strokeWidth={1.75}
+              className="tw-ms-3 tw-text-muted-foreground tw-shrink-0"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              placeholder={t('searchOrScan')}
+              aria-label={t('searchOrScan')}
+              data-entry-focus
+              className="tw-w-full tw-min-h-[46px] tw-border-0 tw-bg-transparent tw-px-2.5 tw-py-2 tw-text-sm tw-text-foreground placeholder:tw-text-muted-foreground focus:tw-outline-none"
+            />
+            <Button
+              type="button"
+              variant={isInlineScanOpen ? 'default' : 'ghost'}
+              size="sm"
+              onClick={() => setIsInlineScanOpen(v => !v)}
+              aria-pressed={isInlineScanOpen}
+              aria-label={t('scanMode')}
+              className="tw-me-1.5 tw-min-h-[38px] tw-shrink-0 tw-rounded-lg"
+            >
+              <ScanBarcode size={18} strokeWidth={1.75} aria-hidden="true" />
+              <span className="tw-hidden sm:tw-inline">{t('scanMode')}</span>
+            </Button>
+          </div>
+
+          <div className="tw-flex tw-items-center tw-gap-2 tw-overflow-x-auto tw-pb-0.5">
+            <FilterChip
+              active={selectedCategory === 'all'}
+              onClick={() => setSelectedCategory('all')}
+              className="tw-shrink-0"
+            >
+              {t('all')}
+            </FilterChip>
+            {productCategories.map(cat => (
+              <FilterChip
+                key={cat}
+                active={selectedCategory === cat}
+                onClick={() => setSelectedCategory(cat)}
+                className="tw-shrink-0"
+              >
+                {cat}
+              </FilterChip>
+            ))}
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="tw-shrink-0 tw-ms-auto tw-min-h-[38px]"
+              onClick={() => {
+                setCart(prev => [
+                  ...prev,
+                  {
+                    id: `cl_${Date.now()}`,
+                    name: t('customItem'),
+                    qty: 1,
+                    unitPricePaisa: 0,
+                    unitCostPaisa: 0,
+                    discountPaisa: 0,
+                  },
+                ]);
+                setIsCartSheetOpen(true);
+              }}
+            >
+              <Plus size={15} strokeWidth={1.75} aria-hidden="true" />
+              <span>{t('customItem')}</span>
+            </Button>
+          </div>
+        </div>
+
+        {(cart.length > 0 || heldBills.length > 0) && (
+          <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-2 tw-mb-3">
+            {cart.length > 0 && (
+              <Button type="button" variant="outline" size="sm" onClick={handleHoldBill}>
+                <Pause size={14} aria-hidden="true" />
+                <span>{t('holdBill')}</span>
+              </Button>
+            )}
+            {heldBills.length > 0 && (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => setShowHeldBills(v => !v)}
+              >
+                <Play size={14} aria-hidden="true" />
+                <span>
+                  {t('heldBills')} ({heldBills.length})
+                </span>
+              </Button>
+            )}
+          </div>
+        )}
+
+        {showHeldBills && heldBills.length > 0 && (
+          <div className="tw-rounded-xl tw-border tw-border-border tw-bg-card tw-p-3 tw-mb-3 tw-grid tw-gap-2">
+            {heldBills.map(bill => (
+              <div
+                key={bill.id}
+                className="tw-flex tw-items-center tw-justify-between tw-gap-2 tw-rounded-lg tw-border tw-border-border/60 tw-px-3 tw-py-2"
+              >
+                <div className="tw-min-w-0">
+                  <div className="tw-text-sm tw-font-medium tw-truncate">{bill.label}</div>
+                  {bill.note && <div className="tw-text-xs tw-text-muted-foreground tw-truncate">{bill.note}</div>}
+                </div>
+                <div className="tw-flex tw-items-center tw-gap-1.5 tw-shrink-0">
+                  <Button type="button" size="sm" onClick={() => handleResumeBill(bill.id)}>
+                    {t('resumeBill')}
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => handleDiscardHeldBill(bill.id)}
+                  >
+                    {t('discardBill')}
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <InlineBarcodeScanner
+          isOpen={isInlineScanOpen}
+          onClose={() => setIsInlineScanOpen(false)}
+          onScan={handleBarcodeScan}
+          notFoundCode={notFoundCode}
+          onSearchNotFound={code => setSearch(code)}
+          onDismissNotFound={() => setNotFoundCode(null)}
+          lastAddedLabel={lastScannedLabel}
+        />
+
+        {/* 2-Column Scrollable POS Product Grid */}
+        {matchingProducts.length === 0 ? (
+          <Card className="tw-p-6 tw-text-center">
+            <p className="text-muted text-sm">{t('noMatches')}</p>
+          </Card>
+        ) : (
+          <div className="pos-product-grid" aria-label={t('selectProduct')}>
+            {matchingProducts.map(p => {
+              const inCart = cart.find(l => l.productId === p.id);
+              const photoUrl = p.photoId ? photoUrls[p.photoId] : null;
+              const pal = getAvatarPalette(p.name, ledger.settings.darkMode);
+
+              return (
+                <Card
+                  key={p.id}
+                  className={`pos-product-tile ${inCart ? 'is-in-cart' : ''}`}
+                >
+                  <button
+                    type="button"
+                    className="pos-product-tile-tap"
+                    onClick={() => addProductToCart(p)}
+                  >
+                    <div className="pos-tile-top">
+                      <div
+                        className="pos-tile-thumb"
+                        style={{
+                          backgroundColor: photoUrl ? 'var(--color-primary-soft)' : pal.bg,
+                          color: photoUrl ? 'var(--color-primary)' : pal.fg,
+                        }}
+                      >
+                        {photoUrl ? (
+                          <img src={photoUrl} alt={p.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                        ) : (
+                          <span>{getInitials(p.name)}</span>
+                        )}
+                      </div>
+                      {inCart && (
+                        <span className="pos-tile-qty-badge" dir="ltr">
+                          ×{inCart.qty}
+                        </span>
+                      )}
+                    </div>
+                    <strong className="pos-tile-name" dir="auto">{p.name}</strong>
+                    <div className="pos-tile-meta">
+                      <span className="amount-nowrap tw-font-bold tw-tabular-nums tw-text-sm tw-text-primary" dir="ltr">
+                        {formatMoney(p.salePricePaisa, 'Rs', prefs.numberFormat)}
+                      </span>
+                      <span
+                        className={`tw-inline-flex tw-items-center tw-rounded-full tw-px-2 tw-py-0.5 tw-text-[11px] tw-font-semibold tw-tabular-nums ${
+                          p.stockQty <= 0
+                            ? 'tw-bg-destructive/15 tw-text-destructive'
+                            : p.stockQty <= p.lowStockLevel
+                            ? 'tw-bg-warning-soft tw-text-warning'
+                            : 'tw-bg-success-soft tw-text-success'
+                        }`}
+                        dir="ltr"
+                      >
+                        {formatStockQty(p.stockQty, p.unit)}
+                      </span>
+                    </div>
+                  </button>
+
+                  {inCart && (
+                    <div className="pos-tile-stepper">
+                      <button
+                        type="button"
+                        className="icon-button"
+                        style={{ width: '44px', height: '44px' }}
+                        aria-label="Decrease quantity"
+                        onClick={() => {
+                          if (inCart.qty <= 1) {
+                            setCart(prev => prev.filter(l => l.id !== inCart.id));
+                          } else {
+                            setCart(prev =>
+                              prev.map(l =>
+                                l.id === inCart.id ? { ...l, qty: Math.max(0.1, Number((l.qty - 1).toFixed(3))) } : l
+                              )
+                            );
+                          }
+                        }}
+                      >
+                        <Minus size={14} aria-hidden="true" />
+                      </button>
+                      <span className="font-bold text-sm amount-nowrap" dir="ltr">{inCart.qty}</span>
+                      <button
+                        type="button"
+                        className="icon-button"
+                        style={{ width: '44px', height: '44px' }}
+                        aria-label="Increase quantity"
+                        onClick={() => addProductToCart(p)}
+                      >
+                        <Plus size={14} aria-hidden="true" />
+                      </button>
+                    </div>
+                  )}
+                </Card>
+              );
+            })}
+          </div>
+        )}
+        </div>
+        {isDesktop && (
+          <aside
+            aria-label={t('cartItems')}
+            className="tw-sticky tw-top-4 tw-flex tw-max-h-[calc(100vh-2rem)] tw-flex-col tw-overflow-hidden tw-rounded-2xl tw-border tw-border-border tw-bg-card tw-shadow-md"
+          >
+            <div className="tw-flex tw-items-center tw-justify-between tw-border-b tw-border-border tw-px-4 tw-py-3">
+              <h2 className="tw-m-0 tw-flex tw-items-center tw-gap-2 tw-text-base tw-font-bold">
+                <ShoppingCart size={18} aria-hidden="true" />
+                {t('cartItems')} ({cart.length}) · {checkoutStep}/2
+              </h2>
+            </div>
+            <div className="tw-min-h-0 tw-flex-1 tw-overflow-y-auto tw-p-4">
+              {cart.length === 0 ? (
+                <div className="tw-py-10 tw-text-center tw-text-sm tw-text-muted-foreground">
+                  <ShoppingCart size={28} className="tw-mx-auto tw-mb-2 tw-opacity-50" aria-hidden="true" />
+                  {t('cartEmptyHint')}
+                </div>
+              ) : (
+                cartBodyEl
+              )}
+            </div>
+            <div className="tw-border-t tw-border-border tw-bg-muted/30 tw-p-3">{cartActionsEl}</div>
+          </aside>
+        )}
+      </div>
+
+      {/* Sticky Bottom Cart Bar */}
+      {!isDesktop && (
+      <div className="pos-cart-bar-wrap">
+        <button
+          type="button"
+          className={`pos-cart-bar ${cart.length > 0 ? 'is-ready' : ''}`}
+          disabled={cart.length === 0}
+          onClick={() => setIsCartSheetOpen(true)}
+        >
+          <span className="flex items-center gap-2 min-w-0">
+            <ShoppingCart size={18} aria-hidden="true" />
+            <span className="truncate">
+              {cart.length === 0
+                ? t('cartEmptyHint')
+                : `${cartItemCount === 1 ? t('itemSingular') : t('itemPlural', { count: String(cartItemCount) })} · ${formatMoney(totalPaisa, 'Rs', prefs.numberFormat)}`}
+            </span>
+          </span>
+          {cart.length > 0 && (
+            <span className="pos-cart-bar-cta">{t('reviewCart')}</span>
+          )}
+        </button>
+      </div>
+      )}
+
+      {/* Cart & Checkout BottomSheet (mobile) */}
+      {!isDesktop && isCartSheetOpen && (
+        <BottomSheet
+          title={`${t('cartItems')} (${cart.length}) · ${checkoutStep}/2`}
+          onDismiss={() => {
+            setIsCartSheetOpen(false);
+            setCheckoutStep(1);
+          }}
+          actions={cartActionsEl}
+        >
+          {cartBodyEl}
         </BottomSheet>
       )}
 

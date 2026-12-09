@@ -15,7 +15,7 @@ export const AlertDialogContent = React.forwardRef<
     <AlertDialogPrimitive.Content
       ref={ref}
       className={cn(
-        'fixed left-1/2 top-1/2 z-50 grid w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 gap-4 rounded-2xl border border-border bg-card p-5 text-card-foreground shadow-xl',
+        'tw-fixed tw-left-1/2 tw-top-1/2 tw-z-50 tw-grid tw-w-[calc(100%-2rem)] tw-max-w-md -tw-translate-x-1/2 -tw-translate-y-1/2 tw-gap-4 tw-rounded-2xl tw-border tw-border-border tw-bg-card tw-p-5 tw-text-card-foreground tw-shadow-xl',
         className
       )}
       {...props}

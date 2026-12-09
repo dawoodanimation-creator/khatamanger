@@ -34,10 +34,10 @@ export function SegmentedControl<T extends string>({
             aria-checked={active}
             onClick={() => onChange(opt.value)}
             className={cn(
-              'flex-1 min-h-[40px] rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap',
+              'tw-flex-1 tw-min-h-[44px] tw-border-0 tw-rounded-lg tw-px-3 tw-py-1.5 tw-text-sm tw-font-semibold tw-transition-colors tw-cursor-pointer tw-whitespace-nowrap',
               active
                 ? 'tw-bg-primary tw-text-primary-foreground tw-shadow-sm'
-                : 'tw-text-muted-foreground hover:tw-text-foreground'
+                : 'tw-bg-transparent tw-text-muted-foreground hover:tw-text-foreground'
             )}
           >
             {opt.label}

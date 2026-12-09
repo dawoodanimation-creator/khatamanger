@@ -20,7 +20,7 @@ export function ToastBanner({
       role="status"
       aria-live="polite"
       className={cn(
-        'flex items-center justify-between gap-2 rounded-xl bg-foreground px-3.5 py-2.5 text-sm text-background shadow-lg',
+        'tw-flex tw-items-center tw-justify-between tw-gap-2 tw-rounded-xl tw-bg-foreground tw-px-3.5 tw-py-2.5 tw-text-sm tw-text-background tw-shadow-lg',
         className
       )}
     >

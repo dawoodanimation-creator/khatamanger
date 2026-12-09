@@ -1464,8 +1464,8 @@ bdi[dir=ltr], .reminder-message, .entry-amount { line-height: var(--type-line-bo
 
 .v3-quick-amount-row .quick-amount-chip {
   position: relative;
-  min-height: 40px;
-  height: 40px;
+  min-height: 44px;
+  height: 44px;
   width: auto;
   flex: 0 0 auto;
   padding: 6px 14px;
