@@ -318,6 +318,7 @@ export function StockEntry() {
       <Header title={t('stockEntryTitle')} backTo="/items" />
       <PageContainer className="tw-max-w-6xl tw-space-y-4">
         <SegmentedControl
+          className="lg:tw-max-w-md"
           ariaLabel="Entry type"
           value={entryType}
           onChange={v => {
@@ -425,7 +426,7 @@ export function StockEntry() {
                   </div>
                   <div className="tw-flex tw-gap-2 tw-overflow-x-auto tw-pb-1">
                     {recentProducts.map(p => (
-                      <FilterChip key={p.id} onClick={() => addProduct(p.id)} className="tw-shrink-0">
+                      <FilterChip key={p.id} onClick={() => addProduct(p.id)} className="tw-shrink-0 tw-inline-flex tw-items-center tw-gap-1.5">
                         <Plus className="tw-h-3.5 tw-w-3.5" aria-hidden="true" />
                         {p.name}
                       </FilterChip>
@@ -436,7 +437,7 @@ export function StockEntry() {
 
               {lines.length === 0 ? (
                 <div className="tw-rounded-xl tw-border tw-border-dashed tw-border-border tw-py-8 tw-text-center tw-text-sm tw-text-muted-foreground">
-                  <PackagePlus className="tw-mx-auto tw-mb-2 tw-h-7 tw-w-7 tw-opacity-60" aria-hidden="true" />
+                  <PackagePlus className="tw-mx-auto tw-mb-2 tw-block tw-h-7 tw-w-7 tw-opacity-60" aria-hidden="true" />
                   {isUr
                     ? 'آئٹم تلاش کریں، اسکین کریں یا حالیہ آئٹم پر ٹیپ کریں'
                     : 'Search, scan or tap a recent product to add lines'}
