@@ -14,7 +14,7 @@ export const SelectTrigger = React.forwardRef<
   <SelectPrimitive.Trigger
     ref={ref}
     className={cn(
-      'flex min-h-[44px] w-full items-center justify-between rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50',
+      'tw-flex tw-min-h-[44px] tw-w-full tw-items-center tw-justify-between tw-rounded-lg tw-border tw-border-input tw-bg-background tw-px-3 tw-py-2 tw-text-sm tw-text-foreground focus:tw-outline-none focus:tw-ring-2 focus:tw-ring-ring disabled:tw-cursor-not-allowed disabled:tw-opacity-50',
       className
     )}
     {...props}
@@ -36,7 +36,7 @@ export const SelectContent = React.forwardRef<
       ref={ref}
       position={position}
       className={cn(
-        'relative z-50 max-h-72 min-w-[8rem] overflow-hidden rounded-lg border border-border bg-popover text-popover-foreground shadow-md',
+        'tw-relative tw-z-50 tw-max-h-72 tw-min-w-[8rem] tw-overflow-hidden tw-rounded-lg tw-border tw-border-border tw-bg-popover tw-text-popover-foreground tw-shadow-md',
         className
       )}
       {...props}
@@ -54,7 +54,7 @@ export const SelectItem = React.forwardRef<
   <SelectPrimitive.Item
     ref={ref}
     className={cn(
-      'relative flex min-h-[40px] w-full cursor-pointer select-none items-center rounded-md py-1.5 ps-8 pe-3 text-sm outline-none focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
+      'tw-relative tw-flex tw-min-h-[40px] tw-w-full tw-cursor-pointer tw-select-none tw-items-center tw-rounded-md tw-py-1.5 tw-ps-8 tw-pe-3 tw-text-sm tw-outline-none focus:tw-bg-accent focus:tw-text-accent-foreground data-[disabled]:tw-pointer-events-none data-[disabled]:tw-opacity-50',
       className
     )}
     {...props}

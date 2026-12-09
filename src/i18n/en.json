@@ -594,7 +594,7 @@
   "shareReceipt": "Share receipt",
   "saleReceipt": "Sale receipt",
   "cartItems": "Cart items",
-  "cartEmptyHint": "Search or scan a product above to add to cart.",
+  "cartEmptyHint": "Cart is empty — tap a product",
   "cartEmptyError": "Add at least one item to complete the sale.",
   "selectCustomerRequired": "Please select a customer for khata or partial payment.",
   "customItem": "Custom item",

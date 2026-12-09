@@ -10,7 +10,7 @@ export const AmountInput = React.forwardRef<HTMLInputElement, AmountInputProps>(
     <div
       dir="ltr"
       className={cn(
-        'flex min-h-[44px] w-full items-center rounded-lg border border-input bg-background px-3 focus-within:ring-2 focus-within:ring-ring',
+        'tw-flex tw-min-h-[44px] tw-w-full tw-items-center tw-rounded-lg tw-border tw-border-input tw-bg-background tw-px-3 focus-within:tw-ring-2 focus-within:tw-ring-ring',
         className
       )}
     >

@@ -12,7 +12,7 @@ export function FilterChip({ active, count, children, className, ...props }: Fil
       type="button"
       aria-pressed={active}
       className={cn(
-        'inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm font-medium whitespace-nowrap transition-colors cursor-pointer',
+        'tw-inline-flex tw-min-h-[44px] tw-items-center tw-gap-1.5 tw-rounded-full tw-border tw-px-4 tw-py-1.5 tw-text-sm tw-font-medium tw-whitespace-nowrap tw-transition-colors tw-cursor-pointer',
         active
           ? 'tw-border-primary tw-bg-primary tw-text-primary-foreground'
           : 'tw-border-border tw-bg-card tw-text-foreground hover:tw-bg-muted',

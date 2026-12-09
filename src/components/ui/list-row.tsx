@@ -22,8 +22,8 @@ export function ListRow({
       type={onClick ? 'button' : undefined}
       onClick={onClick}
       className={cn(
-        'flex min-h-[52px] w-full items-center justify-between gap-3 rounded-xl border border-border bg-card px-3.5 py-2.5 text-start text-card-foreground',
-        onClick && 'cursor-pointer hover:bg-muted/50',
+        'tw-flex tw-min-h-[52px] tw-w-full tw-items-center tw-justify-between tw-gap-3 tw-rounded-xl tw-border tw-border-border tw-bg-card tw-px-3.5 tw-py-2.5 tw-text-start tw-text-card-foreground',
+        onClick && 'tw-cursor-pointer hover:tw-bg-muted/50',
         className
       )}
     >
