@@ -663,6 +663,8 @@ export interface StockEntryBatchLine {
   productId: string;
   qty: number;
   unitCostPaisa?: number;
+  /** Optional new sale price (Stock In only). Applied only when it differs. */
+  salePricePaisa?: number;
 }
 
 /**
@@ -722,6 +724,14 @@ export function applyStockEntryBatch(
           : line.unitCostPaisa;
       products[pIdx] = { ...prod, costPricePaisa: weighted, updatedAt: now };
     }
+    if (
+      input.entryType === 'in' &&
+      line.salePricePaisa !== undefined &&
+      line.salePricePaisa > 0 &&
+      line.salePricePaisa !== products[pIdx].salePricePaisa
+    ) {
+      products[pIdx] = { ...products[pIdx], salePricePaisa: line.salePricePaisa, updatedAt: now };
+    }
 
     newMovements.push({
       id: `sm_${batchId}_${i}`,
@@ -774,10 +784,16 @@ export function reverseStockBatch(ledger: Ledger, refId: string): Ledger {
 
   const nextMovements = [...existing, ...reversals];
   const updatedProducts = syncProductsStock(ledger.products ?? [], nextMovements);
+  // A purchase uses its own id as the movement refId: undoing the stock also voids the purchase
+  // (and its supplier payable) so books and stock stay consistent.
+  const nextPurchases = (ledger.purchases ?? []).map(pu =>
+    pu.id === refId && !pu.deletedAt ? { ...pu, deletedAt: now, updatedAt: now } : pu
+  );
   return {
     ...ledger,
     products: updatedProducts,
     stockMovements: nextMovements,
+    purchases: nextPurchases,
   };
 }
 
@@ -795,10 +811,13 @@ export interface RecordPurchaseInput {
     unit?: string;
     qty: number;
     unitCostPaisa: number;
+    /** Optional new sale price to apply to the product. */
+    salePricePaisa?: number;
   }>;
   paidPaisa: number;
   paymentMethod: PurchasePaymentMethod;
   note?: string;
+  billPhotoDataUrl?: string;
 }
 
 export function recordPurchase(ledger: Ledger, input: RecordPurchaseInput): Ledger {
@@ -834,6 +853,9 @@ export function recordPurchase(ledger: Ledger, input: RecordPurchaseInput): Ledg
             ? Math.round((existingQty * prod.costPricePaisa + qty * unitCostPaisa) / totalQty)
             : prod.costPricePaisa;
         products[pIdx] = { ...prod, costPricePaisa: weighted, updatedAt: now };
+        if (l.salePricePaisa && l.salePricePaisa > 0 && l.salePricePaisa !== prod.salePricePaisa) {
+          products[pIdx] = { ...products[pIdx], salePricePaisa: l.salePricePaisa };
+        }
       }
       newMovements.push({
         id: `sm_pur_${input.id}_${i}`,
@@ -873,6 +895,7 @@ export function recordPurchase(ledger: Ledger, input: RecordPurchaseInput): Ledg
     payablePaisa,
     paymentMethod: input.paymentMethod,
     note: input.note?.trim() || undefined,
+    billPhotoDataUrl: input.billPhotoDataUrl || undefined,
   };
 
   const nextMovements = [...(ledger.stockMovements ?? []), ...newMovements];

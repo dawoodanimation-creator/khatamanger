@@ -32,6 +32,8 @@ export interface Purchase {
   payablePaisa: number;
   paymentMethod: PurchasePaymentMethod;
   note?: string;
+  /** Resized bill photo (data URL), stored with the purchase. */
+  billPhotoDataUrl?: string;
 }
 
 export interface SupplierPayment {

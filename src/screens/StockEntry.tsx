@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { Camera, CheckCircle2, PackagePlus, Plus, RotateCcw, ScanBarcode, Search, Trash2 } from 'lucide-react';
+import { Camera, CheckCircle2, ListChecks, PackagePlus, Plus, RotateCcw, ScanBarcode, Search, Trash2, X } from 'lucide-react';
 import { InlineBarcodeScanner } from '../components/InlineBarcodeScanner';
 import { Header } from '../components/Header';
 import { useI18n } from '../i18n';
@@ -9,6 +9,9 @@ import { useUiPrefs } from '../state/UiPrefsContext';
 import { getActiveShop } from '../utils/shops';
 import { formatMoney } from '../utils/numberFormat';
 import { todayISO } from '../utils/dates';
+import { resizeBillPhoto } from '../utils/billPhoto';
+import type { PurchasePaymentMethod } from '../models/purchase';
+import type { Product } from '../models/product';
 import type { StockMovementReason } from '../models/stockMovement';
 import {
   ActionBar,
@@ -28,13 +31,40 @@ import {
 
 type EntryType = 'in' | 'out' | 'adjust';
 
+type PayMode = 'paid' | 'partial' | 'later';
+type PayMethod = 'cash' | 'bank' | 'jazzcash' | 'easypaisa';
+
 interface DraftLine {
   productId: string;
   qty: number;
   unitCostRupees: string;
+  salePriceRupees?: string;
 }
 
-const DRAFT_KEY = 'khata.stock_entry_draft.v1';
+const IN_REASONS: Array<{ value: StockMovementReason; labelEn: string; labelUr: string }> = [
+  { value: 'purchase', labelEn: 'Purchase', labelUr: 'خریداری' },
+  { value: 'opening', labelEn: 'Opening stock', labelUr: 'ابتدائی اسٹاک' },
+  { value: 'return', labelEn: 'Customer return', labelUr: 'کسٹمر واپسی' },
+  { value: 'found', labelEn: 'Found', labelUr: 'مل گیا' },
+];
+
+const PAY_METHODS: Array<{ value: PayMethod; label: string }> = [
+  { value: 'cash', label: 'Cash' },
+  { value: 'bank', label: 'Bank' },
+  { value: 'jazzcash', label: 'JazzCash' },
+  { value: 'easypaisa', label: 'Easypaisa' },
+];
+
+const draftKey = (type: EntryType) => `khata.stock_entry_draft.v2.${type}`;
+
+function makeLine(prod: Product, type: EntryType): DraftLine {
+  return {
+    productId: prod.id,
+    qty: type === 'adjust' ? (prod.stockQty ?? 0) : 1,
+    unitCostRupees: String((prod.costPricePaisa || 0) / 100),
+    salePriceRupees: String((prod.salePricePaisa || 0) / 100),
+  };
+}
 
 const OUT_REASONS: Array<{ value: StockMovementReason; labelEn: string; labelUr: string }> = [
   { value: 'damaged', labelEn: 'Damaged', labelUr: 'خراب' },
@@ -42,11 +72,13 @@ const OUT_REASONS: Array<{ value: StockMovementReason; labelEn: string; labelUr:
   { value: 'own_use', labelEn: 'Own use', labelUr: 'ذاتی استعمال' },
   { value: 'lost', labelEn: 'Lost', labelUr: 'گمشدہ' },
   { value: 'sample', labelEn: 'Sample', labelUr: 'نمونہ' },
+  { value: 'returned_to_supplier', labelEn: 'Return to supplier', labelUr: 'سپلائر کو واپس' },
+  { value: 'other', labelEn: 'Other', labelUr: 'دیگر' },
 ];
 
 export function StockEntry() {
   const { t, language } = useI18n();
-  const { ledger, applyStockBatch, reverseStockBatch } = useLedger();
+  const { ledger, applyStockBatch, reverseStockBatch, recordPurchase } = useLedger();
   const { prefs } = useUiPrefs();
   const [searchParams] = useSearchParams();
   const isUr = language === 'ur';
@@ -66,30 +98,35 @@ export function StockEntry() {
   const [date, setDate] = useState(todayISO());
   const [reference, setReference] = useState('');
   const [supplier, setSupplier] = useState('');
-  const [payMode, setPayMode] = useState<'paid' | 'later'>('paid');
+  const [payMode, setPayMode] = useState<PayMode>('paid');
+  const [payMethod, setPayMethod] = useState<PayMethod>('cash');
+  const [paidNowRupees, setPaidNowRupees] = useState('');
   const [billPhotoName, setBillPhotoName] = useState('');
   const [reason, setReason] = useState<StockMovementReason>(
     initialType === 'out' ? 'damaged' : initialType === 'adjust' ? 'adjustment' : 'purchase'
   );
   const [note, setNote] = useState('');
   const [lines, setLines] = useState<DraftLine[]>(() => {
-    if (initialProduct) {
-      const p = products.find(x => x.id === initialProduct);
-      if (p) {
-        return [{ productId: p.id, qty: 1, unitCostRupees: String((p.costPricePaisa || 0) / 100) }];
-      }
-    }
+    let draft: DraftLine[] = [];
     try {
-      const saved = localStorage.getItem(DRAFT_KEY);
-      if (saved) return JSON.parse(saved) as DraftLine[];
+      const saved = localStorage.getItem(draftKey(['in', 'out', 'adjust'].includes(initialType) ? (initialType as EntryType) : 'in'));
+      if (saved) draft = (JSON.parse(saved) as DraftLine[]).filter(l => products.some(p => p.id === l.productId));
     } catch {}
-    return [];
+    if (initialProduct && !draft.some(l => l.productId === initialProduct)) {
+      const p = products.find(x => x.id === initialProduct);
+      if (p) draft = [...draft, makeLine(p, ['in', 'out', 'adjust'].includes(initialType) ? initialType : 'in')];
+    }
+    return draft;
   });
   const [allowNegative, setAllowNegative] = useState(false);
   const [savedSummary, setSavedSummary] = useState<{
     batchId: string;
+    kind: EntryType;
     count: number;
     totalPaisa: number;
+    paidPaisa: number;
+    payablePaisa: number;
+    supplier: string;
     savedAtMs: number;
     reversed: boolean;
   } | null>(null);
@@ -98,14 +135,16 @@ export function StockEntry() {
   const [scanOpen, setScanOpen] = useState(false);
   const [notFoundCode, setNotFoundCode] = useState<string | null>(null);
   const [lastAdded, setLastAdded] = useState<string | null>(null);
-  const [billPhotoUrl, setBillPhotoUrl] = useState('');
+  const [billPhotoDataUrl, setBillPhotoDataUrl] = useState('');
+  const [saving, setSaving] = useState(false);
   const photoInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     try {
-      localStorage.setItem(DRAFT_KEY, JSON.stringify(lines));
+      if (lines.length === 0) localStorage.removeItem(draftKey(entryType));
+      else localStorage.setItem(draftKey(entryType), JSON.stringify(lines));
     } catch {}
-  }, [lines]);
+  }, [lines, entryType]);
 
   const productMap = useMemo(() => new Map(products.map(p => [p.id, p])), [products]);
 
@@ -118,15 +157,29 @@ export function StockEntry() {
       if (existing) {
         return prev.map(l => (l.productId === prodId ? { ...l, qty: l.qty + 1 } : l));
       }
-      return [
-        ...prev,
-        {
-          productId: prod.id,
-          qty: entryType === 'adjust' ? (prod.stockQty ?? 0) : 1,
-          unitCostRupees: String((prod.costPricePaisa || 0) / 100),
-        },
-      ];
+      return [...prev, makeLine(prod, entryType)];
     });
+  }
+
+  function addMany(list: typeof products) {
+    setLines(prev => {
+      const have = new Set(prev.map(l => l.productId));
+      return [...prev, ...list.filter(p => !have.has(p.id)).map(p => makeLine(p, entryType))];
+    });
+  }
+
+  function changeType(v: EntryType) {
+    setEntryType(v);
+    setReason(v === 'out' ? 'damaged' : v === 'adjust' ? 'adjustment' : 'purchase');
+    setError('');
+    // Quantity means different things: "counted" for adjustments, "how many" otherwise.
+    setLines(prev =>
+      prev.map(l => {
+        const prod = productMap.get(l.productId);
+        if (!prod) return l;
+        return { ...l, qty: v === 'adjust' ? (prod.stockQty ?? 0) : 1 };
+      })
+    );
   }
 
   const totalQty = lines.reduce((s, l) => s + l.qty, 0);
@@ -134,6 +187,32 @@ export function StockEntry() {
     (s, l) => s + Math.round(l.qty * (parseFloat(l.unitCostRupees) || 0) * 100),
     0
   );
+
+  const isPurchase = entryType === 'in' && reason === 'purchase';
+  const paidNowPaisa = Math.round((parseFloat(paidNowRupees) || 0) * 100);
+  const paidPaisa = !isPurchase
+    ? totalCostPaisa
+    : payMode === 'later'
+      ? 0
+      : payMode === 'partial'
+        ? Math.max(0, Math.min(totalCostPaisa, paidNowPaisa))
+        : totalCostPaisa;
+  const payablePaisa = Math.max(0, totalCostPaisa - paidPaisa);
+
+  const supplierPrevBalance = useMemo(() => {
+    const key = supplier.trim().toLowerCase();
+    if (!key) return 0;
+    let bal = 0;
+    for (const pu of ledger.purchases ?? []) {
+      if (pu.deletedAt || (pu.shopId && pu.shopId !== activeShop.id)) continue;
+      if (pu.supplierName.trim().toLowerCase() === key) bal += pu.payablePaisa;
+    }
+    for (const sp of ledger.supplierPayments ?? []) {
+      if (sp.shopId !== activeShop.id) continue;
+      if (sp.supplierName.trim().toLowerCase() === key) bal -= sp.amountPaisa;
+    }
+    return Math.max(0, bal);
+  }, [ledger.purchases, ledger.supplierPayments, supplier, activeShop.id]);
 
   const hasNegativeViolation =
     entryType === 'out' &&
@@ -144,52 +223,131 @@ export function StockEntry() {
     });
 
   async function handleSave() {
+    if (saving) return;
     setError('');
+    const fail = (en: string, ur: string) => setError(isUr ? ur : en);
     if (lines.length === 0) {
-      setError(isUr ? 'کم از کم ایک آئٹم شامل کریں' : 'Add at least one item');
+      fail('Add at least one item', 'کم از کم ایک آئٹم شامل کریں');
       return;
+    }
+    if (entryType !== 'adjust') {
+      const bad = lines.find(l => !(l.qty > 0));
+      if (bad) {
+        const n = productMap.get(bad.productId)?.name ?? '';
+        fail(`Enter a quantity for ${n}`, `${n} کی مقدار درج کریں`);
+        return;
+      }
     }
     if (hasNegativeViolation) {
-      setError(isUr ? 'اسٹاک منفی ہو رہا ہے — نیچے اجازت دیں' : 'Stock would go negative — check override below');
+      fail('Stock would go negative — check override below', 'اسٹاک منفی ہو رہا ہے — نیچے اجازت دیں');
       return;
     }
-    const batchId = `se_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
-    const fullNote = [
-      supplier.trim() ? `${t('supplierLabel')}: ${supplier.trim()}` : '',
-      entryType === 'in' ? (payMode === 'paid' ? t('paidNowLabel') : t('payLaterLabel')) : '',
-      billPhotoName ? `Bill: ${billPhotoName}` : '',
-      note.trim(),
-    ]
-      .filter(Boolean)
-      .join(' · ');
+    if (entryType === 'adjust' && !lines.some(l => l.qty !== (productMap.get(l.productId)?.stockQty ?? 0))) {
+      fail('Nothing changed — counted quantities match the system', 'کوئی فرق نہیں — گنتی سسٹم کے برابر ہے');
+      return;
+    }
+    const supplierName = supplier.trim();
+    if (isPurchase) {
+      const noCost = lines.find(l => !((parseFloat(l.unitCostRupees) || 0) > 0));
+      if (noCost) {
+        const n = productMap.get(noCost.productId)?.name ?? '';
+        fail(`Enter the cost for ${n}`, `${n} کی قیمت خرید درج کریں`);
+        return;
+      }
+      if (!supplierName && payMode !== 'paid') {
+        fail('Enter the supplier name to keep a payable', 'ادھار کے لیے سپلائر کا نام درج کریں');
+        return;
+      }
+      if (payMode === 'partial' && !(paidNowPaisa > 0 && paidNowPaisa < totalCostPaisa)) {
+        fail('Partial payment must be more than 0 and less than the total', 'جزوی ادائیگی 0 سے زیادہ اور کل سے کم ہونی چاہیے');
+        return;
+      }
+    }
 
-    const ok = await applyStockBatch({
-      batchId,
-      shopId: activeShop.id,
-      entryType,
-      reason:
-        entryType === 'in' ? 'purchase' : entryType === 'adjust' ? 'adjustment' : reason,
-      date,
-      reference: reference.trim() || undefined,
-      note: fullNote || undefined,
-      lines: lines.map(l => ({
-        productId: l.productId,
-        qty: l.qty,
-        unitCostPaisa:
-          entryType === 'in' ? Math.round((parseFloat(l.unitCostRupees) || 0) * 100) : undefined,
-      })),
-    });
-    if (ok) {
-      try {
-        localStorage.removeItem(DRAFT_KEY);
-      } catch {}
-      setSavedSummary({
-        batchId,
-        count: lines.length,
-        totalPaisa: totalCostPaisa,
-        savedAtMs: Date.now(),
-        reversed: false,
-      });
+    setSaving(true);
+    try {
+      const stamp = `${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+      let batchId = `se_${stamp}`;
+      let ok = false;
+
+      if (isPurchase && supplierName) {
+        // A purchase from a supplier: stock + supplier payable are recorded together.
+        batchId = `pur_${stamp}`;
+        const method: PurchasePaymentMethod =
+          payMode === 'later' ? 'credit' : payMode === 'partial' ? 'partial' : payMethod;
+        ok = await recordPurchase({
+          id: batchId,
+          shopId: activeShop.id,
+          date,
+          supplierName,
+          billNumber: reference.trim() || undefined,
+          lines: lines.map((l, i) => {
+            const prod = productMap.get(l.productId);
+            const sale = Math.round((parseFloat(l.salePriceRupees ?? '') || 0) * 100);
+            return {
+              id: `${batchId}_l${i}`,
+              productId: l.productId,
+              name: prod?.name ?? '',
+              unit: prod?.unit,
+              qty: l.qty,
+              unitCostPaisa: Math.round((parseFloat(l.unitCostRupees) || 0) * 100),
+              salePricePaisa: sale > 0 ? sale : undefined,
+            };
+          }),
+          paidPaisa,
+          paymentMethod: method,
+          note: note.trim() || undefined,
+          billPhotoDataUrl: billPhotoDataUrl || undefined,
+        });
+      } else {
+        const fullNote = [
+          entryType === 'in' && isPurchase ? (isUr ? 'بغیر سپلائر' : 'No supplier') : '',
+          billPhotoName ? `Bill: ${billPhotoName}` : '',
+          note.trim(),
+        ]
+          .filter(Boolean)
+          .join(' · ');
+        ok = await applyStockBatch({
+          batchId,
+          shopId: activeShop.id,
+          entryType,
+          reason: entryType === 'in' ? reason : entryType === 'adjust' ? 'adjustment' : reason,
+          date,
+          reference: reference.trim() || undefined,
+          note: fullNote || undefined,
+          lines: lines.map(l => {
+            const sale = Math.round((parseFloat(l.salePriceRupees ?? '') || 0) * 100);
+            return {
+              productId: l.productId,
+              qty: l.qty,
+              unitCostPaisa:
+                entryType === 'in' ? Math.round((parseFloat(l.unitCostRupees) || 0) * 100) : undefined,
+              salePricePaisa: entryType === 'in' && sale > 0 ? sale : undefined,
+            };
+          }),
+        });
+      }
+
+      if (ok) {
+        try {
+          localStorage.removeItem(draftKey(entryType));
+        } catch {}
+        setSavedSummary({
+          batchId,
+          kind: entryType,
+          count: lines.length,
+          totalPaisa: totalCostPaisa,
+          paidPaisa,
+          payablePaisa: isPurchase && supplierName ? payablePaisa : 0,
+          supplier: isPurchase ? supplierName : '',
+          savedAtMs: Date.now(),
+          reversed: false,
+        });
+      } else {
+        fail('Could not save. Please try again.', 'محفوظ نہیں ہو سکا۔ دوبارہ کوشش کریں۔');
+      }
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -236,10 +394,27 @@ export function StockEntry() {
               </h2>
               <p className="tw-m-0 tw-text-sm tw-text-muted-foreground">
                 {savedSummary.count} {isUr ? 'آئٹمز' : 'items'}
-                {entryType === 'in'
+                {savedSummary.kind === 'in'
                   ? ` · ${formatMoney(savedSummary.totalPaisa, 'Rs', prefs.numberFormat)}`
                   : ''}
               </p>
+              {savedSummary.supplier && !savedSummary.reversed && (
+                <div className="tw-w-full tw-max-w-sm tw-rounded-xl tw-bg-muted tw-p-3 tw-text-start tw-text-sm">
+                  <div className="tw-font-semibold">{savedSummary.supplier}</div>
+                  <div className="tw-mt-1 tw-flex tw-justify-between">
+                    <span className="tw-text-muted-foreground">{isUr ? 'ادا شدہ' : 'Paid'}</span>
+                    <span className="tw-tabular-nums" dir="ltr">
+                      {formatMoney(savedSummary.paidPaisa, 'Rs', prefs.numberFormat)}
+                    </span>
+                  </div>
+                  <div className="tw-flex tw-justify-between">
+                    <span className="tw-text-muted-foreground">{isUr ? 'باقی واجب الادا' : 'Payable'}</span>
+                    <span className="tw-font-bold tw-tabular-nums" dir="ltr">
+                      {formatMoney(savedSummary.payablePaisa, 'Rs', prefs.numberFormat)}
+                    </span>
+                  </div>
+                </div>
+              )}
               <div className="tw-flex tw-flex-wrap tw-justify-center tw-gap-2">
                 {canUndo && (
                   <Button
@@ -267,6 +442,11 @@ export function StockEntry() {
                 <Link to="/stock/movements" className={buttonVariants({ variant: 'outline' })}>
                   {t('stockMovementsTitle')}
                 </Link>
+                {savedSummary.supplier && !savedSummary.reversed && (
+                  <Link to="/suppliers" className={buttonVariants({ variant: 'outline' })}>
+                    {isUr ? 'سپلائرز' : 'Suppliers'}
+                  </Link>
+                )}
               </div>
             </CardContent>
           </Card>
@@ -321,10 +501,7 @@ export function StockEntry() {
           className="lg:tw-max-w-md"
           ariaLabel="Entry type"
           value={entryType}
-          onChange={v => {
-            setEntryType(v);
-            setReason(v === 'out' ? 'damaged' : v === 'adjust' ? 'adjustment' : 'purchase');
-          }}
+          onChange={changeType}
           options={[
             { value: 'in', label: t('stockInLabel') },
             { value: 'out', label: t('stockOutLabel') },
@@ -361,7 +538,7 @@ export function StockEntry() {
                   <span className="tw-hidden sm:tw-inline">{t('scanMode')}</span>
                 </Button>
                 <Link
-                  to="/items/new"
+                  to={`/items/new?from=stock&type=${entryType}`}
                   className={buttonVariants({ variant: 'outline' })}
                   aria-label={t('newProduct')}
                 >
@@ -388,8 +565,19 @@ export function StockEntry() {
               {search.trim() && (
                 <ul className="tw-m-0 tw-list-none tw-overflow-hidden tw-rounded-xl tw-border tw-border-border tw-p-0" role="listbox" aria-label="Search results">
                   {searchResults.length === 0 && (
-                    <li className="tw-p-3 tw-text-sm tw-text-muted-foreground">
-                      {isUr ? 'کوئی آئٹم نہیں ملا' : 'No product found'}
+                    <li className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-2 tw-p-3 tw-text-sm tw-text-muted-foreground">
+                      <span>{isUr ? 'کوئی آئٹم نہیں ملا' : 'No product found'}</span>
+                      <Link
+                        to={`/items/new?from=stock&type=${entryType}&${
+                          /^\d{6,}$/.test(search.trim())
+                            ? `barcode=${encodeURIComponent(search.trim())}`
+                            : `name=${encodeURIComponent(search.trim())}`
+                        }`}
+                        className={buttonVariants({ variant: 'outline', size: 'sm' })}
+                      >
+                        <Plus className="tw-h-4 tw-w-4" aria-hidden="true" />
+                        {isUr ? `"${search.trim()}" نیا آئٹم بنائیں` : `Create "${search.trim()}"`}
+                      </Link>
                     </li>
                   )}
                   {searchResults.map(p => (
@@ -432,6 +620,28 @@ export function StockEntry() {
                       </FilterChip>
                     ))}
                   </div>
+                </div>
+              )}
+
+              {entryType === 'adjust' && (
+                <div className="tw-flex tw-flex-wrap tw-gap-2">
+                  <Button type="button" variant="outline" size="sm" onClick={() => addMany(products)}>
+                    <ListChecks className="tw-h-4 tw-w-4" aria-hidden="true" />
+                    {isUr ? 'تمام آئٹمز گنیں' : 'Count all items'} ({products.length})
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => addMany(products.filter(p => (p.stockQty ?? 0) <= (p.lowStockLevel ?? 0)))}
+                  >
+                    {isUr ? 'کم اسٹاک آئٹمز' : 'Low stock items'}
+                  </Button>
+                  {lines.length > 0 && (
+                    <Button type="button" variant="ghost" size="sm" onClick={() => setLines([])}>
+                      {isUr ? 'صاف کریں' : 'Clear'}
+                    </Button>
+                  )}
                 </div>
               )}
 
@@ -528,6 +738,31 @@ export function StockEntry() {
                             <Trash2 className="tw-h-4 tw-w-4 tw-text-destructive" aria-hidden="true" />
                           </Button>
                         </div>
+                        {entryType === 'in' && (
+                          <div className="tw-flex tw-items-center tw-gap-2 tw-text-xs tw-text-muted-foreground lg:tw-order-6 lg:[grid-column:1/-1]">
+                            <span className="tw-shrink-0">{isUr ? 'فروخت قیمت' : 'Sale price'}</span>
+                            <div className="tw-w-32">
+                              <AmountInput
+                                aria-label={`Sale price for ${prod.name}`}
+                                value={line.salePriceRupees ?? ''}
+                                onChange={e => updateLine(line.productId, { salePriceRupees: e.target.value })}
+                              />
+                            </div>
+                            {(() => {
+                              const sale = parseFloat(line.salePriceRupees ?? '') || 0;
+                              if (!(sale > 0) || !(cost > 0)) return null;
+                              const margin = ((sale - cost) / sale) * 100;
+                              return (
+                                <span
+                                  className={margin < 0 ? 'tw-font-semibold tw-text-destructive' : 'tw-tabular-nums'}
+                                  dir="ltr"
+                                >
+                                  {isUr ? 'منافع' : 'Margin'} {Math.round(margin)}%
+                                </span>
+                              );
+                            })()}
+                          </div>
+                        )}
                       </div>
                     );
                   })}
@@ -535,7 +770,7 @@ export function StockEntry() {
               )}
 
               {entryType === 'out' && (
-                <label className="tw-flex tw-items-center tw-gap-2 tw-text-xs tw-text-muted-foreground">
+                <label className="tw-flex tw-min-h-[44px] tw-cursor-pointer tw-items-center tw-gap-2 tw-text-xs tw-text-muted-foreground">
                   <Checkbox checked={allowNegative} onCheckedChange={v => setAllowNegative(Boolean(v))} />
                   <span>{isUr ? 'منفی اسٹاک کی اجازت دیں' : 'Allow negative stock override'}</span>
                 </label>
@@ -561,6 +796,17 @@ export function StockEntry() {
                   </FormField>
                 </div>
                 {entryType === 'in' && (
+                  <FormField label={t('reasonLabel')}>
+                    <div className="tw-flex tw-flex-wrap tw-gap-2">
+                      {IN_REASONS.map(r => (
+                        <FilterChip key={r.value} active={reason === r.value} onClick={() => setReason(r.value)}>
+                          {isUr ? r.labelUr : r.labelEn}
+                        </FilterChip>
+                      ))}
+                    </div>
+                  </FormField>
+                )}
+                {isPurchase && (
                   <>
                     <FormField label={t('supplierLabel')} htmlFor="se-supplier">
                       <Input
@@ -576,6 +822,12 @@ export function StockEntry() {
                         ))}
                       </datalist>
                     </FormField>
+                    {supplierPrevBalance > 0 && (
+                      <div className="tw-rounded-lg tw-bg-warning-soft tw-px-3 tw-py-2 tw-text-xs tw-font-medium tw-text-warning">
+                        {isUr ? 'پچھلا بقایا' : 'Previous balance'}:{' '}
+                        <span dir="ltr">{formatMoney(supplierPrevBalance, 'Rs', prefs.numberFormat)}</span>
+                      </div>
+                    )}
                     <FormField label={isUr ? 'ادائیگی' : 'Payment'}>
                       <SegmentedControl
                         ariaLabel="Payment"
@@ -583,13 +835,34 @@ export function StockEntry() {
                         onChange={v => setPayMode(v)}
                         options={[
                           { value: 'paid', label: t('paidNowLabel') },
+                          { value: 'partial', label: isUr ? 'جزوی' : 'Partial' },
                           { value: 'later', label: t('payLaterLabel') },
                         ]}
                       />
                     </FormField>
+                    {payMode === 'partial' && (
+                      <FormField label={isUr ? 'ابھی ادا کی گئی رقم' : 'Paid now (Rs)'} htmlFor="se-paid">
+                        <AmountInput
+                          id="se-paid"
+                          value={paidNowRupees}
+                          onChange={e => setPaidNowRupees(e.target.value)}
+                        />
+                      </FormField>
+                    )}
+                    {payMode !== 'later' && (
+                      <FormField label={isUr ? 'ادائیگی کا طریقہ' : 'Paid via'}>
+                        <div className="tw-flex tw-flex-wrap tw-gap-2">
+                          {PAY_METHODS.map(m => (
+                            <FilterChip key={m.value} active={payMethod === m.value} onClick={() => setPayMethod(m.value)}>
+                              {m.label}
+                            </FilterChip>
+                          ))}
+                        </div>
+                      </FormField>
+                    )}
                   </>
                 )}
-                {(entryType === 'out' || entryType === 'adjust') && (
+                {entryType === 'out' && (
                   <FormField label={t('reasonLabel')}>
                     <div className="tw-flex tw-flex-wrap tw-gap-2">
                       {OUT_REASONS.map(r => (
@@ -600,6 +873,13 @@ export function StockEntry() {
                     </div>
                   </FormField>
                 )}
+                {entryType === 'adjust' && (
+                  <p className="tw-m-0 tw-text-xs tw-text-muted-foreground">
+                    {isUr
+                      ? 'ہر آئٹم کے سامنے اصل گنتی درج کریں۔ صرف فرق والی لائنیں محفوظ ہوں گی۔'
+                      : 'Enter the real counted quantity per item. Only lines that differ are saved.'}
+                  </p>
+                )}
                 <FormField label={isUr ? 'نوٹ' : 'Note'} htmlFor="se-note">
                   <Input
                     id="se-note"
@@ -608,37 +888,57 @@ export function StockEntry() {
                     placeholder={isUr ? 'اختیاری تفصیل' : 'Optional note'}
                   />
                 </FormField>
-                <div>
-                  <input
-                    ref={photoInput}
-                    id="se-photo"
-                    type="file"
-                    accept="image/*"
-                    capture="environment"
-                    className="tw-sr-only"
-                    onChange={e => {
-                      const f = e.target.files?.[0];
-                      setBillPhotoName(f?.name || '');
-                      setBillPhotoUrl(prev => {
-                        if (prev) URL.revokeObjectURL(prev);
-                        return f ? URL.createObjectURL(f) : '';
-                      });
-                    }}
-                  />
-                  <div className="tw-flex tw-items-center tw-gap-3">
-                    <Button type="button" variant="outline" onClick={() => photoInput.current?.click()}>
-                      <Camera className="tw-h-[18px] tw-w-[18px]" aria-hidden="true" />
-                      <span>{t('billPhotoLabel')}</span>
-                    </Button>
-                    {billPhotoUrl && (
-                      <img
-                        src={billPhotoUrl}
-                        alt={billPhotoName}
-                        className="tw-h-11 tw-w-11 tw-rounded-lg tw-border tw-border-border tw-object-cover"
-                      />
-                    )}
+                {isPurchase && (
+                  <div>
+                    <input
+                      ref={photoInput}
+                      id="se-photo"
+                      aria-label={t('billPhotoLabel')}
+                      type="file"
+                      accept="image/*"
+                      capture="environment"
+                      className="tw-sr-only"
+                      onChange={async e => {
+                        const f = e.target.files?.[0];
+                        e.target.value = '';
+                        if (!f) return;
+                        setBillPhotoName(f.name);
+                        try {
+                          setBillPhotoDataUrl(await resizeBillPhoto(f));
+                        } catch {
+                          setBillPhotoDataUrl('');
+                          setError(isUr ? 'تصویر پڑھی نہیں جا سکی' : 'Could not read that photo');
+                        }
+                      }}
+                    />
+                    <div className="tw-flex tw-items-center tw-gap-3">
+                      <Button type="button" variant="outline" onClick={() => photoInput.current?.click()}>
+                        <Camera className="tw-h-[18px] tw-w-[18px]" aria-hidden="true" />
+                        <span>{t('billPhotoLabel')}</span>
+                      </Button>
+                      {billPhotoDataUrl && (
+                        <div className="tw-relative tw-inline-flex">
+                          <img
+                            src={billPhotoDataUrl}
+                            alt={billPhotoName}
+                            className="tw-h-11 tw-w-11 tw-rounded-lg tw-border tw-border-border tw-object-cover"
+                          />
+                          <button
+                            type="button"
+                            aria-label={isUr ? 'تصویر ہٹائیں' : 'Remove photo'}
+                            onClick={() => {
+                              setBillPhotoDataUrl('');
+                              setBillPhotoName('');
+                            }}
+                            className="tw-absolute -tw-right-2 -tw-top-2 tw-flex tw-h-6 tw-w-6 tw-cursor-pointer tw-items-center tw-justify-center tw-rounded-full tw-border tw-border-border tw-bg-card"
+                          >
+                            <X className="tw-h-3.5 tw-w-3.5" aria-hidden="true" />
+                          </button>
+                        </div>
+                      )}
+                    </div>
                   </div>
-                </div>
+                )}
               </CardContent>
             </Card>
 
@@ -660,11 +960,28 @@ export function StockEntry() {
                     </span>
                   </div>
                 )}
-                {entryType === 'in' && supplier.trim() && (
-                  <div className="tw-text-xs tw-text-muted-foreground">
-                    {payMode === 'later'
-                      ? isUr ? 'یہ رقم سپلائر کو ادا کرنا باقی رہے گی' : 'This amount will stay payable to the supplier'
-                      : isUr ? 'ابھی ادا شدہ' : 'Marked as paid now'}
+                {isPurchase && supplier.trim() && totalCostPaisa > 0 && (
+                  <div className="tw-space-y-1 tw-text-sm">
+                    <div className="tw-flex tw-justify-between">
+                      <span className="tw-text-muted-foreground">{isUr ? 'ادا شدہ' : 'Paid'}</span>
+                      <span className="tw-font-semibold tw-tabular-nums" dir="ltr">
+                        {formatMoney(paidPaisa, 'Rs', prefs.numberFormat)}
+                      </span>
+                    </div>
+                    <div className="tw-flex tw-justify-between">
+                      <span className="tw-text-muted-foreground">{isUr ? 'سپلائر کو دینا' : 'Payable to supplier'}</span>
+                      <span className="tw-font-semibold tw-tabular-nums" dir="ltr">
+                        {formatMoney(payablePaisa, 'Rs', prefs.numberFormat)}
+                      </span>
+                    </div>
+                    {payablePaisa > 0 && (
+                      <div className="tw-flex tw-justify-between tw-border-t tw-border-border tw-pt-1">
+                        <span className="tw-text-muted-foreground">{isUr ? 'نیا کل بقایا' : 'New total balance'}</span>
+                        <span className="tw-font-bold tw-tabular-nums" dir="ltr">
+                          {formatMoney(supplierPrevBalance + payablePaisa, 'Rs', prefs.numberFormat)}
+                        </span>
+                      </div>
+                    )}
                   </div>
                 )}
                 {error && (
@@ -676,7 +993,7 @@ export function StockEntry() {
                   className="tw-hidden tw-w-full lg:tw-inline-flex"
                   size="lg"
                   onClick={() => void handleSave()}
-                  disabled={lines.length === 0}
+                  disabled={lines.length === 0 || saving}
                 >
                   {saveLabel}
                 </Button>
@@ -689,7 +1006,7 @@ export function StockEntry() {
           <div className="tw-text-xs tw-text-muted-foreground">
             {typeLabel} · {lines.length} {isUr ? 'لائنیں' : 'lines'}
           </div>
-          <Button onClick={() => void handleSave()} disabled={lines.length === 0}>
+          <Button onClick={() => void handleSave()} disabled={lines.length === 0 || saving}>
             {saveLabel}
           </Button>
         </ActionBar>
