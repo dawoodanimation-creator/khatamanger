@@ -47,6 +47,7 @@ import { daysSinceBackup, localDayString, shouldShowBackupBanner } from '../util
 import { downloadBackup } from '../utils/files';
 import { buildReminderByLanguage, buildSmsUrl, buildWhatsAppUrl } from '../utils/reminderTemplates';
 import { parseQuickEntry } from '../utils/quickEntryParser';
+import { StockOverview } from '../components/StockOverview';
 import { todayISO } from '../utils/dates';
 import { getActiveShop, getShopCustomers, getShopTransactions } from '../utils/shops';
 import { summarizeBills } from '../utils/bills';
@@ -155,6 +156,14 @@ export function Home() {
   const billSummary = useMemo(
     () => summarizeBills(ledger.bills ?? []),
     [ledger.bills]
+  );
+
+  const shopProducts = useMemo(
+    () =>
+      (ledger.products ?? []).filter(
+        p => p.shopId === activeShop.id || (!p.shopId && activeShop.id === 'shop_default')
+      ),
+    [ledger.products, activeShop.id]
   );
 
   const lowStockCount = useMemo(() => {
@@ -610,6 +619,8 @@ export function Home() {
             <span>{t('summaryTile')}</span>
           </Link>
         </div>
+
+        {!hasFilterOrSearch && <StockOverview products={shopProducts} hidden={hidden} />}
 
         {/* Local Quick-Entry Bar (e.g. "Ali 500 udhaar") */}
         <div className="tw-mb-3 tw-rounded-xl tw-border tw-border-border tw-bg-card tw-p-2.5 tw-shadow-xs">
