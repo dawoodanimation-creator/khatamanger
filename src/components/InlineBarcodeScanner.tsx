@@ -39,6 +39,11 @@ export function InlineBarcodeScanner({
   lastAddedLabel,
 }: InlineBarcodeScannerProps) {
   const { t } = useI18n();
+  // useI18n() returns a new `t` every render; keep it in a ref so the camera
+  // effect does not restart (and re-request the camera) on every re-render.
+  const tRef = useRef(t);
+  tRef.current = t;
+  const audioCtxRef = useRef<AudioContext | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const controlsRef = useRef<{ stop: () => void } | null>(null);
@@ -63,7 +68,9 @@ export function InlineBarcodeScanner({
           window.AudioContext ||
           (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
         if (AudioCtx) {
-          const ctx = new AudioCtx();
+          // reuse one context: phones cap how many can exist at once
+          const ctx = audioCtxRef.current ?? (audioCtxRef.current = new AudioCtx());
+          if (ctx.state === 'suspended') void ctx.resume();
           const osc = ctx.createOscillator();
           const gain = ctx.createGain();
           osc.connect(gain);
@@ -149,39 +156,67 @@ export function InlineBarcodeScanner({
       return;
     }
 
+    // per-run flag: an old run must never keep a stream alive after a newer run started
+    let cancelled = false;
     activeRef.current = true;
     setCameraError(null);
     setTorchOn(false);
     setHasTorch(false);
     let rafId = 0;
+    let localStream: MediaStream | null = null;
+
+    const fail = (err: unknown, fallbackKey: 'barcodeReaderError' | 'cameraPermissionDenied') => {
+      if (cancelled) return;
+      const name = (err as { name?: string } | null)?.name;
+      if (name === 'NotAllowedError' || name === 'SecurityError') setCameraError(tRef.current('cameraPermissionDenied'));
+      else if (name === 'NotFoundError' || name === 'OverconstrainedError') setCameraError(tRef.current('cameraUnavailable'));
+      else if (name === 'NotReadableError') setCameraError(tRef.current('cameraInUse'));
+      else setCameraError(tRef.current(fallbackKey));
+    };
 
     async function startCamera() {
       try {
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          setCameraError(t('cameraUnavailable'));
+          setCameraError(tRef.current('cameraUnavailable'));
           return;
         }
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: 'environment' } },
-          audio: false,
-        });
-        if (!activeRef.current) {
+        let stream: MediaStream;
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: 'environment' } },
+            audio: false,
+          });
+        } catch (err) {
+          const n = (err as { name?: string } | null)?.name;
+          if (n !== 'OverconstrainedError' && n !== 'NotFoundError') throw err;
+          // some phones reject the facingMode hint: retry with any camera
+          stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        }
+        if (cancelled) {
           stream.getTracks().forEach(tr => tr.stop());
           return;
         }
+        localStream = stream;
         streamRef.current = stream;
 
         const track = stream.getVideoTracks()[0];
         if (track && 'getCapabilities' in track) {
           const caps =
-            (track as unknown as { getCapabilities: () => { torch?: boolean } }).getCapabilities() ||
-            {};
+            (track as unknown as { getCapabilities: () => { torch?: boolean } }).getCapabilities() || {};
           if (caps.torch) setHasTorch(true);
         }
 
-        if (!videoRef.current) return;
-        videoRef.current.srcObject = stream;
-        await videoRef.current.play();
+        const video = videoRef.current;
+        if (!video) return;
+        video.srcObject = stream;
+        try {
+          await video.play();
+        } catch (err) {
+          // play() is aborted when the element is replaced/unmounted: not a camera failure
+          if ((err as { name?: string } | null)?.name === 'AbortError' || cancelled) return;
+          throw err;
+        }
+        if (cancelled) return;
 
         if (typeof window !== 'undefined' && 'BarcodeDetector' in window) {
           try {
@@ -196,54 +231,84 @@ export function InlineBarcodeScanner({
               formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'qr_code'],
             });
 
-            const loop = async () => {
-              if (!activeRef.current || !videoRef.current) return;
-              try {
-                if (videoRef.current.readyState === videoRef.current.HAVE_ENOUGH_DATA) {
-                  const found = await detector.detect(videoRef.current);
-                  if (found.length > 0 && found[0].rawValue) {
-                    acceptDetection(found[0].rawValue);
-                  }
-                }
-              } catch {
-                // Ignore frame error
+            let last = 0;
+            let busy = false;
+            const loop = (ts: number) => {
+              if (cancelled) return;
+              // ~8 detections/second is plenty and keeps phones cool and the UI smooth
+              if (!busy && ts - last > 120 && video.readyState === video.HAVE_ENOUGH_DATA) {
+                last = ts;
+                busy = true;
+                detector
+                  .detect(video)
+                  .then(found => {
+                    if (!cancelled && found.length > 0 && found[0].rawValue) acceptDetection(found[0].rawValue);
+                  })
+                  .catch(() => {
+                    // ignore frame error
+                  })
+                  .finally(() => {
+                    busy = false;
+                  });
               }
-              if (activeRef.current) {
-                rafId = requestAnimationFrame(loop);
-              }
+              rafId = requestAnimationFrame(loop);
             };
-            void loop();
+            rafId = requestAnimationFrame(loop);
             return;
           } catch {
-            // Fall through to @zxing/browser
+            // fall through to @zxing/browser
           }
         }
 
         try {
           const { BrowserMultiFormatReader } = await import('@zxing/browser');
-          if (!activeRef.current || !videoRef.current) return;
+          if (cancelled) return;
           const reader = new BrowserMultiFormatReader();
-          const controls = await reader.decodeFromVideoElement(videoRef.current, result => {
-            if (result && activeRef.current) {
-              acceptDetection(result.getText());
-            }
+          const controls = await reader.decodeFromVideoElement(video, result => {
+            if (result && !cancelled) acceptDetection(result.getText());
           });
+          if (cancelled) {
+            try {
+              controls.stop();
+            } catch {
+              // ignore
+            }
+            return;
+          }
           controlsRef.current = controls;
-        } catch {
-          if (activeRef.current) setCameraError(t('barcodeReaderError'));
+        } catch (err) {
+          fail(err, 'barcodeReaderError');
         }
-      } catch {
-        if (activeRef.current) setCameraError(t('cameraPermissionDenied'));
+      } catch (err) {
+        fail(err, 'cameraPermissionDenied');
       }
     }
 
     void startCamera();
 
     return () => {
+      cancelled = true;
       cancelAnimationFrame(rafId);
+      localStream?.getTracks().forEach(tr => {
+        try {
+          tr.stop();
+        } catch {
+          // ignore
+        }
+      });
       stopCamera();
     };
-  }, [isOpen, acceptDetection, stopCamera, t]);
+  }, [isOpen, acceptDetection, stopCamera]);
+
+  // release the audio context when the scanner goes away
+  useEffect(
+    () => () => {
+      const ctx = audioCtxRef.current;
+      audioCtxRef.current = null;
+      if (ctx && ctx.state !== 'closed') void ctx.close().catch(() => undefined);
+    },
+    []
+  );
 
   if (!isOpen) return null;
 
