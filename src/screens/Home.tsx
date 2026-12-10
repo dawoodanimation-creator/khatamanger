@@ -131,7 +131,7 @@ export function Home() {
     }
 
     const deltaPct = (cur: number, prev: number): number | null => {
-      if (prev <= 0) return cur > 0 ? 100 : null;
+      if (prev < 50000) return null; // baseline under Rs 500 makes % misleading
       return Math.round(((cur - prev) / prev) * 100);
     };
 
@@ -518,7 +518,7 @@ export function Home() {
                   {t('todaysSales')}
                 </span>
                 {bentoStats.salesDelta !== null && (
-                  <Badge variant={bentoStats.salesDelta >= 0 ? 'default' : 'destructive'} className="tw-text-[10px] tw-px-1.5 tw-py-0">
+                  <Badge variant={bentoStats.salesDelta >= 0 ? 'default' : 'secondary'} className="tw-text-[10px] tw-px-1.5 tw-py-0">
                     {bentoStats.salesDelta >= 0 ? `+${bentoStats.salesDelta}%` : `${bentoStats.salesDelta}%`}
                   </Badge>
                 )}
@@ -536,7 +536,7 @@ export function Home() {
                   {language === 'ur' ? 'آج کا منافع' : "Today's profit"}
                 </span>
                 {bentoStats.profitDelta !== null && (
-                  <Badge variant={bentoStats.profitDelta >= 0 ? 'default' : 'destructive'} className="tw-text-[10px] tw-px-1.5 tw-py-0">
+                  <Badge variant={bentoStats.profitDelta >= 0 ? 'default' : 'secondary'} className="tw-text-[10px] tw-px-1.5 tw-py-0">
                     {bentoStats.profitDelta >= 0 ? `+${bentoStats.profitDelta}%` : `${bentoStats.profitDelta}%`}
                   </Badge>
                 )}
