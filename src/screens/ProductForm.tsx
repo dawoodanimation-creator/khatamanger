@@ -24,7 +24,7 @@ export function ProductForm() {
     ? (ledger.products ?? []).find(p => p.id === productId)
     : undefined;
 
-  const [name, setName] = useState(existingProduct?.name || '');
+  const [name, setName] = useState(existingProduct?.name || searchParams.get('name') || '');
   const [barcode, setBarcode] = useState(
     existingProduct?.barcode || searchParams.get('barcode') || ''
   );
@@ -140,7 +140,12 @@ export function ProductForm() {
 
       const success = await saveProduct(productData, isEdit ? undefined : initStock);
       if (success) {
-        navigate(`/items/${id}`);
+        if (!isEdit && searchParams.get('from') === 'stock') {
+          // Came from Stock Entry: go back with the new product added to the draft.
+          navigate(`/stock/entry?product=${id}&type=${searchParams.get('type') || 'in'}`, { replace: true });
+        } else {
+          navigate(`/items/${id}`);
+        }
       } else {
         setError(t('failedToSaveProduct') || 'Failed to save product');
       }
