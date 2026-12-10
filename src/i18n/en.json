@@ -504,6 +504,7 @@
   "startAddingInventory": "Add your products to track stock and sell in khata",
   "products": "products",
   "csvProductsImported": "Products successfully imported!",
+  "cameraInUse": "Camera is being used by another app. Close it and try again",
   "cameraUnavailable": "Camera unavailable in this environment",
   "barcodeReaderError": "Failed to initialize barcode scanner",
   "cameraPermissionDenied": "Camera permission was denied",
