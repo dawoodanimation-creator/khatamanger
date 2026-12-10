@@ -23,7 +23,7 @@ import { useUiPrefs } from '../state/UiPrefsContext';
 import { ledgerIndex } from '../utils/balance';
 import { formatMoney, formatCompactMoney } from '../utils/numberFormat';
 import { calculateCustomerOverdue } from '../utils/overdue';
-import { getStockStatus, formatStockQty } from '../utils/stock';
+import { getStockStatus } from '../utils/stock';
 import { getActiveShop, getShopCustomers, getShopTransactions } from '../utils/shops';
 import { todayISO } from '../utils/dates';
 import { customerPath } from '../utils/routes';
@@ -31,6 +31,7 @@ import { SalesExpensesChart, type DailySeriesPoint } from './SalesExpensesChart'
 import { ShopSwitcherModal } from './ShopSwitcherModal';
 import { DemoBanner } from './DemoBanner';
 import { ReviewControls } from './ReviewControls';
+import { StockOverview } from './StockOverview';
 
 export function DesktopDashboard() {
   const { t, language } = useI18n();
@@ -360,6 +361,10 @@ export function DesktopDashboard() {
             <Package size={16} aria-hidden="true" />
             <span>{t('addItem')}</span>
           </Link>
+          <Link to="/stock/entry?type=in" className={buttonVariants({ variant: 'default', size: 'sm' })}>
+            <Package size={16} aria-hidden="true" />
+            <span>{language === 'ur' ? 'اسٹاک شامل کریں' : 'Add stock'}</span>
+          </Link>
         </div>
       </header>
 
@@ -593,38 +598,8 @@ export function DesktopDashboard() {
           )}
         </div>
 
-        {/* Low Stock List */}
-        <div className="tw-rounded-xl tw-border tw-border-border tw-bg-card tw-text-card-foreground tw-shadow-sm desktop-panel-card">
-          <div className="desktop-card-header">
-            <h2 className="desktop-card-title">{t('lowStock')}</h2>
-            <Link to="/items?filter=low_stock" className="desktop-card-link">
-              {t('seeAll')} <ChevronRight size={14} aria-hidden="true" />
-            </Link>
-          </div>
-          {lowStockList.length === 0 ? (
-            <p className="text-muted text-sm">{t('allStockHealthy')}</p>
-          ) : (
-            <ul className="desktop-mini-list">
-              {lowStockList.slice(0, 6).map(p => (
-                <li key={p.id}>
-                  <Link to={`/items/${p.id}`} className="desktop-mini-row">
-                    <div style={{ minWidth: 0 }}>
-                      <strong className="desktop-mini-title">{p.name}</strong>
-                      <span className="desktop-mini-sub">
-                        {p.category || t('products')}
-                      </span>
-                    </div>
-                    <span
-                      className="desktop-stock-pill"
-                      data-status={getStockStatus(p)}
-                    >
-                      {formatStockQty(p.stockQty, p.unit)}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
+        <div className="desktop-panel-card-slot">
+          <StockOverview products={shopProducts} hidden={!!hidden} limit={6} />
         </div>
       </section>
 

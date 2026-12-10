@@ -214,6 +214,33 @@ export function StockEntry() {
     return Math.max(0, bal);
   }, [ledger.purchases, ledger.supplierPayments, supplier, activeShop.id]);
 
+  // most recent purchase cost per product (rupees), for the "Last cost" hint
+  const lastCostByProduct = useMemo(() => {
+    const m = new Map<string, number>();
+    const done = new Set<string>();
+    const list = [...(ledger.purchases ?? [])]
+      .filter(pu => !pu.deletedAt && (!pu.shopId || pu.shopId === activeShop.id))
+      .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : a.createdAt < b.createdAt ? 1 : -1));
+    for (const pu of list) {
+      for (const ln of pu.lines) {
+        if (!ln.productId || done.has(ln.productId)) continue;
+        done.add(ln.productId);
+        m.set(ln.productId, ln.unitCostPaisa / 100);
+      }
+    }
+    return m;
+  }, [ledger.purchases, activeShop.id]);
+
+  // last purchases from the typed supplier (PhonePOS-style "history for ...")
+  const supplierHistory = useMemo(() => {
+    const key = supplier.trim().toLowerCase();
+    if (!key) return [];
+    return (ledger.purchases ?? [])
+      .filter(pu => !pu.deletedAt && (!pu.shopId || pu.shopId === activeShop.id) && pu.supplierName.trim().toLowerCase() === key)
+      .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : a.createdAt < b.createdAt ? 1 : -1))
+      .slice(0, 3);
+  }, [ledger.purchases, supplier, activeShop.id]);
+
   const hasNegativeViolation =
     entryType === 'out' &&
     !allowNegative &&
@@ -738,8 +765,35 @@ export function StockEntry() {
                             <Trash2 className="tw-h-4 tw-w-4 tw-text-destructive" aria-hidden="true" />
                           </Button>
                         </div>
+                        {entryType !== 'adjust' && (
+                          <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-1.5 lg:tw-order-6 lg:[grid-column:1/-1]">
+                            {[1, 5, 10, 12].map(n => (
+                              <button
+                                key={n}
+                                type="button"
+                                aria-label={`${isUr ? 'شامل کریں' : 'Add'} ${n} ${prod.name}`}
+                                onClick={() => updateLine(line.productId, { qty: Number((line.qty + n).toFixed(3)) })}
+                                className="tw-min-h-[44px] tw-min-w-[44px] tw-cursor-pointer tw-rounded-lg tw-border tw-border-border tw-bg-card tw-px-3 tw-text-sm tw-font-semibold tw-tabular-nums tw-text-foreground active:tw-scale-95"
+                              >
+                                +{n}
+                              </button>
+                            ))}
+                            {entryType === 'in' && lastCostByProduct.get(line.productId) != null && (
+                              <span className="tw-ms-auto tw-text-xs tw-text-muted-foreground" dir="ltr">
+                                {isUr ? 'پچھلی لاگت' : 'Last cost'}{' '}
+                                <b className={
+                                  cost > 0 && Math.abs(cost - lastCostByProduct.get(line.productId)!) / lastCostByProduct.get(line.productId)! > 0.1
+                                    ? 'tw-text-warning'
+                                    : 'tw-text-foreground'
+                                }>
+                                  {formatMoney(Math.round(lastCostByProduct.get(line.productId)! * 100), 'Rs', prefs.numberFormat)}
+                                </b>
+                              </span>
+                            )}
+                          </div>
+                        )}
                         {entryType === 'in' && (
-                          <div className="tw-flex tw-items-center tw-gap-2 tw-text-xs tw-text-muted-foreground lg:tw-order-6 lg:[grid-column:1/-1]">
+                          <div className="tw-flex tw-items-center tw-gap-2 tw-text-xs tw-text-muted-foreground lg:tw-order-7 lg:[grid-column:1/-1]">
                             <span className="tw-shrink-0">{isUr ? 'فروخت قیمت' : 'Sale price'}</span>
                             <div className="tw-w-32">
                               <AmountInput
@@ -779,7 +833,64 @@ export function StockEntry() {
           </Card>
 
           {/* RIGHT: details + summary */}
-          <aside className="lg:tw-sticky lg:tw-top-4 tw-space-y-4">
+          <aside className="tw-space-y-4">
+            <Card className="lg:tw-sticky lg:tw-top-4 lg:tw-z-10">
+              <CardContent className="tw-space-y-2 tw-pt-4">
+                <div className="tw-flex tw-justify-between tw-text-sm">
+                  <span className="tw-text-muted-foreground">{isUr ? 'لائنیں' : 'Lines'}</span>
+                  <span className="tw-font-semibold tw-tabular-nums">{lines.length}</span>
+                </div>
+                <div className="tw-flex tw-justify-between tw-text-sm">
+                  <span className="tw-text-muted-foreground">{isUr ? 'کل مقدار' : 'Total qty'}</span>
+                  <span className="tw-font-semibold tw-tabular-nums" dir="ltr">{Number(totalQty.toFixed(3))}</span>
+                </div>
+                {entryType === 'in' && (
+                  <div className="tw-flex tw-items-baseline tw-justify-between tw-border-t tw-border-border tw-pt-2">
+                    <span className="tw-text-sm tw-font-semibold">{isUr ? 'کل لاگت' : 'Total cost'}</span>
+                    <span className="tw-text-xl tw-font-bold tw-tabular-nums" dir="ltr">
+                      {formatMoney(totalCostPaisa, 'Rs', prefs.numberFormat)}
+                    </span>
+                  </div>
+                )}
+                {isPurchase && supplier.trim() && totalCostPaisa > 0 && (
+                  <div className="tw-space-y-1 tw-text-sm">
+                    <div className="tw-flex tw-justify-between">
+                      <span className="tw-text-muted-foreground">{isUr ? 'ادا شدہ' : 'Paid'}</span>
+                      <span className="tw-font-semibold tw-tabular-nums" dir="ltr">
+                        {formatMoney(paidPaisa, 'Rs', prefs.numberFormat)}
+                      </span>
+                    </div>
+                    <div className="tw-flex tw-justify-between">
+                      <span className="tw-text-muted-foreground">{isUr ? 'سپلائر کو دینا' : 'Payable to supplier'}</span>
+                      <span className="tw-font-semibold tw-tabular-nums" dir="ltr">
+                        {formatMoney(payablePaisa, 'Rs', prefs.numberFormat)}
+                      </span>
+                    </div>
+                    {payablePaisa > 0 && (
+                      <div className="tw-flex tw-justify-between tw-border-t tw-border-border tw-pt-1">
+                        <span className="tw-text-muted-foreground">{isUr ? 'نیا کل بقایا' : 'New total balance'}</span>
+                        <span className="tw-font-bold tw-tabular-nums" dir="ltr">
+                          {formatMoney(supplierPrevBalance + payablePaisa, 'Rs', prefs.numberFormat)}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                )}
+                {error && (
+                  <p className="tw-m-0 tw-text-sm tw-font-medium tw-text-destructive" role="alert">
+                    {error}
+                  </p>
+                )}
+                <Button
+                  className="tw-hidden tw-w-full lg:tw-inline-flex"
+                  size="lg"
+                  onClick={() => void handleSave()}
+                  disabled={lines.length === 0 || saving}
+                >
+                  {saveLabel}
+                </Button>
+              </CardContent>
+            </Card>
             <Card>
               <CardContent className="tw-grid tw-gap-3 tw-pt-4">
                 <div className="tw-grid tw-grid-cols-2 tw-gap-3">
@@ -826,6 +937,26 @@ export function StockEntry() {
                       <div className="tw-rounded-lg tw-bg-warning-soft tw-px-3 tw-py-2 tw-text-xs tw-font-medium tw-text-warning">
                         {isUr ? 'پچھلا بقایا' : 'Previous balance'}:{' '}
                         <span dir="ltr">{formatMoney(supplierPrevBalance, 'Rs', prefs.numberFormat)}</span>
+                      </div>
+                    )}
+                    {supplierHistory.length > 0 && (
+                      <div className="tw-rounded-lg tw-border tw-border-border tw-px-3 tw-py-2 tw-text-xs">
+                        <div className="tw-mb-1 tw-font-semibold tw-text-muted-foreground">
+                          {isUr ? 'اس سپلائر کی پچھلی خریداریاں' : 'Recent from this supplier'}
+                        </div>
+                        {supplierHistory.map(pu => (
+                          <div key={pu.id} className="tw-flex tw-justify-between tw-gap-2 tw-py-0.5">
+                            <span className="tw-text-muted-foreground" dir="ltr">{pu.date}</span>
+                            <span className="tw-font-semibold tw-tabular-nums" dir="ltr">
+                              {formatMoney(pu.totalPaisa, 'Rs', prefs.numberFormat)}
+                              {pu.payablePaisa > 0 && (
+                                <span className="tw-ms-1 tw-font-normal tw-text-warning">
+                                  ({isUr ? 'باقی' : 'due'} {formatMoney(pu.payablePaisa, 'Rs', prefs.numberFormat)})
+                                </span>
+                              )}
+                            </span>
+                          </div>
+                        ))}
                       </div>
                     )}
                     <FormField label={isUr ? 'ادائیگی' : 'Payment'}>
@@ -942,63 +1073,6 @@ export function StockEntry() {
               </CardContent>
             </Card>
 
-            <Card>
-              <CardContent className="tw-space-y-2 tw-pt-4">
-                <div className="tw-flex tw-justify-between tw-text-sm">
-                  <span className="tw-text-muted-foreground">{isUr ? 'لائنیں' : 'Lines'}</span>
-                  <span className="tw-font-semibold tw-tabular-nums">{lines.length}</span>
-                </div>
-                <div className="tw-flex tw-justify-between tw-text-sm">
-                  <span className="tw-text-muted-foreground">{isUr ? 'کل مقدار' : 'Total qty'}</span>
-                  <span className="tw-font-semibold tw-tabular-nums" dir="ltr">{Number(totalQty.toFixed(3))}</span>
-                </div>
-                {entryType === 'in' && (
-                  <div className="tw-flex tw-items-baseline tw-justify-between tw-border-t tw-border-border tw-pt-2">
-                    <span className="tw-text-sm tw-font-semibold">{isUr ? 'کل لاگت' : 'Total cost'}</span>
-                    <span className="tw-text-xl tw-font-bold tw-tabular-nums" dir="ltr">
-                      {formatMoney(totalCostPaisa, 'Rs', prefs.numberFormat)}
-                    </span>
-                  </div>
-                )}
-                {isPurchase && supplier.trim() && totalCostPaisa > 0 && (
-                  <div className="tw-space-y-1 tw-text-sm">
-                    <div className="tw-flex tw-justify-between">
-                      <span className="tw-text-muted-foreground">{isUr ? 'ادا شدہ' : 'Paid'}</span>
-                      <span className="tw-font-semibold tw-tabular-nums" dir="ltr">
-                        {formatMoney(paidPaisa, 'Rs', prefs.numberFormat)}
-                      </span>
-                    </div>
-                    <div className="tw-flex tw-justify-between">
-                      <span className="tw-text-muted-foreground">{isUr ? 'سپلائر کو دینا' : 'Payable to supplier'}</span>
-                      <span className="tw-font-semibold tw-tabular-nums" dir="ltr">
-                        {formatMoney(payablePaisa, 'Rs', prefs.numberFormat)}
-                      </span>
-                    </div>
-                    {payablePaisa > 0 && (
-                      <div className="tw-flex tw-justify-between tw-border-t tw-border-border tw-pt-1">
-                        <span className="tw-text-muted-foreground">{isUr ? 'نیا کل بقایا' : 'New total balance'}</span>
-                        <span className="tw-font-bold tw-tabular-nums" dir="ltr">
-                          {formatMoney(supplierPrevBalance + payablePaisa, 'Rs', prefs.numberFormat)}
-                        </span>
-                      </div>
-                    )}
-                  </div>
-                )}
-                {error && (
-                  <p className="tw-m-0 tw-text-sm tw-font-medium tw-text-destructive" role="alert">
-                    {error}
-                  </p>
-                )}
-                <Button
-                  className="tw-hidden tw-w-full lg:tw-inline-flex"
-                  size="lg"
-                  onClick={() => void handleSave()}
-                  disabled={lines.length === 0 || saving}
-                >
-                  {saveLabel}
-                </Button>
-              </CardContent>
-            </Card>
           </aside>
         </div>
 

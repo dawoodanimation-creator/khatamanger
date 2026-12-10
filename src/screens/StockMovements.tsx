@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { ChevronDown, History, ReceiptText, RotateCcw, X } from 'lucide-react';
+import { ChevronDown, History, PackagePlus, ReceiptText, RotateCcw, X } from 'lucide-react';
 import { Header } from '../components/Header';
 import { useI18n } from '../i18n';
 import { useLedger } from '../state/LedgerContext';
@@ -29,6 +29,7 @@ import {
 } from '@/components/ui';
 
 type Filter = 'all' | 'in' | 'out' | 'adjust' | 'sale';
+type Range = 'all' | 'today' | '7' | '30';
 
 const REASON_LABEL: Record<StockMovementReason, { en: string; ur: string }> = {
   purchase: { en: 'Purchase', ur: 'خریداری' },
@@ -66,6 +67,7 @@ export function StockMovements() {
   const productFilter = searchParams.get('product') || '';
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
+  const [range, setRange] = useState<Range>('30');
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [confirm, setConfirm] = useState<Batch | null>(null);
   const [photoOpen, setPhotoOpen] = useState<string | null>(null);
@@ -113,9 +115,35 @@ export function StockMovements() {
     return [...map.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }, [ledger.stockMovements, activeShop.id]);
 
+  const inRange = useMemo(() => {
+    if (range === 'all') return batches;
+    const days = range === 'today' ? 0 : Number(range);
+    const d = new Date();
+    d.setDate(d.getDate() - days);
+    const cutoff = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    return batches.filter(b => b.date >= cutoff);
+  }, [batches, range]);
+
+  const summary = useMemo(() => {
+    let inCount = 0;
+    let inValue = 0;
+    let outCount = 0;
+    let adjCount = 0;
+    for (const b of inRange) {
+      if (b.isReversal || b.reason === 'sale') continue;
+      const net = b.lines.reduce((x, l) => x + l.qty, 0);
+      if (b.reason === 'adjustment') adjCount += 1;
+      else if (net > 0) {
+        inCount += 1;
+        inValue += purchaseMap.get(b.key)?.totalPaisa ?? 0;
+      } else if (net < 0) outCount += 1;
+    }
+    return { inCount, inValue, outCount, adjCount };
+  }, [inRange, purchaseMap]);
+
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return batches.filter(b => {
+    return inRange.filter(b => {
       if (productFilter && !b.lines.some(l => l.productId === productFilter)) return false;
       const net = b.lines.reduce((s, l) => s + l.qty, 0);
       if (filter === 'sale' && b.reason !== 'sale') return false;
@@ -132,7 +160,7 @@ export function StockMovements() {
         b.lines.some(l => (productMap.get(l.productId)?.name ?? '').toLowerCase().includes(q))
       );
     });
-  }, [batches, filter, query, productFilter, productMap, purchaseMap]);
+  }, [inRange, filter, query, productFilter, productMap, purchaseMap]);
 
   function toggle(key: string) {
     setOpen(prev => {
@@ -155,14 +183,56 @@ export function StockMovements() {
     <>
       <Header title={t('stockMovementsTitle')} backTo="/items" />
       <PageContainer className="tw-max-w-3xl tw-space-y-3">
-        <Input
-          type="search"
-          value={query}
-          onChange={e => setQuery(e.target.value)}
-          placeholder={
-            isUr ? 'آئٹم، سپلائر یا وجہ تلاش کریں' : 'Search product, supplier or reason'
-          }
-        />
+        <div className="tw-flex tw-items-center tw-gap-2">
+          <Input
+            type="search"
+            value={query}
+            onChange={e => setQuery(e.target.value)}
+            placeholder={
+              isUr ? 'آئٹم، سپلائر یا وجہ تلاش کریں' : 'Search product, supplier or reason'
+            }
+            aria-label={isUr ? 'تلاش' : 'Search movements'}
+          />
+          <Link
+            to="/stock/entry?type=in"
+            className={`${buttonVariants({ variant: 'default' })} tw-shrink-0`}
+            aria-label={isUr ? 'نیا اندراج' : 'New entry'}
+          >
+            <PackagePlus className="tw-h-[18px] tw-w-[18px]" aria-hidden="true" />
+            <span className="tw-hidden sm:tw-inline">{isUr ? 'نیا اندراج' : 'New entry'}</span>
+          </Link>
+        </div>
+        <div className="tw-grid tw-grid-cols-3 tw-gap-2" aria-label={isUr ? 'خلاصہ' : 'Summary'}>
+          <Card className="tw-p-3">
+            <div className="tw-text-xs tw-text-muted-foreground">{isUr ? 'اسٹاک اِن' : 'Stock in'}</div>
+            <div className="tw-text-lg tw-font-bold tw-tabular-nums" dir="ltr">{summary.inCount}</div>
+            {summary.inValue > 0 && (
+              <div className="tw-text-[11px] tw-text-muted-foreground tw-tabular-nums" dir="ltr">
+                {formatMoney(summary.inValue, 'Rs', prefs.numberFormat)}
+              </div>
+            )}
+          </Card>
+          <Card className="tw-p-3">
+            <div className="tw-text-xs tw-text-muted-foreground">{isUr ? 'اسٹاک آؤٹ' : 'Stock out'}</div>
+            <div className="tw-text-lg tw-font-bold tw-tabular-nums" dir="ltr">{summary.outCount}</div>
+          </Card>
+          <Card className="tw-p-3">
+            <div className="tw-text-xs tw-text-muted-foreground">{isUr ? 'ایڈجسٹمنٹ' : 'Adjustments'}</div>
+            <div className="tw-text-lg tw-font-bold tw-tabular-nums" dir="ltr">{summary.adjCount}</div>
+          </Card>
+        </div>
+        <div className="tw-flex tw-gap-2 tw-overflow-x-auto tw-pb-1" role="group" aria-label={isUr ? 'مدت' : 'Date range'}>
+          {([
+            ['today', isUr ? 'آج' : 'Today'],
+            ['7', isUr ? '7 دن' : '7 days'],
+            ['30', isUr ? '30 دن' : '30 days'],
+            ['all', isUr ? 'سب' : 'All time'],
+          ] as Array<[Range, string]>).map(([id, label]) => (
+            <FilterChip key={id} active={range === id} onClick={() => setRange(id)} className="tw-shrink-0">
+              {label}
+            </FilterChip>
+          ))}
+        </div>
         <div className="tw-flex tw-gap-2 tw-overflow-x-auto tw-pb-1">
           {filters.map(f => (
             <FilterChip
