@@ -3,6 +3,7 @@ import { Button, buttonVariants } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { SyncStatusPill } from '../components/SyncStatusPill';
 import { isCloudConfigured, supabase } from '../services/supabase';
+import { CloudBackupPanel } from '../components/CloudBackupPanel';
 import {
   Globe2,
   Moon,
@@ -189,6 +190,7 @@ export function Settings() {
           <h2 className="v3-settings-group-label">Cloud Sync Account</h2>
           <div className="v3-list-card tw-p-4 tw-grid tw-gap-3">
             {cloudUserEmail ? (
+              <>
               <div className="tw-flex tw-items-center tw-justify-between tw-gap-2">
                 <span className="tw-text-sm tw-font-medium" dir="ltr">{cloudUserEmail}</span>
                 <Button
@@ -212,6 +214,8 @@ export function Settings() {
                   Sign out
                 </Button>
               </div>
+              <CloudBackupPanel />
+              </>
             ) : (
               <div className="tw-grid tw-gap-2">
                 <Input
