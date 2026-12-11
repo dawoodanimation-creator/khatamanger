@@ -37,6 +37,7 @@ import { formatStockQty } from '../utils/stock';
 import { useMediaQuery } from '../utils/useMediaQuery';
 import { useBarcodeScannerHardware } from '../utils/useBarcodeScannerHardware';
 import { computeSaleLineTotal, type SalePaymentMethod } from '../models/sale';
+import { enqueueRows, saleRows } from '../services/sheetSync';
 import type { Product } from '../models/product';
 
 interface CartLine {
@@ -335,6 +336,24 @@ export function NewSale() {
         note: note.trim() || undefined,
       });
       if (ok) {
+        const prodById = new Map((ledger.products ?? []).map(pr => [pr.id, pr]));
+        enqueueRows(
+          saleRows({
+            saleId,
+            shop: activeShop.name || '',
+            paymentMethod,
+            note: note.trim(),
+            lines: cart.map(l => ({
+              name: l.name,
+              barcode: l.productId ? prodById.get(l.productId)?.barcode : undefined,
+              unit: l.unit,
+              qty: l.qty,
+              unitPricePaisa: l.unitPricePaisa,
+              unitCostPaisa: l.unitCostPaisa,
+              discountPaisa: l.discountPaisa,
+            })),
+          })
+        );
         setIsCartSheetOpen(false);
         setCompletedSaleId(saleId);
       } else {
