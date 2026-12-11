@@ -104,7 +104,7 @@ export function DesktopDashboard() {
         }
       }
       const shopSales = (ledger.sales ?? []).filter(
-        s => (s.shopId === activeShop.id || (!s.shopId && activeShop.id === 'shop_default')) && !s.voidedAt && !s.deletedAt
+        s => (s.shopId === activeShop.id || (!s.shopId && activeShop.id === 'shop_default')) && !s.voidedAt && !s.returnedAt && !s.deletedAt
       );
       for (const s of shopSales) {
         if (s.date.slice(0, 10) === today) {

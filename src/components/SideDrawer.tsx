@@ -49,7 +49,7 @@ export function SideDrawer({
   );
   const lowStockCount = products.filter(p => getStockStatus(p) !== 'normal').length;
   const salesCount = (ledger.sales ?? []).filter(
-    s => !s.deletedAt && !s.voidedAt && (s.shopId === activeShop.id || !s.shopId)
+    s => !s.deletedAt && !s.voidedAt && !s.returnedAt && (s.shopId === activeShop.id || !s.shopId)
   ).length;
 
   const groups: Array<{

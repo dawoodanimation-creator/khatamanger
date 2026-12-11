@@ -97,7 +97,8 @@ export function convertLedgerToJournal(ledger: Ledger): {
 
   // 1. Khata transactions (skip Sale-linked ones to prevent double-counting)
   for (const tx of ledger.transactions) {
-    if (saleTxIds.has(tx.id) || tx.amountPaisa <= 0) continue;
+    // credit-note payments (tx_cn_) are posted by the sale-return entry below, not as cash receipts
+    if (saleTxIds.has(tx.id) || tx.id.startsWith('tx_cn_') || tx.amountPaisa <= 0) continue;
     const entryId = `je_tx_${tx.id}`;
     const entryDate = tx.date.slice(0, 10);
     const channel = toPaymentChannel(tx.paymentMethod);
@@ -349,9 +350,16 @@ export function convertLedgerToJournal(ledger: Ledger): {
     if (retAmount <= 0) continue;
     const entryId = `je_ret_${sale.id}`;
     const refundAcc = sale.returnRefundMethod === 'khata' ? getAcc('1100') : getAcc('1001');
+    // the unpaid (khata) part of the bill is cancelled against the customer's receivable; only the paid part is refunded
+    const owedBack = sale.customerId ? Math.min(retAmount, sale.khataPaisa ?? 0) : 0;
     const retLines: JournalLine[] = [
       { id: `${entryId}_1`, entryId, accountId: getAcc('4000'), debitPaisa: retAmount, creditPaisa: 0 },
-      { id: `${entryId}_2`, entryId, accountId: refundAcc, debitPaisa: 0, creditPaisa: retAmount },
+      ...(owedBack > 0
+        ? [{ id: `${entryId}_2a`, entryId, accountId: getAcc('1100'), debitPaisa: 0, creditPaisa: owedBack }]
+        : []),
+      ...(retAmount - owedBack > 0
+        ? [{ id: `${entryId}_2`, entryId, accountId: refundAcc, debitPaisa: 0, creditPaisa: retAmount - owedBack }]
+        : []),
     ];
     if (sale.returnRestock) {
       const cogsPaisa = sale.lines.reduce(

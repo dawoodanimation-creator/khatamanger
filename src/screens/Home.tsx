@@ -115,7 +115,7 @@ export function Home() {
     let yesterdayProfit = 0;
 
     for (const s of ledger.sales ?? []) {
-      if (s.voidedAt) continue;
+      if (s.voidedAt || s.returnedAt) continue;
       if ((s.shopId || 'shop_default') !== activeShop.id) continue;
       const d = s.date.slice(0, 10);
       if (daySalesMap.has(d)) {
@@ -371,7 +371,7 @@ export function Home() {
 
     const itemQty = new Map<string, number>();
     for (const s of ledger.sales ?? []) {
-      if (s.voidedAt || !s.date.startsWith(monthPrefix)) continue;
+      if (s.voidedAt || s.returnedAt || !s.date.startsWith(monthPrefix)) continue;
       if (s.shopId && s.shopId !== activeShop.id) continue;
       for (const l of s.lines) {
         itemQty.set(l.name, (itemQty.get(l.name) ?? 0) + l.qty);

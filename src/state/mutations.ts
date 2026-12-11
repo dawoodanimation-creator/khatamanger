@@ -411,6 +411,9 @@ export function completeSale(ledger: Ledger, input: CompleteSaleInput): Ledger {
   const saleId =
     input.id || `sale_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
 
+  // Same sale id twice (double tap, retry after a slow save) must never bill and deduct stock twice.
+  if (input.id && (ledger.sales ?? []).some(s => s.id === input.id)) return ledger;
+
   const productMap = new Map((ledger.products ?? []).map(p => [p.id, p]));
   const normalizedLines: SaleLine[] = input.lines.map((l, idx) => {
     const prod = l.productId ? productMap.get(l.productId) : undefined;
@@ -530,6 +533,8 @@ export function voidSale(ledger: Ledger, saleId: string, voidReason?: string): L
   const target = sales.find(s => s.id === saleId);
   if (!target) throw new Error('Sale does not exist');
   if (target.voidedAt) return ledger;
+  // A returned sale already put its stock back and credited the customer; voiding it too would do both twice.
+  if (target.returnedAt) throw new Error('A returned sale cannot be voided');
 
   const now = new Date().toISOString();
   const nextSales = sales.map(s =>
@@ -630,23 +635,29 @@ export function returnSale(ledger: Ledger, input: ReturnSaleInput): Ledger {
   }
 
   let nextTransactions = ledger.transactions;
-  if (input.refundMethod === 'khata' && target.customerId && target.khataPaisa > 0) {
-    const creditBackPaisa = Math.min(returnAmountPaisa, target.khataPaisa);
-    if (creditBackPaisa > 0) {
-      const txId = `tx_cn_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
+  // The part of the bill still owed on khata is always cancelled (the customer must not pay for goods
+  // they returned). The part already paid is handed back in cash, or kept as store credit if chosen.
+  if (target.customerId && ledger.customers.some(c => c.id === target.customerId)) {
+    const owedBack = Math.min(returnAmountPaisa, target.khataPaisa);
+    const paidBack = returnAmountPaisa - owedBack;
+    const creditNotes = [
+      { amount: owedBack, label: cnNumber },
+      ...(input.refundMethod === 'khata' ? [{ amount: paidBack, label: `${cnNumber} (store credit)` }] : []),
+    ].filter(c => c.amount > 0);
+    creditNotes.forEach((c, i) => {
       nextTransactions = [
         ...nextTransactions,
         {
-          id: txId,
-          customerId: target.customerId,
+          id: `tx_cn_${Date.now()}_${i}_${Math.random().toString(36).substring(2, 6)}`,
+          customerId: target.customerId as string,
           kind: 'payment',
-          amountPaisa: creditBackPaisa,
+          amountPaisa: c.amount,
           date: now.slice(0, 10),
-          note: `${cnNumber}${input.reason?.trim() ? ` - ${input.reason.trim()}` : ''}`,
+          note: `${c.label}${input.reason?.trim() ? ` - ${input.reason.trim()}` : ''}`,
           createdAt: now,
         },
       ];
-    }
+    });
   }
 
   return ensureExactBalances({
