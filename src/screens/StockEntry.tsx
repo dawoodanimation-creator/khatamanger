@@ -12,6 +12,7 @@ import { todayISO } from '../utils/dates';
 import { resizeBillPhoto } from '../utils/billPhoto';
 import type { PurchasePaymentMethod } from '../models/purchase';
 import type { Product } from '../models/product';
+import { enqueueRows, enqueueVoid, stockRows } from '../services/sheetSync';
 import type { StockMovementReason } from '../models/stockMovement';
 import {
   ActionBar,
@@ -359,6 +360,29 @@ export function StockEntry() {
         try {
           localStorage.removeItem(draftKey(entryType));
         } catch {}
+        enqueueRows(
+          stockRows({
+            batchId,
+            entryType,
+            reason: entryType === 'in' ? (isPurchase && supplierName ? 'purchase' : reason) : reason,
+            date,
+            supplier: isPurchase ? supplierName : '',
+            note: note.trim(),
+            shop: activeShop.name || '',
+            lines: lines.map(l => {
+              const prod = productMap.get(l.productId);
+              const sale = Math.round((parseFloat(l.salePriceRupees ?? '') || 0) * 100);
+              return {
+                name: prod?.name ?? '',
+                barcode: prod?.barcode,
+                unit: prod?.unit,
+                qty: l.qty,
+                unitCostPaisa: entryType === 'in' ? Math.round((parseFloat(l.unitCostRupees) || 0) * 100) : undefined,
+                salePricePaisa: entryType === 'in' && sale > 0 ? sale : undefined,
+              };
+            }),
+          })
+        );
         setSavedSummary({
           batchId,
           kind: entryType,
@@ -448,7 +472,10 @@ export function StockEntry() {
                     variant="destructive"
                     onClick={async () => {
                       const ok = await reverseStockBatch(savedSummary.batchId);
-                      if (ok) setSavedSummary({ ...savedSummary, reversed: true });
+                      if (ok) {
+                        enqueueVoid(savedSummary.batchId);
+                        setSavedSummary({ ...savedSummary, reversed: true });
+                      }
                     }}
                   >
                     <RotateCcw className="tw-h-4 tw-w-4" aria-hidden="true" />
