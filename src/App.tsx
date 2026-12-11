@@ -31,6 +31,7 @@ const ProductForm = lazy(() => import('./screens/ProductForm').then(m => ({ defa
 const NewSale = lazy(() => import('./screens/NewSale').then(m => ({ default: m.NewSale })));
 const NewPurchase = lazy(() => import('./screens/NewPurchase').then(m => ({ default: m.NewPurchase })));
 const Suppliers = lazy(() => import('./screens/Suppliers').then(m => ({ default: m.Suppliers })));
+const DayClose = lazy(() => import('./screens/DayClose').then(m => ({ default: m.DayClose })));
 const SalesHistory = lazy(() => import('./screens/SalesHistory').then(m => ({ default: m.SalesHistory })));
 const CustomersWorkspace = lazy(() => import('./screens/DesktopWorkspaces').then(m => ({ default: m.CustomersWorkspace })));
 const ItemsWorkspace = lazy(() => import('./screens/DesktopWorkspaces').then(m => ({ default: m.ItemsWorkspace })));
@@ -226,6 +227,7 @@ function AppShell() {
             <Route path="/stock/movements" element={<StockMovements />} />
             <Route path="/sales" element={<SalesHistory />} />
             <Route path="/sales/new" element={<NewSale />} />
+            <Route path="/sales/day-close" element={<DayClose />} />
             <Route path="/purchases/new" element={<NewPurchase />} />
             <Route path="/suppliers" element={<Suppliers />} />
             <Route path="/invoices" element={<InvoicesList />} />
