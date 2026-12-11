@@ -1,4 +1,5 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { CloudBackupAgent } from './components/CloudBackupAgent';
 import { Routes, Route, useLocation, useNavigate, Link, Navigate } from 'react-router';
 import { BookOpen, ShieldCheck } from 'lucide-react';
 import { PinLockScreen } from './components/PinLockScreen';
@@ -150,7 +151,7 @@ function AppShell() {
     heading?.setAttribute('tabindex', '-1');
     heading?.focus({ preventScroll: true });
   }, [location.pathname]);
-  return <UiPrefsProvider><div className="preview-layout">
+  return <UiPrefsProvider><CloudBackupAgent /><div className="preview-layout">
     <aside className="preview-intro text-center"><div className="preview-eyebrow flex items-center justify-center gap-3"><span className="preview-dot" />{t('previewLabel')}<span className="stage-badge">{t('previewStep')}</span></div>
       <h2>{t('previewTitle')}</h2><p>{t('previewDescription')}</p>
     </aside>
