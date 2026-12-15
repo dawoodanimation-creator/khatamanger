@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { Button, buttonVariants } from '../components/ui/button';
-import { Plus, Download, Printer, Ban, TrendingUp, MoreVertical, Search } from 'lucide-react';
+import { Calculator, Plus, Download, Printer, Ban, TrendingUp, MoreVertical, Search } from 'lucide-react';
 import { Input } from '../components/ui/input';
 import { Card } from '../components/ui/card';
 import { FilterChip } from '../components/ui/filter-chip';
@@ -38,7 +38,7 @@ export function salesToCsv(sales: Sale[]): string {
       (s.paidPaisa / 100).toFixed(2),
       (s.khataPaisa / 100).toFixed(2),
       (computeSaleGrossProfit(s) / 100).toFixed(2),
-      s.voidedAt ? 'voided' : 'completed',
+      s.voidedAt ? 'voided' : s.returnedAt ? 'returned' : 'completed',
     ].join(',')
   );
   return [headers.join(','), ...rows].join('\n');
@@ -115,7 +115,7 @@ export function SalesHistory() {
     const itemStats = new Map<string, { name: string; qty: number; revenuePaisa: number }>();
 
     for (const s of filteredSales) {
-      if (s.voidedAt) continue;
+      if (s.voidedAt || s.returnedAt) continue;
       billCount++;
       totalSales += s.totalPaisa;
       totalDiscounts += s.discountPaisa + s.lines.reduce((a, l) => a + l.discountPaisa, 0);
@@ -163,6 +163,14 @@ export function SalesHistory() {
             >
               <Download size={18} aria-hidden="true" />
             </button>
+            <Link
+              to="/sales/day-close"
+              className="icon-button"
+              aria-label={language === 'ur' ? 'دن کا حساب' : 'Day close'}
+              title={language === 'ur' ? 'دن کا حساب' : 'Day close'}
+            >
+              <Calculator size={18} aria-hidden="true" />
+            </Link>
             <Link to="/sales/new" className={buttonVariants({ variant: 'default', size: 'default' })}>
               <Plus size={16} aria-hidden="true" />
               <span>{t('newSale')}</span>
@@ -393,7 +401,7 @@ export function SalesHistory() {
               <Printer size={18} aria-hidden="true" />
               <span>{t('shareReceipt')}</span>
             </Link>
-            {!menuSale.voidedAt && (
+            {!menuSale.voidedAt && !menuSale.returnedAt && (
               <Button
                 type="button"
                 variant="outline"
