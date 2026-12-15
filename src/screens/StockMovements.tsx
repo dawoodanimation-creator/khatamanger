@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { ChevronDown, History, PackagePlus, ReceiptText, RotateCcw, X } from 'lucide-react';
+import { ChevronDown, ClipboardCheck, History, PackagePlus, ReceiptText, RotateCcw, X } from 'lucide-react';
 import { Header } from '../components/Header';
 import { useI18n } from '../i18n';
 import { useLedger } from '../state/LedgerContext';
@@ -201,6 +201,14 @@ export function StockMovements() {
           >
             <PackagePlus className="tw-h-[18px] tw-w-[18px]" aria-hidden="true" />
             <span className="tw-hidden sm:tw-inline">{isUr ? 'نیا اندراج' : 'New entry'}</span>
+          </Link>
+          <Link
+            to="/stock/count"
+            className={`${buttonVariants({ variant: 'outline' })} tw-shrink-0`}
+            aria-label={isUr ? 'اسٹاک کی گنتی' : 'Stocktake'}
+          >
+            <ClipboardCheck className="tw-h-[18px] tw-w-[18px]" aria-hidden="true" />
+            <span className="tw-hidden sm:tw-inline">{isUr ? 'گنتی' : 'Stocktake'}</span>
           </Link>
         </div>
         <div className="tw-grid tw-grid-cols-3 tw-gap-2" aria-label={isUr ? 'خلاصہ' : 'Summary'}>

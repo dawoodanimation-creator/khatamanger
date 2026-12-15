@@ -50,15 +50,18 @@ describe('POS sale integrity', () => {
 import { computeDayClose } from '../utils/dayClose';
 import { convertLedgerToJournal } from '../services/localLedger';
 
+// voids/returns are stamped with the real clock, so the test must use today's date
+const TODAY = new Date().toISOString().slice(0, 10);
+
 describe('day close and journal', () => {
   it('counts live bills only and splits received money', () => {
-    let l = completeSale(base(), { id: 'a', date: '2026-12-11', lines: [line], paymentMethod: 'jazzcash' });
-    l = completeSale(l, { id: 'b', date: '2026-12-11', lines: [line], paymentMethod: 'khata', customerId: 'c1' });
-    l = completeSale(l, { id: 'c', date: '2026-12-11', lines: [line], paymentMethod: 'cash' });
+    let l = completeSale(base(), { id: 'a', date: TODAY, lines: [line], paymentMethod: 'jazzcash' });
+    l = completeSale(l, { id: 'b', date: TODAY, lines: [line], paymentMethod: 'khata', customerId: 'c1' });
+    l = completeSale(l, { id: 'c', date: TODAY, lines: [line], paymentMethod: 'cash' });
     l = voidSale(l, 'c');
-    l = completeSale(l, { id: 'd', date: '2026-12-11', lines: [line], paymentMethod: 'cash' });
+    l = completeSale(l, { id: 'd', date: TODAY, lines: [line], paymentMethod: 'cash' });
     l = returnSale(l, { saleId: 'd', restock: true, refundMethod: 'cash' });
-    const d = computeDayClose(l, 'shop_default', '2026-12-11');
+    const d = computeDayClose(l, 'shop_default', TODAY);
     expect(d.bills).toBe(2);
     expect(d.salesPaisa).toBe(60000);
     expect(d.receivedByMethod).toEqual({ jazzcash: 30000 });

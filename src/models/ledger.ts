@@ -75,6 +75,8 @@ export interface AppSettings {
   customShopTypes?: string[];
 }
 
+import type { Stocktake } from './stocktake';
+
 export interface Ledger {
   customers: Customer[];
   transactions: LedgerTransaction[];
@@ -92,6 +94,7 @@ export interface Ledger {
   sales?: Sale[];
   purchases?: Purchase[];
   supplierPayments?: SupplierPayment[];
+  stocktakes?: Stocktake[];
   accounts?: Account[];
   journalEntries?: JournalEntry[];
   journalLines?: JournalLine[];
