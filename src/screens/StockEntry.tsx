@@ -12,6 +12,7 @@ import { todayISO } from '../utils/dates';
 import { resizeBillPhoto } from '../utils/billPhoto';
 import type { PurchasePaymentMethod } from '../models/purchase';
 import type { Product } from '../models/product';
+import { supplierPayable } from '../utils/supplierPayable';
 import { enqueueRows, enqueueVoid, stockRows } from '../services/sheetSync';
 import type { StockMovementReason } from '../models/stockMovement';
 import {
@@ -40,6 +41,7 @@ interface DraftLine {
   qty: number;
   unitCostRupees: string;
   salePriceRupees?: string;
+  expiry?: string;
 }
 
 const IN_REASONS: Array<{ value: StockMovementReason; labelEn: string; labelUr: string }> = [
@@ -200,20 +202,11 @@ export function StockEntry() {
         : totalCostPaisa;
   const payablePaisa = Math.max(0, totalCostPaisa - paidPaisa);
 
-  const supplierPrevBalance = useMemo(() => {
-    const key = supplier.trim().toLowerCase();
-    if (!key) return 0;
-    let bal = 0;
-    for (const pu of ledger.purchases ?? []) {
-      if (pu.deletedAt || (pu.shopId && pu.shopId !== activeShop.id)) continue;
-      if (pu.supplierName.trim().toLowerCase() === key) bal += pu.payablePaisa;
-    }
-    for (const sp of ledger.supplierPayments ?? []) {
-      if (sp.shopId !== activeShop.id) continue;
-      if (sp.supplierName.trim().toLowerCase() === key) bal -= sp.amountPaisa;
-    }
-    return Math.max(0, bal);
-  }, [ledger.purchases, ledger.supplierPayments, supplier, activeShop.id]);
+  const supplierPrevBalance = useMemo(
+    () => (supplier.trim() ? supplierPayable(ledger, activeShop.id, supplier) : 0),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [ledger.purchases, ledger.supplierPayments, ledger.purchaseReturns, supplier, activeShop.id]
+  );
 
   // most recent purchase cost per product (rupees), for the "Last cost" hint
   const lastCostByProduct = useMemo(() => {
@@ -320,6 +313,7 @@ export function StockEntry() {
               qty: l.qty,
               unitCostPaisa: Math.round((parseFloat(l.unitCostRupees) || 0) * 100),
               salePricePaisa: sale > 0 ? sale : undefined,
+              expiryDate: l.expiry || undefined,
             };
           }),
           paidPaisa,
@@ -351,6 +345,7 @@ export function StockEntry() {
               unitCostPaisa:
                 entryType === 'in' ? Math.round((parseFloat(l.unitCostRupees) || 0) * 100) : undefined,
               salePricePaisa: entryType === 'in' && sale > 0 ? sale : undefined,
+              expiryDate: entryType === 'in' ? l.expiry || undefined : undefined,
             };
           }),
         });
@@ -805,6 +800,19 @@ export function StockEntry() {
                                 +{n}
                               </button>
                             ))}
+                            {entryType === 'in' && (
+                              <label className="tw-ms-auto tw-flex tw-items-center tw-gap-1.5 tw-text-xs tw-text-muted-foreground">
+                                {isUr ? 'میعاد' : 'Expiry'}
+                                <input
+                                  type="date"
+                                  value={line.expiry ?? ''}
+                                  onChange={e => updateLine(line.productId, { expiry: e.target.value })}
+                                  aria-label={`${isUr ? 'میعاد ختم' : 'Expiry date'}: ${prod.name}`}
+                                  dir="ltr"
+                                  className="tw-min-h-[44px] tw-rounded-lg tw-border tw-border-border tw-bg-card tw-px-2 tw-text-sm tw-text-foreground"
+                                />
+                              </label>
+                            )}
                             {entryType === 'in' && lastCostByProduct.get(line.productId) != null && (
                               <span className="tw-ms-auto tw-text-xs tw-text-muted-foreground" dir="ltr">
                                 {isUr ? 'پچھلی لاگت' : 'Last cost'}{' '}

@@ -8,6 +8,8 @@ import { useI18n } from '../i18n';
 import { useUiPrefs } from '../state/UiPrefsContext';
 import { formatMoney } from '../utils/numberFormat';
 import { formatStockQty, getStockStatus } from '../utils/stock';
+import { expiryStatus } from '../utils/expiry';
+import { todayISO } from '../utils/dates';
 
 interface Props {
   products: Product[];
@@ -52,7 +54,12 @@ export function StockOverview({ products, hidden = false, limit = 4 }: Props) {
       const rb = (b.p.stockQty ?? 0) / Math.max(1, b.p.lowStockLevel ?? 5);
       return ra - rb;
     });
-    return { valuePaisa, ok, low, out, total: products.length, needs };
+    const today = todayISO();
+    const expiring = products
+      .map(p => ({ p, st: expiryStatus(p, today) }))
+      .filter((x): x is { p: Product; st: 'expired' | 'soon' } => x.st !== null)
+      .sort((a, b) => (a.p.expiryDate ?? '').localeCompare(b.p.expiryDate ?? ''));
+    return { valuePaisa, ok, low, out, total: products.length, needs, expiring };
   }, [products]);
 
   if (data.total === 0) return null;
@@ -109,6 +116,39 @@ export function StockOverview({ products, hidden = false, limit = 4 }: Props) {
           {isUr ? 'ختم' : 'Out'} <b className="tw-text-foreground tw-tabular-nums">{data.out}</b>
         </span>
       </div>
+
+      {data.expiring.length > 0 && (
+        <div className="tw-mt-3 tw-border-t tw-border-border tw-pt-2">
+          <div className="tw-mb-1 tw-text-xs tw-font-semibold tw-text-muted-foreground">
+            {isUr ? 'میعاد ختم / جلد ختم' : 'Expired / expiring soon'}
+          </div>
+          <ul className="tw-m-0 tw-list-none tw-p-0">
+            {data.expiring.slice(0, 3).map(({ p, st }) => (
+              <li key={p.id}>
+                <Link
+                  to={`/items/${p.id}`}
+                  className="tw-flex tw-min-h-[48px] tw-items-center tw-gap-2 tw-rounded-lg tw-text-inherit tw-no-underline hover:tw-bg-muted"
+                >
+                  <span className="tw-min-w-0 tw-flex-1">
+                    <span className="tw-block tw-truncate tw-text-sm tw-font-medium">{p.name}</span>
+                    <span className="tw-block tw-text-xs tw-text-muted-foreground" dir="ltr">
+                      {formatStockQty(Math.max(0, p.stockQty ?? 0), p.unit)} · {p.expiryDate}
+                    </span>
+                  </span>
+                  <Badge variant={st === 'expired' ? 'destructive' : 'secondary'} className="tw-shrink-0">
+                    {st === 'expired' ? (isUr ? 'ختم' : 'Expired') : isUr ? 'جلد' : 'Soon'}
+                  </Badge>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          {data.expiring.length > 3 && (
+            <Link to="/items?filter=expiring" className="tw-mt-1 tw-flex tw-min-h-[44px] tw-items-center tw-text-xs tw-font-semibold tw-text-primary tw-no-underline">
+              {isUr ? `سب ${data.expiring.length} دیکھیں` : `View all ${data.expiring.length}`}
+            </Link>
+          )}
+        </div>
+      )}
 
       {data.needs.length > 0 && (
         <div className="tw-mt-3 tw-border-t tw-border-border tw-pt-2">

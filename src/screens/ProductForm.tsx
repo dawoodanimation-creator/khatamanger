@@ -11,7 +11,7 @@ import { BarcodeScannerModal } from '../components/BarcodeScannerModal';
 import type { Product, ProductUnit } from '../models/product';
 
 export function ProductForm() {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const navigate = useNavigate();
   const { productId } = useParams();
   const [searchParams] = useSearchParams();
@@ -37,6 +37,7 @@ export function ProductForm() {
   const [salePrice, setSalePrice] = useState(
     existingProduct ? String(existingProduct.salePricePaisa / 100) : ''
   );
+  const [expiryDate, setExpiryDate] = useState(existingProduct?.expiryDate ?? '');
   const [lowStockLevel, setLowStockLevel] = useState(
     existingProduct ? String(existingProduct.lowStockLevel) : '5'
   );
@@ -131,6 +132,7 @@ export function ProductForm() {
         costPricePaisa: costPaisa,
         salePricePaisa: salePaisa,
         lowStockLevel: lowStock,
+        ...(expiryDate ? { expiryDate } : {}),
         stockQty: existingProduct?.stockQty ?? 0,
         photoId,
         note: note.trim() || undefined,
@@ -336,6 +338,11 @@ export function ProductForm() {
                 dir="ltr"
               />
             </div>
+          </div>
+
+          <div className="form-field">
+            <label htmlFor="product-expiry">{language === 'ur' ? 'میعاد ختم ہونے کی تاریخ (اختیاری)' : 'Expiry date (optional)'}</label>
+            <Input id="product-expiry" type="date" value={expiryDate} onChange={e => setExpiryDate(e.target.value)} dir="ltr" />
           </div>
 
           {!isEdit && (

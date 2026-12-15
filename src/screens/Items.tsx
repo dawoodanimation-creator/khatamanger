@@ -15,13 +15,16 @@ import {
 import { useLedger } from '../state/LedgerContext';
 import { useI18n } from '../i18n';
 import { getStockStatus, formatStockQty } from '../utils/stock';
+import { expiryStatus } from '../utils/expiry';
+import { todayISO } from '../utils/dates';
 import { formatMoney } from '../utils/numberFormat';
 import { BarcodeScannerModal } from '../components/BarcodeScannerModal';
 import { useBarcodeScannerHardware } from '../utils/useBarcodeScannerHardware';
 import { getAvatarPalette, getInitials } from '../utils/avatar';
 
 export function Items() {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
+  const isUrItems = language === 'ur';
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { ledger, getProductPhoto } = useLedger();
@@ -31,6 +34,7 @@ export function Items() {
   const [showLowStockOnly, setShowLowStockOnly] = useState(
     searchParams.get('filter') === 'low_stock'
   );
+  const [expiringOnly, setExpiringOnly] = useState(searchParams.get('filter') === 'expiring');
   const [sortBy, setSortBy] = useState<'name' | 'stock' | 'price'>('name');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
   const [pageLimit, setPageLimit] = useState(50);
@@ -51,6 +55,11 @@ export function Items() {
   useEffect(() => {
     if (searchParams.get('filter') === 'low_stock') {
       setShowLowStockOnly(true);
+      setExpiringOnly(false);
+    }
+    if (searchParams.get('filter') === 'expiring') {
+      setExpiringOnly(true);
+      setShowLowStockOnly(false);
     }
   }, [searchParams]);
 
@@ -96,6 +105,8 @@ export function Items() {
     return Array.from(cats).sort();
   }, [shopProducts]);
 
+  const expiringCount = useMemo(() => shopProducts.filter(p => expiryStatus(p, todayISO())).length, [shopProducts]);
+
   const lowStockCount = useMemo(() => {
     return shopProducts.filter(p => getStockStatus(p) !== 'normal').length;
   }, [shopProducts]);
@@ -104,6 +115,7 @@ export function Items() {
     return shopProducts
       .filter(p => {
         if (showLowStockOnly && getStockStatus(p) === 'normal') return false;
+        if (expiringOnly && !expiryStatus(p, todayISO())) return false;
         if (selectedCategory !== 'all' && p.category?.trim() !== selectedCategory) return false;
         if (searchQuery.trim()) {
           const q = searchQuery.toLowerCase().trim();
@@ -126,7 +138,7 @@ export function Items() {
         }
         return sortOrder === 'asc' ? cmp : -cmp;
       });
-  }, [shopProducts, showLowStockOnly, selectedCategory, searchQuery, sortBy, sortOrder]);
+  }, [shopProducts, showLowStockOnly, expiringOnly, selectedCategory, searchQuery, sortBy, sortOrder]);
 
   const visibleProducts = filteredProducts.slice(0, pageLimit);
 
@@ -218,10 +230,24 @@ export function Items() {
           scrollbarWidth: 'none',
         }}
       >
+        {expiringCount > 0 && (
+          <FilterChip
+            active={expiringOnly}
+            onClick={() => {
+              const next = !expiringOnly;
+              setExpiringOnly(next);
+              if (next) setShowLowStockOnly(false);
+              setSearchParams(next ? { filter: 'expiring' } : {});
+            }}
+          >
+            <span>{isUrItems ? 'میعاد ختم' : 'Expiring'} ({expiringCount})</span>
+          </FilterChip>
+        )}
         <FilterChip
           active={showLowStockOnly}
           onClick={() => {
             const next = !showLowStockOnly;
+            if (next) setExpiringOnly(false);
             setShowLowStockOnly(next);
             setSearchParams(next ? { filter: 'low_stock' } : {});
           }}
@@ -256,6 +282,7 @@ export function Items() {
           onClick={() => {
             setSelectedCategory('all');
             setShowLowStockOnly(false);
+            setExpiringOnly(false);
             setSearchParams({});
           }}
         >
@@ -499,6 +526,19 @@ export function Items() {
                     {formatMoney(product.salePricePaisa, 'Rs')}
                   </div>
 
+                  {expiryStatus(product, todayISO()) && (
+                    <div
+                      style={{
+                        marginTop: '4px',
+                        fontSize: '11px',
+                        fontWeight: 700,
+                        color: expiryStatus(product, todayISO()) === 'expired' ? '#991b1b' : '#92400e',
+                      }}
+                      dir="ltr"
+                    >
+                      {expiryStatus(product, todayISO()) === 'expired' ? (isUrItems ? 'میعاد ختم' : 'Expired') : (isUrItems ? 'جلد ختم' : 'Expires')} {product.expiryDate}
+                    </div>
+                  )}
                   <div style={{ marginTop: '4px' }}>
                     {status === 'out' ? (
                       <span

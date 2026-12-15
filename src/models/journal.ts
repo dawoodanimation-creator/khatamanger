@@ -6,6 +6,7 @@ export type JournalSource =
   | 'sale_return'
   | 'purchase'
   | 'supplier_payment'
+  | 'purchase_return'
   | 'stock_adjustment'
   | 'expense'
   | 'manual'

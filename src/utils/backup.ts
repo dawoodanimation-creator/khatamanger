@@ -16,6 +16,7 @@ import type { StockMovement, StockMovementReason } from '../models/stockMovement
 import type { Sale, SaleLine, SalePaymentMethod } from '../models/sale';
 import type { Purchase, SupplierPayment } from '../models/purchase';
 import type { Stocktake } from '../models/stocktake';
+import type { PurchaseReturn } from '../models/purchaseReturn';
 import { validPhone } from './phone';
 import { validBackupDate } from './dates';
 import type { Customer } from '../models/customer';
@@ -431,6 +432,7 @@ export function decodeLedger(source: string): Ledger {
         stockQty,
         createdAt: typeof p.createdAt === 'string' ? date(p.createdAt) : new Date().toISOString(),
         updatedAt: typeof p.updatedAt === 'string' ? date(p.updatedAt) : new Date().toISOString(),
+        ...(typeof p.expiryDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(p.expiryDate) && validBackupDate(p.expiryDate) ? { expiryDate: p.expiryDate } : {}),
         ...(barcode ? { barcode } : {}),
         ...(sku ? { sku } : {}),
         ...(category ? { category } : {}),
@@ -521,6 +523,37 @@ export function decodeLedger(source: string): Ledger {
     }
   }
 
+  const purchaseReturns: PurchaseReturn[] = [];
+  if (Array.isArray(j.purchaseReturns)) {
+    for (const raw of j.purchaseReturns.slice(0, 5000)) {
+      const r = object(raw);
+      const n = (o: Record<string, unknown>, k: string) => (typeof o[k] === 'number' && Number.isFinite(o[k] as number) && (o[k] as number) >= 0 ? (o[k] as number) : 0);
+      purchaseReturns.push({
+        id: text(r, 'id', 100),
+        shopId: typeof r.shopId === 'string' && r.shopId.trim() ? text(r, 'shopId', 100) : activeShopId || DEFAULT_SHOP_ID,
+        date: date(r.date),
+        createdAt: typeof r.createdAt === 'string' ? date(r.createdAt) : new Date().toISOString(),
+        supplierName: text(r, 'supplierName', 120),
+        lines: (Array.isArray(r.lines) ? r.lines : []).slice(0, 500).map(rl => {
+          const l = object(rl);
+          return {
+            productId: text(l, 'productId', 100),
+            name: text(l, 'name', 200, true),
+            ...(typeof l.unit === 'string' ? { unit: l.unit.slice(0, 20) } : {}),
+            qty: n(l, 'qty'),
+            unitCostPaisa: n(l, 'unitCostPaisa'),
+            lineTotalPaisa: n(l, 'lineTotalPaisa'),
+          };
+        }),
+        totalPaisa: n(r, 'totalPaisa'),
+        appliedToPayablePaisa: n(r, 'appliedToPayablePaisa'),
+        cashRefundPaisa: n(r, 'cashRefundPaisa'),
+        ...(typeof r.note === 'string' && r.note.trim() ? { note: text(r, 'note', 500) } : {}),
+        ...(typeof r.reversedAt === 'string' && r.reversedAt.trim() ? { reversedAt: date(r.reversedAt) } : {}),
+      });
+    }
+  }
+
   const sales: Sale[] = [];
   if (Array.isArray(j.sales)) {
     const seenSaleIds = new Set<string>();
@@ -600,6 +633,7 @@ export function decodeLedger(source: string): Ledger {
     purchases,
     supplierPayments,
     ...(stocktakes.length > 0 ? { stocktakes } : {}),
+    ...(purchaseReturns.length > 0 ? { purchaseReturns } : {}),
     ...(j.isDemo === true ? { isDemo: true } : {}),
     ...(typeof j.demoLoadedAt === 'string' && j.demoLoadedAt
       ? { demoLoadedAt: j.demoLoadedAt }
