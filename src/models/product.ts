@@ -12,6 +12,8 @@ export interface Product {
   salePricePaisa: number;
   stockQty: number; // cached / derived from stock movements
   lowStockLevel: number;
+  /** nearest expiry date of the stock on hand (YYYY-MM-DD), optional */
+  expiryDate?: string;
   photoId?: string; // id linking to blob in storage or dataUrl
   note?: string;
   createdAt: string;

@@ -88,6 +88,7 @@ export interface LedgerState {
   applyStockBatch: (input: mutations.StockEntryBatchInput) => Promise<boolean>;
   reverseStockBatch: (refId: string) => Promise<boolean>;
   completeStocktake: (input: mutations.CompleteStocktakeInput) => Promise<boolean>;
+  recordPurchaseReturn: (input: mutations.RecordPurchaseReturnInput) => Promise<boolean>;
   recordPurchase: (input: mutations.RecordPurchaseInput) => Promise<boolean>;
   recordSupplierPayment: (input: mutations.RecordSupplierPaymentInput) => Promise<boolean>;
   restore: (ledger: Ledger, expected: string | null) => Promise<boolean>;
@@ -448,6 +449,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
     applyStockBatch: input => commit(data => mutations.applyStockEntryBatch(data, input)),
     reverseStockBatch: refId => commit(data => mutations.reverseStockBatch(data, refId)),
     completeStocktake: input => commit(data => mutations.completeStocktake(data, input)),
+    recordPurchaseReturn: input => commit(data => mutations.recordPurchaseReturn(data, input)),
     recordPurchase: input => commit(data => mutations.recordPurchase(data, input)),
     recordSupplierPayment: input => commit(data => mutations.recordSupplierPayment(data, input)),
     restore: (data, expected) => commit(() => migrateLedgerToV5(data), { data, expected }),

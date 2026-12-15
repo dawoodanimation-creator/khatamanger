@@ -3,6 +3,8 @@ import type { LedgerTransaction } from '../models/transaction';
 import type { CategoryBudget, Expense, ExpenseCategory } from '../models/expense';
 import type { Product } from '../models/product';
 import type { Stocktake } from '../models/stocktake';
+import type { PurchaseReturn } from '../models/purchaseReturn';
+import { supplierPayable } from '../utils/supplierPayable';
 import type { StockMovement } from '../models/stockMovement';
 import { nextInvoiceNumber } from '../utils/invoiceNumber';
 import { computeSaleLineTotal, type Sale, type SaleLine, type SalePaymentMethod } from '../models/sale';
@@ -677,6 +679,8 @@ export interface StockEntryBatchLine {
   unitCostPaisa?: number;
   /** Optional new sale price (Stock In only). Applied only when it differs. */
   salePricePaisa?: number;
+  /** Stock In only: expiry date of this lot (YYYY-MM-DD). Product keeps the nearest one. */
+  expiryDate?: string;
 }
 
 /**
@@ -692,6 +696,13 @@ export interface StockEntryBatchInput {
   reference?: string;
   note?: string;
   lines: StockEntryBatchLine[];
+}
+
+/** Product keeps the nearest expiry date of what is on the shelf (a later lot does not hide an earlier one). */
+function withNearestExpiry(p: Product, expiry: string, now: string): Product {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(expiry)) return p;
+  if (p.expiryDate && p.expiryDate <= expiry && (p.stockQty ?? 0) > 0) return p;
+  return { ...p, expiryDate: expiry, updatedAt: now };
 }
 
 export function applyStockEntryBatch(
@@ -747,6 +758,7 @@ export function applyStockEntryBatch(
       products[pIdx] = { ...products[pIdx], salePricePaisa: line.salePricePaisa, updatedAt: now };
     }
 
+    if (input.entryType === 'in' && line.expiryDate) products[pIdx] = withNearestExpiry(products[pIdx], line.expiryDate, now);
     newMovements.push({
       id: `sm_${batchId}_${i}`,
       productId: prod.id,
@@ -826,6 +838,7 @@ export function reverseStockBatch(ledger: Ledger, refId: string): Ledger {
     stockMovements: nextMovements,
     purchases: nextPurchases,
     stocktakes: (ledger.stocktakes ?? []).map(st => (st.id === refId && !st.reversedAt ? { ...st, reversedAt: now } : st)),
+    purchaseReturns: (ledger.purchaseReturns ?? []).map(r => (r.id === refId && !r.reversedAt ? { ...r, reversedAt: now } : r)),
   };
 }
 
@@ -894,6 +907,7 @@ export interface RecordPurchaseInput {
     unitCostPaisa: number;
     /** Optional new sale price to apply to the product. */
     salePricePaisa?: number;
+    expiryDate?: string;
   }>;
   paidPaisa: number;
   paymentMethod: PurchasePaymentMethod;
@@ -923,10 +937,14 @@ export function recordPurchase(ledger: Ledger, input: RecordPurchaseInput): Ledg
       lineTotalPaisa,
     });
 
+    let costBefore: number | undefined;
+    let priceBefore: number | undefined;
     if (l.productId && qty > 0) {
       const pIdx = products.findIndex(p => p.id === l.productId);
       if (pIdx >= 0) {
         const prod = products[pIdx];
+        costBefore = prod.costPricePaisa;
+        priceBefore = prod.salePricePaisa;
         const existingQty = Math.max(0, prod.stockQty);
         const totalQty = existingQty + qty;
         const weighted =
@@ -937,7 +955,9 @@ export function recordPurchase(ledger: Ledger, input: RecordPurchaseInput): Ledg
         if (l.salePricePaisa && l.salePricePaisa > 0 && l.salePricePaisa !== prod.salePricePaisa) {
           products[pIdx] = { ...products[pIdx], salePricePaisa: l.salePricePaisa };
         }
+        if (l.expiryDate) products[pIdx] = withNearestExpiry(products[pIdx], l.expiryDate, now);
       }
+      const after = products.find(p => p.id === l.productId);
       newMovements.push({
         id: `sm_pur_${input.id}_${i}`,
         productId: l.productId,
@@ -945,6 +965,13 @@ export function recordPurchase(ledger: Ledger, input: RecordPurchaseInput): Ledg
         qty,
         reason: 'purchase',
         refId: input.id,
+        unitCostPaisa,
+        ...(after && costBefore !== undefined && after.costPricePaisa !== costBefore
+          ? { costBeforePaisa: costBefore, costAfterPaisa: after.costPricePaisa }
+          : {}),
+        ...(after && priceBefore !== undefined && after.salePricePaisa !== priceBefore
+          ? { priceBeforePaisa: priceBefore, priceAfterPaisa: after.salePricePaisa }
+          : {}),
         note: [input.supplierName, input.billNumber].filter(Boolean).join(' · ') || undefined,
         date: input.date,
         createdAt: now,
@@ -988,6 +1015,61 @@ export function recordPurchase(ledger: Ledger, input: RecordPurchaseInput): Ledg
     stockMovements: nextMovements,
     purchases: [purchase, ...(ledger.purchases ?? [])],
   };
+}
+
+export interface RecordPurchaseReturnInput {
+  id?: string;
+  shopId?: string;
+  date?: string;
+  supplierName: string;
+  note?: string;
+  /** 'credit' = supplier owes us / we owe less; 'cash' = supplier paid the money back */
+  settlement: 'credit' | 'cash';
+  lines: Array<{ productId: string; qty: number; unitCostPaisa: number }>;
+}
+
+/**
+ * Goods sent back to a supplier: stock goes out (undoable as one batch), and the value either cuts what we
+ * owe that supplier (never below zero; any excess is treated as a cash refund) or comes back as cash.
+ */
+export function recordPurchaseReturn(ledger: Ledger, input: RecordPurchaseReturnInput): Ledger {
+  const id = input.id || `pret_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  if ((ledger.purchaseReturns ?? []).some(r => r.id === id)) return ledger;
+  const supplierName = input.supplierName.trim();
+  if (!supplierName) throw new Error('Supplier name is required');
+  const shopId = input.shopId || ledger.activeShopId || DEFAULT_SHOP_ID;
+  const now = new Date().toISOString();
+  const date = input.date || now.slice(0, 10);
+  const byId = new Map((ledger.products ?? []).map(p => [p.id, p]));
+  const lines: PurchaseReturn['lines'] = [];
+  for (const l of input.lines) {
+    const p = byId.get(l.productId);
+    if (!p) continue;
+    if (!(l.qty > 0) || !Number.isFinite(l.qty)) throw new Error('Quantity must be more than zero');
+    if (l.qty > (p.stockQty ?? 0)) throw new Error(`Not enough stock of ${p.name} to send back`);
+    const unitCostPaisa = Math.max(0, Math.round(l.unitCostPaisa));
+    lines.push({ productId: p.id, name: p.name, unit: p.unit, qty: l.qty, unitCostPaisa, lineTotalPaisa: Math.round(l.qty * unitCostPaisa) });
+  }
+  if (!lines.length) throw new Error('Add at least one product');
+  const totalPaisa = lines.reduce((s, l) => s + l.lineTotalPaisa, 0);
+  const owed = input.settlement === 'credit' ? supplierPayable(ledger, shopId, supplierName) : 0;
+  const appliedToPayablePaisa = Math.min(totalPaisa, owed);
+  const stockOut = applyStockEntryBatch(ledger, {
+    batchId: id,
+    shopId,
+    entryType: 'out',
+    reason: 'returned_to_supplier',
+    date,
+    note: `Returned to ${supplierName}${input.note?.trim() ? ` · ${input.note.trim()}` : ''}`,
+    lines: lines.map(l => ({ productId: l.productId, qty: l.qty })),
+  });
+  const ret: PurchaseReturn = {
+    id, shopId, date, createdAt: now, supplierName, lines, totalPaisa,
+    appliedToPayablePaisa,
+    cashRefundPaisa: totalPaisa - appliedToPayablePaisa,
+    ...(input.note?.trim() ? { note: input.note.trim() } : {}),
+  };
+  return { ...stockOut, purchaseReturns: [ret, ...(stockOut.purchaseReturns ?? [])] };
 }
 
 export interface RecordSupplierPaymentInput {

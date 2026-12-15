@@ -25,7 +25,7 @@ interface SupplierSummary {
 }
 
 export function Suppliers() {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const { ledger, recordSupplierPayment } = useLedger();
   const { prefs } = useUiPrefs();
   const activeShop = getActiveShop(ledger);
@@ -69,11 +69,17 @@ export function Suppliers() {
       }
     }
 
+    for (const r of ledger.purchaseReturns ?? []) {
+      if (r.reversedAt || r.shopId !== activeShop.id) continue;
+      const cur = map.get(r.supplierName.trim().toLowerCase());
+      if (cur) cur.payablePaisa = Math.max(0, cur.payablePaisa - r.appliedToPayablePaisa);
+    }
+
     const q = search.trim().toLowerCase();
     return Array.from(map.values())
       .filter(s => !q || s.name.toLowerCase().includes(q) || (s.phone && s.phone.includes(q)))
       .sort((a, b) => b.payablePaisa - a.payablePaisa || b.lastDate.localeCompare(a.lastDate));
-  }, [ledger.purchases, ledger.supplierPayments, activeShop.id, search]);
+  }, [ledger.purchases, ledger.supplierPayments, ledger.purchaseReturns, activeShop.id, search]);
 
   async function handlePaySupplier() {
     if (!payingSupplier) return;
@@ -117,6 +123,9 @@ export function Suppliers() {
               className="tw-ps-9"
             />
           </div>
+          <Link to="/suppliers/return" className={buttonVariants({ variant: 'outline' })}>
+            <span>{language === 'ur' ? 'مال واپس' : 'Return'}</span>
+          </Link>
           <Link to="/purchases/new" className={buttonVariants({ variant: 'default' })}>
             <Plus size={16} aria-hidden="true" />
             <span>{t('newPurchase')}</span>

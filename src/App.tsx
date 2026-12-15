@@ -32,6 +32,7 @@ const NewSale = lazy(() => import('./screens/NewSale').then(m => ({ default: m.N
 const NewPurchase = lazy(() => import('./screens/NewPurchase').then(m => ({ default: m.NewPurchase })));
 const Suppliers = lazy(() => import('./screens/Suppliers').then(m => ({ default: m.Suppliers })));
 const DayClose = lazy(() => import('./screens/DayClose').then(m => ({ default: m.DayClose })));
+const SupplierReturn = lazy(() => import('./screens/SupplierReturn').then(m => ({ default: m.SupplierReturn })));
 const Stocktake = lazy(() => import('./screens/Stocktake').then(m => ({ default: m.Stocktake })));
 const SalesHistory = lazy(() => import('./screens/SalesHistory').then(m => ({ default: m.SalesHistory })));
 const CustomersWorkspace = lazy(() => import('./screens/DesktopWorkspaces').then(m => ({ default: m.CustomersWorkspace })));
@@ -227,6 +228,7 @@ function AppShell() {
             <Route path="/stock/entry" element={<StockEntry />} />
             <Route path="/stock/movements" element={<StockMovements />} />
             <Route path="/stock/count" element={<Stocktake />} />
+            <Route path="/suppliers/return" element={<SupplierReturn />} />
             <Route path="/sales" element={<SalesHistory />} />
             <Route path="/sales/new" element={<NewSale />} />
             <Route path="/sales/day-close" element={<DayClose />} />

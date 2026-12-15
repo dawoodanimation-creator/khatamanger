@@ -303,10 +303,37 @@ export function convertLedgerToJournal(ledger: Ledger): {
     lines.push(...spLines);
   }
 
+  // 5b. Goods returned to suppliers (Dr Accounts Payable and/or Cash, Cr Inventory 1200)
+  const returnIds = new Set((ledger.purchaseReturns ?? []).map(r => r.id));
+  for (const r of ledger.purchaseReturns ?? []) {
+    if (r.reversedAt || r.totalPaisa <= 0) continue;
+    const entryId = `je_pret_${r.id}`;
+    const rLines: JournalLine[] = [
+      ...(r.appliedToPayablePaisa > 0 ? [{ id: `${entryId}_1`, entryId, accountId: getAcc('2000'), debitPaisa: r.appliedToPayablePaisa, creditPaisa: 0 }] : []),
+      ...(r.cashRefundPaisa > 0 ? [{ id: `${entryId}_2`, entryId, accountId: getAcc('1001'), debitPaisa: r.cashRefundPaisa, creditPaisa: 0 }] : []),
+      { id: `${entryId}_3`, entryId, accountId: getAcc('1200'), debitPaisa: 0, creditPaisa: r.totalPaisa },
+    ];
+    if (!isBalanced(rLines)) continue;
+    entries.push({
+      id: entryId,
+      shopId: r.shopId || shopId,
+      entryDate: r.date.slice(0, 10),
+      status: 'posted',
+      sourceType: 'purchase_return',
+      sourceId: r.id,
+      paymentMethod: 'cash',
+      memo: `Return to ${r.supplierName}`,
+      createdAt: r.createdAt,
+      updatedAt: r.createdAt,
+    });
+    lines.push(...rLines);
+  }
+
   // 6. Stock Entries & Adjustments (non-sale, non-purchase, non-return movements)
   const prodCostMap = new Map((ledger.products ?? []).map(p => [p.id, p.costPricePaisa]));
   for (const m of ledger.stockMovements ?? []) {
     if (m.reason === 'sale' || m.reason === 'purchase' || m.reason === 'return') continue;
+    if (m.refId && (returnIds.has(m.refId) || (m.refId.startsWith('rev_') && returnIds.has(m.refId.slice(4))))) continue; // booked by the supplier-return entry
     const unitCost = prodCostMap.get(m.productId) ?? 0;
     const valPaisa = Math.round(Math.abs(m.qty) * unitCost);
     if (valPaisa <= 0) continue;
