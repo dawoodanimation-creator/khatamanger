@@ -15,6 +15,7 @@ import type { Product, ProductUnit } from '../models/product';
 import type { StockMovement, StockMovementReason } from '../models/stockMovement';
 import type { Sale, SaleLine, SalePaymentMethod } from '../models/sale';
 import type { Purchase, SupplierPayment } from '../models/purchase';
+import type { Stocktake } from '../models/stocktake';
 import { validPhone } from './phone';
 import { validBackupDate } from './dates';
 import type { Customer } from '../models/customer';
@@ -483,6 +484,39 @@ export function decodeLedger(source: string): Ledger {
         createdAt: typeof m.createdAt === 'string' ? date(m.createdAt) : new Date().toISOString(),
         ...(refId ? { refId } : {}),
         ...(note !== undefined ? { note } : {}),
+        ...Object.fromEntries(
+          (['unitCostPaisa', 'costBeforePaisa', 'costAfterPaisa', 'priceBeforePaisa', 'priceAfterPaisa'] as const)
+            .filter(k => typeof m[k] === 'number' && Number.isFinite(m[k] as number) && (m[k] as number) >= 0)
+            .map(k => [k, m[k]])
+        ),
+      });
+    }
+  }
+
+  const stocktakes: Stocktake[] = [];
+  if (Array.isArray(j.stocktakes)) {
+    for (const raw of j.stocktakes.slice(0, 2000)) {
+      const s = object(raw);
+      const lines = (Array.isArray(s.lines) ? s.lines : []).slice(0, 5000).map(rl => {
+        const l = object(rl);
+        const num = (k: string) => (typeof l[k] === 'number' && Number.isFinite(l[k] as number) ? (l[k] as number) : 0);
+        return {
+          productId: text(l, 'productId', 100),
+          name: text(l, 'name', 200, true),
+          ...(typeof l.unit === 'string' ? { unit: l.unit.slice(0, 20) } : {}),
+          systemQty: num('systemQty'),
+          countedQty: Math.max(0, num('countedQty')),
+          unitCostPaisa: Math.max(0, num('unitCostPaisa')),
+        };
+      });
+      stocktakes.push({
+        id: text(s, 'id', 100),
+        shopId: typeof s.shopId === 'string' && s.shopId.trim() ? text(s, 'shopId', 100) : activeShopId || DEFAULT_SHOP_ID,
+        date: date(s.date),
+        createdAt: typeof s.createdAt === 'string' ? date(s.createdAt) : new Date().toISOString(),
+        ...(typeof s.note === 'string' && s.note.trim() ? { note: text(s, 'note', 500) } : {}),
+        lines,
+        ...(typeof s.reversedAt === 'string' && s.reversedAt.trim() ? { reversedAt: date(s.reversedAt) } : {}),
       });
     }
   }
@@ -565,6 +599,7 @@ export function decodeLedger(source: string): Ledger {
     sales,
     purchases,
     supplierPayments,
+    ...(stocktakes.length > 0 ? { stocktakes } : {}),
     ...(j.isDemo === true ? { isDemo: true } : {}),
     ...(typeof j.demoLoadedAt === 'string' && j.demoLoadedAt
       ? { demoLoadedAt: j.demoLoadedAt }

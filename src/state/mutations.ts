@@ -2,6 +2,7 @@ import type { Customer } from '../models/customer';
 import type { LedgerTransaction } from '../models/transaction';
 import type { CategoryBudget, Expense, ExpenseCategory } from '../models/expense';
 import type { Product } from '../models/product';
+import type { Stocktake } from '../models/stocktake';
 import type { StockMovement } from '../models/stockMovement';
 import { nextInvoiceNumber } from '../utils/invoiceNumber';
 import { computeSaleLineTotal, type Sale, type SaleLine, type SalePaymentMethod } from '../models/sale';
@@ -725,6 +726,8 @@ export function applyStockEntryBatch(
     }
     if (delta === 0) continue;
 
+    const costBefore = prod.costPricePaisa;
+    const priceBefore = prod.salePricePaisa;
     // Weighted-average cost update on Stock In
     if (input.entryType === 'in' && line.unitCostPaisa && line.unitCostPaisa > 0) {
       const existingQty = Math.max(0, currentQty);
@@ -752,6 +755,12 @@ export function applyStockEntryBatch(
       reason: input.reason,
       refId: batchId,
       ...(line.unitCostPaisa !== undefined ? { unitCostPaisa: line.unitCostPaisa } : {}),
+      ...(input.entryType === 'in' && products[pIdx].costPricePaisa !== costBefore
+        ? { costBeforePaisa: costBefore, costAfterPaisa: products[pIdx].costPricePaisa }
+        : {}),
+      ...(input.entryType === 'in' && products[pIdx].salePricePaisa !== priceBefore
+        ? { priceBeforePaisa: priceBefore, priceAfterPaisa: products[pIdx].salePricePaisa }
+        : {}),
       note: [input.reference, input.note].filter(Boolean).join(' · ') || undefined,
       date: entryDate,
       createdAt: now,
@@ -794,7 +803,18 @@ export function reverseStockBatch(ledger: Ledger, refId: string): Ledger {
   }));
 
   const nextMovements = [...existing, ...reversals];
-  const updatedProducts = syncProductsStock(ledger.products ?? [], nextMovements);
+  let updatedProducts = syncProductsStock(ledger.products ?? [], nextMovements);
+  // Undoing a Stock In puts back the cost / sale price it changed, but only if nobody changed them since.
+  for (const mv of [...targets].reverse()) {
+    const p = updatedProducts.find(x => x.id === mv.productId);
+    if (!p) continue;
+    const patch: Partial<typeof p> = {};
+    if (mv.costBeforePaisa !== undefined && p.costPricePaisa === mv.costAfterPaisa) patch.costPricePaisa = mv.costBeforePaisa;
+    if (mv.priceBeforePaisa !== undefined && p.salePricePaisa === mv.priceAfterPaisa) patch.salePricePaisa = mv.priceBeforePaisa;
+    if (Object.keys(patch).length > 0) {
+      updatedProducts = updatedProducts.map(x => (x.id === p.id ? { ...x, ...patch, updatedAt: now } : x));
+    }
+  }
   // A purchase uses its own id as the movement refId: undoing the stock also voids the purchase
   // (and its supplier payable) so books and stock stay consistent.
   const nextPurchases = (ledger.purchases ?? []).map(pu =>
@@ -805,7 +825,57 @@ export function reverseStockBatch(ledger: Ledger, refId: string): Ledger {
     products: updatedProducts,
     stockMovements: nextMovements,
     purchases: nextPurchases,
+    stocktakes: (ledger.stocktakes ?? []).map(st => (st.id === refId && !st.reversedAt ? { ...st, reversedAt: now } : st)),
   };
+}
+
+export interface CompleteStocktakeInput {
+  id?: string;
+  shopId?: string;
+  date?: string;
+  note?: string;
+  /** only products that were actually counted */
+  lines: Array<{ productId: string; countedQty: number }>;
+}
+
+/**
+ * Saves a physical count: records what was expected vs counted per product and corrects the stock by
+ * the difference (as one undoable adjustment batch). Products that were not counted are left alone.
+ */
+export function completeStocktake(ledger: Ledger, input: CompleteStocktakeInput): Ledger {
+  const id = input.id || `st_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  if ((ledger.stocktakes ?? []).some(s => s.id === id)) return ledger; // double tap / retry
+  if (!input.lines.length) throw new Error('Count at least one product');
+  const shopId = input.shopId || ledger.activeShopId || DEFAULT_SHOP_ID;
+  const now = new Date().toISOString();
+  const date = input.date || now.slice(0, 10);
+  const byId = new Map((ledger.products ?? []).map(p => [p.id, p]));
+  const lines: Stocktake['lines'] = [];
+  for (const l of input.lines) {
+    const p = byId.get(l.productId);
+    if (!p) continue;
+    if (!Number.isFinite(l.countedQty) || l.countedQty < 0) throw new Error('Counted quantity must be zero or more');
+    lines.push({
+      productId: p.id,
+      name: p.name,
+      unit: p.unit,
+      systemQty: p.stockQty ?? 0,
+      countedQty: l.countedQty,
+      unitCostPaisa: p.costPricePaisa ?? 0,
+    });
+  }
+  if (!lines.length) throw new Error('Count at least one product');
+  const adjusted = applyStockEntryBatch(ledger, {
+    batchId: id,
+    shopId,
+    entryType: 'adjust',
+    reason: 'adjustment',
+    date,
+    note: input.note?.trim() ? `Stocktake · ${input.note.trim()}` : 'Stocktake',
+    lines: lines.map(l => ({ productId: l.productId, qty: l.countedQty })),
+  });
+  const stocktake: Stocktake = { id, shopId, date, createdAt: now, ...(input.note?.trim() ? { note: input.note.trim() } : {}), lines };
+  return { ...adjusted, stocktakes: [stocktake, ...(adjusted.stocktakes ?? [])] };
 }
 
 export interface RecordPurchaseInput {

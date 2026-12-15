@@ -31,6 +31,12 @@ export interface StockMovement {
   reason: StockMovementReason;
   refId?: string; // e.g. transactionId, saleId
   note?: string;
+  unitCostPaisa?: number;
+  /** Stock In only: product cost / sale price before and after this entry, so undo can restore them */
+  costBeforePaisa?: number;
+  costAfterPaisa?: number;
+  priceBeforePaisa?: number;
+  priceAfterPaisa?: number;
   date: string; // YYYY-MM-DD
   createdAt: string;
   updatedAt?: string;
