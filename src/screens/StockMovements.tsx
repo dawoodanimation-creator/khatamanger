@@ -8,6 +8,7 @@ import { useUiPrefs } from '../state/UiPrefsContext';
 import { getActiveShop } from '../utils/shops';
 import { localDate } from '../utils/dates';
 import { formatMoney } from '../utils/numberFormat';
+import { enqueueVoid } from '../services/sheetSync';
 import type { StockMovement, StockMovementReason } from '../models/stockMovement';
 import {
   AlertDialog,
@@ -425,7 +426,12 @@ export function StockMovements() {
             <AlertDialogCancel>{isUr ? 'منسوخ' : 'Cancel'}</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => {
-                if (confirm?.refId) void reverseStockBatch(confirm.refId);
+                if (confirm?.refId) {
+                  const id = confirm.refId;
+                  void reverseStockBatch(id).then(ok => {
+                    if (ok) enqueueVoid(id);
+                  });
+                }
                 setConfirm(null);
               }}
             >

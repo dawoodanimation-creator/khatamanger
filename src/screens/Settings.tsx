@@ -4,6 +4,7 @@ import { Input } from '../components/ui/input';
 import { SyncStatusPill } from '../components/SyncStatusPill';
 import { isCloudConfigured, supabase } from '../services/supabase';
 import { CloudBackupPanel } from '../components/CloudBackupPanel';
+import { SheetSyncPanel } from '../components/SheetSyncPanel';
 import {
   Globe2,
   Moon,
@@ -50,6 +51,21 @@ import { usePwaInstall } from '../utils/usePwaInstall';
 import type { UseMode } from '../models/ledger';
 
 declare const __COMMIT_HASH__: string;
+
+
+/** Plain-language versions of the Supabase auth errors people actually hit. */
+function authErrorText(message: string, status?: number): string {
+  const m = message.toLowerCase();
+  if (status === 429 || m.includes('rate limit') || m.includes('after') && m.includes('seconds'))
+    return 'Too many tries. Wait a minute, then press Sign in (your account may already be created).';
+  if (m.includes('email not confirmed'))
+    return 'Email not confirmed yet. Open the confirmation link we emailed you (check Spam), then press Sign in.';
+  if (m.includes('invalid login credentials'))
+    return 'Wrong email or password. If you have no account yet, press Create account first.';
+  if (m.includes('already registered')) return 'This email already has an account. Press Sign in.';
+  if (m.includes('password') && m.includes('6')) return 'Password must be at least 6 characters.';
+  return message;
+}
 
 export function Settings() {
   const {
@@ -248,7 +264,7 @@ export function Settings() {
                           email: cloudEmail,
                           password: cloudPassword,
                         });
-                        if (err) setCloudAuthMsg(err.message);
+                        if (err) setCloudAuthMsg(authErrorText(err.message, err.status));
                         else setCloudUserEmail(data.user?.email ?? cloudEmail);
                       } finally {
                         setCloudBusy(false);
@@ -271,8 +287,15 @@ export function Settings() {
                           email: cloudEmail,
                           password: cloudPassword,
                         });
-                        if (err) setCloudAuthMsg(err.message);
-                        else setCloudAuthMsg(data.user?.email ? 'Account created' : 'Check email');
+                        if (err) setCloudAuthMsg(authErrorText(err.message, err.status));
+                        else if (data.session) {
+                          setCloudUserEmail(data.user?.email ?? cloudEmail);
+                          setCloudAuthMsg('Account created. You are signed in.');
+                        } else {
+                          setCloudAuthMsg(
+                            'Account created. We sent a confirmation email to ' + cloudEmail + '. Open the link in it (check Spam too), then come back and press Sign in. Do not press Create account again.'
+                          );
+                        }
                       } finally {
                         setCloudBusy(false);
                       }
@@ -287,6 +310,10 @@ export function Settings() {
           </div>
         </section>
       )}
+
+      <section className="settings-group">
+        <SheetSyncPanel />
+      </section>
 
       <DemoBanner mode="banner" />
 
