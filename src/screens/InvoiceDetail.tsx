@@ -8,6 +8,7 @@ import { useLedger } from '../state/LedgerContext';
 import { useUiPrefs } from '../state/UiPrefsContext';
 import { formatMoney } from '../utils/numberFormat';
 import { localDate } from '../utils/dates';
+import { returnableQty, saleReturnedPaisa } from '../models/sale';
 import { getActiveShop } from '../utils/shops';
 import { getDisplayInvoiceNumber } from '../utils/invoiceNumber';
 import { amountInWords } from '../utils/amountInWords';
@@ -63,9 +64,10 @@ function InvoiceBarcodeSvg({ value }: { value: string }) {
 export function InvoiceDetail() {
   const { invoiceId, saleId } = useParams();
   const targetId = invoiceId || saleId;
-  const { ledger, isHydrated, voidSale, returnSale } = useLedger();
+  const { ledger, isHydrated, voidSale, returnSaleItems } = useLedger();
   const { prefs } = useUiPrefs();
   const { t, language } = useI18n();
+  const isUrInv = language === 'ur';
   const isUr = language === 'ur';
 
   const [paperSize, setPaperSize] = useState<PaperSize>('58mm');
@@ -75,6 +77,8 @@ export function InvoiceDetail() {
   const [returnRestock, setReturnRestock] = useState(true);
   const [returnRefundMethod, setReturnRefundMethod] = useState<'cash' | 'khata'>('cash');
   const [returnReason, setReturnReason] = useState('');
+  const [returnQtys, setReturnQtys] = useState<Record<string, string>>({});
+  const [returnError, setReturnError] = useState('');
 
   if (!isHydrated) return <PageLoading backTo="/invoices" />;
 
@@ -161,6 +165,14 @@ export function InvoiceDetail() {
           }}
         >
           <CardContent className="tw-p-3 sm:tw-p-6" style={{ fontSize: paperSize === 'a4' ? '14px' : '12px' }}>
+            {!sale.voidedAt && !sale.returnedAt && (sale.returns ?? []).length > 0 && (
+              <div className="tw-mb-2 tw-flex tw-flex-col tw-items-center tw-gap-1">
+                <Badge variant="secondary">{isUrInv ? 'جزوی واپسی' : 'Partly returned'}</Badge>
+                <span className="tw-text-[11px] tw-font-semibold tw-text-slate-700" dir="ltr">
+                  {(sale.returns ?? []).map(r => r.creditNoteNumber).join(', ')} · -{formatMoney(saleReturnedPaisa(sale), 'Rs', prefs.numberFormat)}
+                </span>
+              </div>
+            )}
             {(sale.voidedAt || sale.returnedAt) && (
               <div className="tw-mb-2 tw-flex tw-flex-col tw-items-center tw-gap-1">
                 <Badge variant="destructive">
@@ -413,6 +425,8 @@ export function InvoiceDetail() {
                   setReturnRestock(true);
                   setReturnRefundMethod(sale.customerId && sale.khataPaisa > 0 ? 'khata' : 'cash');
                   setReturnReason('');
+                  setReturnError('');
+                  setReturnQtys(Object.fromEntries(sale.lines.map(l => [l.id, String(returnableQty(sale, l.id))])));
                   setReturnOpen(true);
                 }}
               >
@@ -469,6 +483,36 @@ export function InvoiceDetail() {
             <DialogTitle>{t('returnInvoiceTitle')}</DialogTitle>
           </DialogHeader>
           <div className="tw-grid tw-gap-3">
+            <div className="tw-grid tw-gap-2" role="group" aria-label={isUrInv ? 'واپس ہونے والی اشیاء' : 'Items coming back'}>
+              {sale.lines.map(l => {
+                const left = returnableQty(sale, l.id);
+                return (
+                  <div key={l.id} className="tw-flex tw-items-center tw-justify-between tw-gap-2 tw-text-sm">
+                    <span className="tw-min-w-0 tw-flex-1">
+                      <span className="tw-block tw-truncate tw-font-medium">{l.name}</span>
+                      <span className="tw-text-xs tw-text-muted-foreground" dir="ltr">
+                        {isUrInv ? 'واپس ہو سکتا' : 'Can return'}: {left}
+                      </span>
+                    </span>
+                    <div className="tw-w-24 tw-shrink-0">
+                    <Input
+                      type="number"
+                      inputMode="decimal"
+                      min={0}
+                      max={left}
+                      step="any"
+                      disabled={left <= 0}
+                      className="tw-text-center"
+                      aria-label={`${isUrInv ? 'واپسی تعداد' : 'Return quantity'}: ${l.name}`}
+                      value={returnQtys[l.id] ?? ''}
+                      onChange={e => setReturnQtys(prev => ({ ...prev, [l.id]: e.target.value }))}
+                    />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            {returnError && <p className="tw-m-0 tw-text-xs tw-text-destructive" role="alert">{returnError}</p>}
             <label className="tw-flex tw-items-center tw-gap-2 tw-text-sm tw-cursor-pointer">
               <input
                 type="checkbox"
@@ -507,13 +551,26 @@ export function InvoiceDetail() {
             <Button
               variant="destructive"
               onClick={async () => {
-                await returnSale({
+                const picked = sale.lines
+                  .map(l => ({ lineId: l.id, qty: Number(returnQtys[l.id]) || 0 }))
+                  .filter(l => l.qty > 0);
+                if (picked.length === 0) {
+                  setReturnError(isUrInv ? 'کم از کم ایک چیز کی تعداد لکھیں۔' : 'Enter a quantity for at least one item.');
+                  return;
+                }
+                if (picked.some(p => p.qty > returnableQty(sale, p.lineId) + 1e-9)) {
+                  setReturnError(isUrInv ? 'تعداد بل سے زیادہ ہے۔' : 'Quantity is more than was sold.');
+                  return;
+                }
+                const ok = await returnSaleItems({
                   saleId: sale.id,
                   restock: returnRestock,
                   refundMethod: returnRefundMethod,
                   reason: returnReason,
+                  lines: picked,
                 });
-                setReturnOpen(false);
+                if (ok) setReturnOpen(false);
+                else setReturnError(isUrInv ? 'واپسی محفوظ نہیں ہوئی۔' : 'Could not save the return.');
               }}
             >
               {t('confirmReturn')}

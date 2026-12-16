@@ -1,3 +1,4 @@
+import { saleNetTotalPaisa } from '../models/sale';
 import { useMemo, useState } from 'react';
 import {
   AlertTriangle,
@@ -119,14 +120,14 @@ export function Home() {
       if ((s.shopId || 'shop_default') !== activeShop.id) continue;
       const d = s.date.slice(0, 10);
       if (daySalesMap.has(d)) {
-        daySalesMap.set(d, (daySalesMap.get(d) ?? 0) + s.totalPaisa);
+        daySalesMap.set(d, (daySalesMap.get(d) ?? 0) + saleNetTotalPaisa(s));
       }
       const profit = computeSaleGrossProfit(s);
       if (d === todayStr) {
-        todaySales += s.totalPaisa;
+        todaySales += saleNetTotalPaisa(s);
         todayProfit += profit;
       } else if (d === yesterdayStr) {
-        yesterdaySales += s.totalPaisa;
+        yesterdaySales += saleNetTotalPaisa(s);
         yesterdayProfit += profit;
       }
     }

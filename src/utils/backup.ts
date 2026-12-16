@@ -606,6 +606,44 @@ export function decodeLedger(source: string): Ledger {
         ...(typeof s.note === 'string' ? { note: text(s, 'note', 500, true) } : {}),
         ...(typeof s.voidedAt === 'string' && s.voidedAt.trim() ? { voidedAt: date(s.voidedAt) } : {}),
         ...(typeof s.voidReason === 'string' && s.voidReason.trim() ? { voidReason: text(s, 'voidReason', 200) } : {}),
+        ...(typeof s.invoiceNumber === 'string' && s.invoiceNumber.trim() ? { invoiceNumber: text(s, 'invoiceNumber', 60) } : {}),
+        ...(typeof s.taxPaisa === 'number' && Number.isFinite(s.taxPaisa) && s.taxPaisa >= 0 ? { taxPaisa: s.taxPaisa } : {}),
+        ...(typeof s.returnedAt === 'string' && s.returnedAt.trim() ? { returnedAt: date(s.returnedAt) } : {}),
+        ...(typeof s.returnReason === 'string' && s.returnReason.trim() ? { returnReason: text(s, 'returnReason', 200) } : {}),
+        ...(typeof s.returnRestock === 'boolean' ? { returnRestock: s.returnRestock } : {}),
+        ...(s.returnRefundMethod === 'cash' || s.returnRefundMethod === 'khata' ? { returnRefundMethod: s.returnRefundMethod } : {}),
+        ...(typeof s.returnCreditNoteNumber === 'string' && s.returnCreditNoteNumber.trim() ? { returnCreditNoteNumber: text(s, 'returnCreditNoteNumber', 60) } : {}),
+        ...(typeof s.returnAmountPaisa === 'number' && Number.isFinite(s.returnAmountPaisa) && s.returnAmountPaisa >= 0 ? { returnAmountPaisa: s.returnAmountPaisa } : {}),
+        ...(Array.isArray(s.returns) && s.returns.length > 0
+          ? {
+              returns: s.returns.slice(0, 200).map(rr => {
+                const r = object(rr);
+                const n = (o: Record<string, unknown>, k: string) => (typeof o[k] === 'number' && Number.isFinite(o[k] as number) && (o[k] as number) >= 0 ? (o[k] as number) : 0);
+                return {
+                  id: text(r, 'id', 100),
+                  date: date(r.date),
+                  createdAt: typeof r.createdAt === 'string' ? date(r.createdAt) : createdAt,
+                  creditNoteNumber: text(r, 'creditNoteNumber', 60),
+                  ...(typeof r.reason === 'string' && r.reason.trim() ? { reason: text(r, 'reason', 200) } : {}),
+                  restock: r.restock === true,
+                  refundMethod: r.refundMethod === 'khata' ? ('khata' as const) : ('cash' as const),
+                  amountPaisa: n(r, 'amountPaisa'),
+                  khataCancelledPaisa: n(r, 'khataCancelledPaisa'),
+                  lines: (Array.isArray(r.lines) ? r.lines : []).slice(0, 500).map(rl => {
+                    const l = object(rl);
+                    return {
+                      lineId: text(l, 'lineId', 100),
+                      ...(typeof l.productId === 'string' && l.productId.trim() ? { productId: text(l, 'productId', 100) } : {}),
+                      name: text(l, 'name', 200, true),
+                      qty: n(l, 'qty'),
+                      unitCostPaisa: n(l, 'unitCostPaisa'),
+                      amountPaisa: n(l, 'amountPaisa'),
+                    };
+                  }),
+                };
+              }),
+            }
+          : {}),
       });
     }
   }

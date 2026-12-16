@@ -1,5 +1,5 @@
 import type { Ledger } from '../models/ledger';
-import { computeSaleGrossProfit } from '../models/sale';
+import { computeSaleGrossProfit, saleNetTotalPaisa } from '../models/sale';
 
 export interface DayClose {
   date: string;
@@ -15,6 +15,8 @@ export interface DayClose {
   /** old khata collected today from customers, by method */
   collectionsByMethod: Record<string, number>;
   collectionsPaisa: number;
+  /** cash handed back to customers today for returns */
+  refundsPaisa: number;
   returnsCount: number;
   returnsPaisa: number;
   voidsCount: number;
@@ -33,14 +35,23 @@ export function computeDayClose(ledger: Ledger, shopId: string, date: string): D
     date, bills: 0, salesPaisa: 0, discountsPaisa: 0, profitPaisa: 0,
     receivedByMethod: {}, receivedPaisa: 0, khataPaisa: 0,
     collectionsByMethod: {}, collectionsPaisa: 0,
-    returnsCount: 0, returnsPaisa: 0, voidsCount: 0, voidsPaisa: 0, inHandPaisa: 0,
+    refundsPaisa: 0, returnsCount: 0, returnsPaisa: 0, voidsCount: 0, voidsPaisa: 0, inHandPaisa: 0,
   };
   const inShop = (id?: string) => (id || 'shop_default') === shopId;
   for (const s of ledger.sales ?? []) {
     if (s.deletedAt || !inShop(s.shopId)) continue;
-    if (s.returnedAt && s.returnedAt.slice(0, 10) === date && !s.voidedAt) {
+    if (!s.voidedAt && (s.returns ?? []).length > 0) {
+      for (const rec of s.returns ?? []) {
+        if (rec.date !== date) continue;
+        r.returnsCount++;
+        r.returnsPaisa += rec.amountPaisa;
+        if (rec.refundMethod === 'cash') r.refundsPaisa += rec.amountPaisa - rec.khataCancelledPaisa;
+      }
+    } else if (s.returnedAt && s.returnedAt.slice(0, 10) === date && !s.voidedAt) {
+      const amt = s.returnAmountPaisa ?? s.totalPaisa;
       r.returnsCount++;
-      r.returnsPaisa += s.returnAmountPaisa ?? s.totalPaisa;
+      r.returnsPaisa += amt;
+      if (s.returnRefundMethod !== 'khata') r.refundsPaisa += amt - Math.min(amt, s.customerId ? s.khataPaisa : 0);
     }
     if (s.voidedAt && s.voidedAt.slice(0, 10) === date) {
       r.voidsCount++;
@@ -48,10 +59,10 @@ export function computeDayClose(ledger: Ledger, shopId: string, date: string): D
     }
     if (s.date.slice(0, 10) !== date || s.voidedAt || s.returnedAt) continue;
     r.bills++;
-    r.salesPaisa += s.totalPaisa;
+    r.salesPaisa += saleNetTotalPaisa(s);
     r.discountsPaisa += s.discountPaisa + s.lines.reduce((a, l) => a + l.discountPaisa, 0);
     r.profitPaisa += computeSaleGrossProfit(s);
-    r.khataPaisa += s.khataPaisa;
+    r.khataPaisa += Math.max(0, s.khataPaisa - (s.returns ?? []).reduce((a, x) => a + x.khataCancelledPaisa, 0));
     if (s.paidPaisa > 0) {
       const method = s.paymentMethod === 'partial' || s.paymentMethod === 'khata' ? 'cash' : s.paymentMethod;
       bump(r.receivedByMethod, method, s.paidPaisa);
@@ -67,6 +78,6 @@ export function computeDayClose(ledger: Ledger, shopId: string, date: string): D
     bump(r.collectionsByMethod, tx.paymentMethod || 'cash', tx.amountPaisa);
     r.collectionsPaisa += tx.amountPaisa;
   }
-  r.inHandPaisa = r.receivedPaisa + r.collectionsPaisa;
+  r.inHandPaisa = r.receivedPaisa + r.collectionsPaisa - r.refundsPaisa;
   return r;
 }
