@@ -4,6 +4,7 @@ import { Input } from '../components/ui/input';
 import { SyncStatusPill } from '../components/SyncStatusPill';
 import { isCloudConfigured, supabase } from '../services/supabase';
 import { CloudBackupPanel } from '../components/CloudBackupPanel';
+import { getBlockOversell, setBlockOversell } from '../utils/oversell';
 import { SheetSyncPanel } from '../components/SheetSyncPanel';
 import {
   Globe2,
@@ -82,6 +83,7 @@ export function Settings() {
   const [cloudPassword, setCloudPassword] = useState('');
   const [cloudUserEmail, setCloudUserEmail] = useState<string | null>(null);
   const [cloudAuthMsg, setCloudAuthMsg] = useState('');
+  const [newPassword, setNewPassword] = useState('');
   const [cloudBusy, setCloudBusy] = useState(false);
 
   useEffect(() => {
@@ -91,6 +93,7 @@ export function Settings() {
     });
   }, [cloudEnabled]);
   const { t, language } = useI18n();
+  const [blockOversell, setBlockOversellState] = useState(getBlockOversell);
   const [backupNotice, setBackupNotice] = useState(false);
   const settings = ledger.settings;
   const useMode = settings.useMode ?? 'both';
@@ -230,6 +233,36 @@ export function Settings() {
                   Sign out
                 </Button>
               </div>
+              <div className="tw-grid tw-gap-2">
+                <Input
+                  type="password"
+                  autoComplete="new-password"
+                  value={newPassword}
+                  onChange={e => setNewPassword(e.target.value)}
+                  placeholder="New password (6+ characters)"
+                  aria-label="New password"
+                  dir="ltr"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={cloudBusy || newPassword.length < 6}
+                  onClick={async () => {
+                    if (!supabase) return;
+                    setCloudBusy(true);
+                    try {
+                      const { error: err } = await supabase.auth.updateUser({ password: newPassword });
+                      setCloudAuthMsg(err ? authErrorText(err.message, err.status) : 'Password changed.');
+                      if (!err) setNewPassword('');
+                    } finally {
+                      setCloudBusy(false);
+                    }
+                  }}
+                >
+                  Change password
+                </Button>
+              </div>
               <CloudBackupPanel />
               </>
             ) : (
@@ -304,12 +337,59 @@ export function Settings() {
                     Create account
                   </Button>
                 </div>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={cloudBusy || !cloudEmail}
+                  onClick={async () => {
+                    if (!supabase) return;
+                    setCloudBusy(true);
+                    setCloudAuthMsg('');
+                    try {
+                      const { error: err } = await supabase.auth.resetPasswordForEmail(cloudEmail, {
+                        redirectTo: `${window.location.origin}/settings`,
+                      });
+                      setCloudAuthMsg(
+                        err
+                          ? authErrorText(err.message, err.status)
+                          : 'If this email has an account, a reset link was sent. Open it (check Spam), then use Change password here.'
+                      );
+                    } finally {
+                      setCloudBusy(false);
+                    }
+                  }}
+                >
+                  Forgot password? (type your email above)
+                </Button>
               </div>
             )}
             {cloudAuthMsg && <p className="tw-text-xs tw-text-muted-foreground">{cloudAuthMsg}</p>}
           </div>
         </section>
       )}
+
+      <section className="settings-group">
+        <label className="tw-flex tw-min-h-[44px] tw-items-start tw-gap-3 tw-rounded-lg tw-border tw-border-border tw-p-3 tw-text-sm">
+          <input
+            type="checkbox"
+            className="tw-mt-0.5 tw-h-6 tw-w-6 tw-shrink-0"
+            checked={blockOversell}
+            onChange={e => {
+              setBlockOversell(e.target.checked);
+              setBlockOversellState(e.target.checked);
+            }}
+          />
+          <span>
+            <strong>{language === 'ur' ? 'اسٹاک سے زیادہ بیچنے سے روکیں' : 'Do not allow selling more than the stock'}</strong>
+            <span className="tw-block tw-text-xs tw-text-muted-foreground">
+              {language === 'ur'
+                ? 'آن ہو تو بل میں موجود اسٹاک سے زیادہ تعداد کے ساتھ سیل مکمل نہیں ہوگی۔'
+                : 'When on, a sale cannot be completed if a product is asked for more than you have in stock.'}
+            </span>
+          </span>
+        </label>
+      </section>
 
       <section className="settings-group">
         <SheetSyncPanel />

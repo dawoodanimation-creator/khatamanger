@@ -38,6 +38,7 @@ import { useMediaQuery } from '../utils/useMediaQuery';
 import { useBarcodeScannerHardware } from '../utils/useBarcodeScannerHardware';
 import { computeSaleLineTotal, type SalePaymentMethod } from '../models/sale';
 import { enqueueRows, saleRows } from '../services/sheetSync';
+import { findOversold, getBlockOversell } from '../utils/oversell';
 import type { Product } from '../models/product';
 
 interface CartLine {
@@ -318,6 +319,19 @@ export function NewSale() {
     if ((paymentMethod === 'khata' || paymentMethod === 'partial') && !customerId) {
       setError(t('selectCustomerRequired'));
       return;
+    }
+
+    if (getBlockOversell()) {
+      const stock = new Map((ledger.products ?? []).map(p => [p.id, p.stockQty]));
+      const over = findOversold(cart, id => stock.get(id));
+      if (over) {
+        setError(
+          language === 'ur'
+            ? `${over.name} کا اسٹاک کم ہے (موجود: ${over.have})۔ تعداد کم کریں یا پہلے اسٹاک شامل کریں۔`
+            : `Not enough stock of ${over.name} (have ${over.have}). Lower the quantity or add stock first.`
+        );
+        return;
+      }
     }
 
     setBusy(true);
