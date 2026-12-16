@@ -372,7 +372,7 @@ export function convertLedgerToJournal(ledger: Ledger): {
 
   // 7. Sale Returns (Dr Sales Revenue 4000, Cr Cash 1001 or Udhaar 1100; optional restock)
   for (const sale of ledger.sales ?? []) {
-    if (sale.deletedAt || sale.voidedAt || !sale.returnedAt) continue;
+    if (sale.deletedAt || sale.voidedAt || !sale.returnedAt || (sale.returns ?? []).length > 0) continue;
     const retAmount = sale.returnAmountPaisa ?? sale.totalPaisa;
     if (retAmount <= 0) continue;
     const entryId = `je_ret_${sale.id}`;
@@ -415,6 +415,46 @@ export function convertLedgerToJournal(ledger: Ledger): {
       updatedAt: sale.returnedAt,
     });
     lines.push(...retLines);
+  }
+
+  // 7b. Item returns (each return record is its own entry)
+  for (const sale of ledger.sales ?? []) {
+    if (sale.deletedAt || sale.voidedAt) continue;
+    for (const rec of sale.returns ?? []) {
+      if (rec.amountPaisa <= 0) continue;
+      const entryId = `je_sret_${sale.id}_${rec.id}`;
+      const refundAcc = rec.refundMethod === 'khata' ? getAcc('1100') : getAcc('1001');
+      const paid = rec.amountPaisa - rec.khataCancelledPaisa;
+      const rLines: JournalLine[] = [
+        { id: `${entryId}_1`, entryId, accountId: getAcc('4000'), debitPaisa: rec.amountPaisa, creditPaisa: 0 },
+        ...(rec.khataCancelledPaisa > 0 ? [{ id: `${entryId}_2a`, entryId, accountId: getAcc('1100'), debitPaisa: 0, creditPaisa: rec.khataCancelledPaisa }] : []),
+        ...(paid > 0 ? [{ id: `${entryId}_2`, entryId, accountId: refundAcc, debitPaisa: 0, creditPaisa: paid }] : []),
+      ];
+      if (rec.restock) {
+        const cogs = rec.lines.reduce((s, l) => s + Math.round(l.qty * (l.unitCostPaisa || 0)), 0);
+        if (cogs > 0) {
+          rLines.push(
+            { id: `${entryId}_3`, entryId, accountId: getAcc('1200'), debitPaisa: cogs, creditPaisa: 0 },
+            { id: `${entryId}_4`, entryId, accountId: getAcc('5000'), debitPaisa: 0, creditPaisa: cogs }
+          );
+        }
+      }
+      if (!isBalanced(rLines)) continue;
+      entries.push({
+        id: entryId,
+        shopId: sale.shopId || shopId,
+        entryDate: rec.date,
+        status: 'posted',
+        sourceType: 'sale_return',
+        sourceId: `${sale.id}:${rec.id}`,
+        customerId: sale.customerId,
+        paymentMethod: rec.refundMethod === 'khata' ? 'credit' : 'cash',
+        memo: rec.creditNoteNumber,
+        createdAt: rec.createdAt,
+        updatedAt: rec.createdAt,
+      });
+      lines.push(...rLines);
+    }
   }
 
   return { accounts, journalEntries: entries, journalLines: lines };

@@ -38,6 +38,7 @@ export function DayClose() {
     [isUr ? 'مجموعی منافع' : 'Gross profit', money(d.profitPaisa)],
     [isUr ? 'آج ادھار پر بیچا' : 'Sold on khata today', money(d.khataPaisa)],
     [isUr ? 'واپسی (ریٹرن)' : 'Returns', `${d.returnsCount} · ${money(d.returnsPaisa)}`],
+    [isUr ? 'واپسی میں نقد دیا' : 'Cash given back on returns', money(d.refundsPaisa)],
     [isUr ? 'منسوخ بل' : 'Voided bills', `${d.voidsCount} · ${money(d.voidsPaisa)}`],
   ];
   const text = [

@@ -1,3 +1,4 @@
+import { saleNetTotalPaisa } from '../models/sale';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { Button, buttonVariants } from '../components/ui/button';
@@ -117,7 +118,7 @@ export function SalesHistory() {
     for (const s of filteredSales) {
       if (s.voidedAt || s.returnedAt) continue;
       billCount++;
-      totalSales += s.totalPaisa;
+      totalSales += saleNetTotalPaisa(s);
       totalDiscounts += s.discountPaisa + s.lines.reduce((a, l) => a + l.discountPaisa, 0);
       cashPaid += s.paidPaisa;
       khataPosted += s.khataPaisa;

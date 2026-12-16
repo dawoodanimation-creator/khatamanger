@@ -7,7 +7,7 @@ import type { PurchaseReturn } from '../models/purchaseReturn';
 import { supplierPayable } from '../utils/supplierPayable';
 import type { StockMovement } from '../models/stockMovement';
 import { nextInvoiceNumber } from '../utils/invoiceNumber';
-import { computeSaleLineTotal, type Sale, type SaleLine, type SalePaymentMethod } from '../models/sale';
+import { computeSaleLineTotal, returnableQty, saleReturnedPaisa, type Sale, type SaleLine, type SalePaymentMethod, type SaleReturnRecord } from '../models/sale';
 import type { Purchase, PurchaseLine, PurchasePaymentMethod, SupplierPayment } from '../models/purchase';
 import {
   DEFAULT_SHOP_ID,
@@ -537,7 +537,7 @@ export function voidSale(ledger: Ledger, saleId: string, voidReason?: string): L
   if (!target) throw new Error('Sale does not exist');
   if (target.voidedAt) return ledger;
   // A returned sale already put its stock back and credited the customer; voiding it too would do both twice.
-  if (target.returnedAt) throw new Error('A returned sale cannot be voided');
+  if (target.returnedAt || (target.returns ?? []).length > 0) throw new Error('A returned sale cannot be voided');
 
   const now = new Date().toISOString();
   const nextSales = sales.map(s =>
@@ -584,6 +584,137 @@ export function voidSale(ledger: Ledger, saleId: string, voidReason?: string): L
   });
 }
 
+export interface ReturnSaleItemsInput {
+  saleId: string;
+  returnId?: string;
+  reason?: string;
+  restock: boolean;
+  refundMethod: 'cash' | 'khata';
+  lines: Array<{ lineId: string; qty: number }>;
+}
+
+/**
+ * Takes back some items of a sale. Money is worked out proportionally (line price after its discount and
+ * its share of the bill discount). Khata still owed is cancelled first; the rest is cash back or store credit.
+ * When every item has come back the sale becomes a fully returned sale.
+ */
+export function returnSaleItems(ledger: Ledger, input: ReturnSaleItemsInput): Ledger {
+  const sales = ledger.sales ?? [];
+  const target = sales.find(s => s.id === input.saleId);
+  if (!target) throw new Error('Sale does not exist');
+  if (target.voidedAt || target.returnedAt) throw new Error('This sale is already voided or fully returned');
+  const returnId = input.returnId || `sr_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+  if ((target.returns ?? []).some(r => r.id === returnId)) return ledger;
+
+  const picked = input.lines.filter(l => l.qty > 0);
+  if (!picked.length) throw new Error('Choose at least one item to return');
+  const now = new Date().toISOString();
+  const alreadyPaisa = saleReturnedPaisa(target);
+  const retLines: SaleReturnRecord['lines'] = [];
+  let amountPaisa = 0;
+  for (const p of picked) {
+    const line = target.lines.find(l => l.id === p.lineId);
+    if (!line) throw new Error('Item is not part of this sale');
+    const left = returnableQty(target, p.lineId);
+    if (!Number.isFinite(p.qty) || p.qty > left + 1e-9) throw new Error(`Only ${left} of ${line.name} can still be returned`);
+    const share = line.qty > 0 ? p.qty / line.qty : 0;
+    const lineAmount = Math.round(line.lineTotalPaisa * share);
+    const afterBillDiscount = target.subtotalPaisa > 0 ? Math.round((lineAmount * target.totalPaisa) / target.subtotalPaisa) : lineAmount;
+    amountPaisa += afterBillDiscount;
+    retLines.push({ lineId: line.id, productId: line.productId, name: line.name, qty: p.qty, unitCostPaisa: line.unitCostPaisa || 0, amountPaisa: afterBillDiscount });
+  }
+  // never hand back more than the bill was worth (rounding on the last items)
+  amountPaisa = Math.min(amountPaisa, target.totalPaisa - alreadyPaisa);
+  const fullyReturned = target.lines.every(l => {
+    const left = returnableQty(target, l.id) - (picked.find(p => p.lineId === l.id)?.qty ?? 0);
+    return left < 1e-9;
+  });
+  if (fullyReturned) amountPaisa = target.totalPaisa - alreadyPaisa; // settle rounding exactly
+
+  const cnNumber = `CN-${target.invoiceNumber || target.id.slice(-6)}-${(target.returns?.length ?? 0) + 1}`;
+  const khataLeft = Math.max(0, target.khataPaisa - (target.returns ?? []).reduce((s, r) => s + r.khataCancelledPaisa, 0));
+  const hasCustomer = !!target.customerId && ledger.customers.some(c => c.id === target.customerId);
+  const khataCancelledPaisa = hasCustomer ? Math.min(amountPaisa, khataLeft) : 0;
+  const paidBack = amountPaisa - khataCancelledPaisa;
+
+  const record: SaleReturnRecord = {
+    id: returnId,
+    date: now.slice(0, 10),
+    createdAt: now,
+    creditNoteNumber: cnNumber,
+    ...(input.reason?.trim() ? { reason: input.reason.trim() } : {}),
+    restock: input.restock,
+    refundMethod: input.refundMethod,
+    amountPaisa,
+    khataCancelledPaisa,
+    lines: retLines,
+  };
+
+  let nextMovements = ledger.stockMovements ?? [];
+  let updatedProducts = ledger.products ?? [];
+  if (input.restock) {
+    const moves: StockMovement[] = retLines
+      .filter(l => l.productId)
+      .map((l, idx) => ({
+        id: `sm_${returnId}_${idx}`,
+        productId: l.productId as string,
+        shopId: target.shopId,
+        qty: l.qty,
+        reason: 'return',
+        refId: input.saleId,
+        note: `${cnNumber}${input.reason?.trim() ? `: ${input.reason.trim()}` : ''}`,
+        date: now.slice(0, 10),
+        createdAt: now,
+      }));
+    nextMovements = [...nextMovements, ...moves];
+    updatedProducts = syncProductsStock(updatedProducts, nextMovements);
+  }
+
+  let nextTransactions = ledger.transactions;
+  if (hasCustomer) {
+    const notes = [
+      { amount: khataCancelledPaisa, label: cnNumber },
+      ...(input.refundMethod === 'khata' ? [{ amount: paidBack, label: `${cnNumber} (store credit)` }] : []),
+    ].filter(c => c.amount > 0);
+    notes.forEach((c, i) => {
+      nextTransactions = [
+        ...nextTransactions,
+        {
+          id: `tx_cn_${Date.now()}_${i}_${Math.random().toString(36).slice(2, 6)}`,
+          customerId: target.customerId as string,
+          kind: 'payment',
+          amountPaisa: c.amount,
+          date: now.slice(0, 10),
+          note: `${c.label}${input.reason?.trim() ? ` - ${input.reason.trim()}` : ''}`,
+          createdAt: now,
+        },
+      ];
+    });
+  }
+
+  const nextSales = sales.map(s => {
+    if (s.id !== input.saleId) return s;
+    const returns = [...(s.returns ?? []), record];
+    return {
+      ...s,
+      returns,
+      updatedAt: now,
+      ...(fullyReturned
+        ? {
+            returnedAt: now,
+            returnRestock: input.restock,
+            returnRefundMethod: input.refundMethod,
+            returnCreditNoteNumber: cnNumber,
+            returnAmountPaisa: s.totalPaisa,
+            ...(input.reason?.trim() ? { returnReason: input.reason.trim() } : {}),
+          }
+        : {}),
+    };
+  });
+
+  return ensureExactBalances({ ...ledger, transactions: nextTransactions, products: updatedProducts, stockMovements: nextMovements, sales: nextSales });
+}
+
 export interface ReturnSaleInput {
   saleId: string;
   reason?: string;
@@ -596,6 +727,7 @@ export function returnSale(ledger: Ledger, input: ReturnSaleInput): Ledger {
   const target = sales.find(s => s.id === input.saleId);
   if (!target) throw new Error('Sale does not exist');
   if (target.voidedAt || target.returnedAt) return ledger;
+  if ((target.returns ?? []).length > 0) throw new Error('Part of this sale was already returned; return the remaining items instead');
 
   const now = new Date().toISOString();
   const cnNumber = `CN-${target.invoiceNumber || target.id.slice(-6)}`;
