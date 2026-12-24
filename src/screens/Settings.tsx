@@ -6,6 +6,7 @@ import { isCloudConfigured, supabase } from '../services/supabase';
 import { CloudBackupPanel } from '../components/CloudBackupPanel';
 import { getBlockOversell, setBlockOversell } from '../utils/oversell';
 import { SheetSyncPanel } from '../components/SheetSyncPanel';
+import { TaxPanel } from '../components/TaxPanel';
 import {
   Globe2,
   Moon,
@@ -389,6 +390,10 @@ export function Settings() {
             </span>
           </span>
         </label>
+      </section>
+
+      <section className="settings-group">
+        <TaxPanel />
       </section>
 
       <section className="settings-group">

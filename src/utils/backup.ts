@@ -147,6 +147,16 @@ export function decodeLedger(source: string): Ledger {
     darkMode: settings.darkMode,
   };
   if (typeof settings.hideBalances === 'boolean' && settings.hideBalances) appSettings.hideBalances = true;
+  if (settings.tax && typeof settings.tax === 'object' && !Array.isArray(settings.tax)) {
+    const t = object(settings.tax);
+    const rate = typeof t.ratePct === 'number' && Number.isFinite(t.ratePct) ? Math.min(100, Math.max(0, t.ratePct)) : 0;
+    appSettings.tax = {
+      enabled: t.enabled === true && rate > 0,
+      ratePct: rate,
+      mode: t.mode === 'inclusive' ? 'inclusive' : 'exclusive',
+      ...(typeof t.registrationNo === 'string' && t.registrationNo.trim() ? { registrationNo: t.registrationNo.trim().slice(0, 40) } : {}),
+    };
+  }
   if (typeof settings.pin === 'string' && /^\d{4}$/.test(settings.pin)) appSettings.pin = settings.pin;
   if (typeof settings.onboarded === 'boolean') appSettings.onboarded = settings.onboarded;
   if (settings.useMode === 'khata' || settings.useMode === 'expenses' || settings.useMode === 'both') {
@@ -608,6 +618,8 @@ export function decodeLedger(source: string): Ledger {
         ...(typeof s.voidReason === 'string' && s.voidReason.trim() ? { voidReason: text(s, 'voidReason', 200) } : {}),
         ...(typeof s.invoiceNumber === 'string' && s.invoiceNumber.trim() ? { invoiceNumber: text(s, 'invoiceNumber', 60) } : {}),
         ...(typeof s.taxPaisa === 'number' && Number.isFinite(s.taxPaisa) && s.taxPaisa >= 0 ? { taxPaisa: s.taxPaisa } : {}),
+        ...(typeof s.taxRatePct === 'number' && Number.isFinite(s.taxRatePct) && s.taxRatePct >= 0 && s.taxRatePct <= 100 ? { taxRatePct: s.taxRatePct } : {}),
+        ...(s.taxMode === 'inclusive' || s.taxMode === 'exclusive' ? { taxMode: s.taxMode } : {}),
         ...(typeof s.returnedAt === 'string' && s.returnedAt.trim() ? { returnedAt: date(s.returnedAt) } : {}),
         ...(typeof s.returnReason === 'string' && s.returnReason.trim() ? { returnReason: text(s, 'returnReason', 200) } : {}),
         ...(typeof s.returnRestock === 'boolean' ? { returnRestock: s.returnRestock } : {}),
@@ -628,6 +640,7 @@ export function decodeLedger(source: string): Ledger {
                   restock: r.restock === true,
                   refundMethod: r.refundMethod === 'khata' ? ('khata' as const) : ('cash' as const),
                   amountPaisa: n(r, 'amountPaisa'),
+                  ...(n(r, 'taxPaisa') > 0 ? { taxPaisa: n(r, 'taxPaisa') } : {}),
                   khataCancelledPaisa: n(r, 'khataCancelledPaisa'),
                   lines: (Array.isArray(r.lines) ? r.lines : []).slice(0, 500).map(rl => {
                     const l = object(rl);

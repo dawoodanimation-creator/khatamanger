@@ -63,8 +63,20 @@ export interface BillReminder {
   createdAt: string;
 }
 
+/** Sales tax (GST) applied to new bills. Off by default; older bills keep the tax they were made with. */
+export interface TaxSettings {
+  enabled: boolean;
+  /** percent, e.g. 18 */
+  ratePct: number;
+  /** exclusive: tax is added on top of the price; inclusive: the price already contains it */
+  mode: 'exclusive' | 'inclusive';
+  /** printed on the invoice, e.g. NTN/STRN */
+  registrationNo?: string;
+}
+
 export interface AppSettings {
   language: Language;
+  tax?: TaxSettings;
   darkMode: boolean;
   hideBalances?: boolean;
   pin?: string;

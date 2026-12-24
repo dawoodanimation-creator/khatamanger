@@ -1,11 +1,13 @@
 import type { Ledger } from '../models/ledger';
-import { computeSaleGrossProfit, saleNetTotalPaisa } from '../models/sale';
+import { computeSaleGrossProfit, saleNetTaxPaisa, saleNetTotalPaisa } from '../models/sale';
 
 export interface DayClose {
   date: string;
   bills: number;
   salesPaisa: number;
   discountsPaisa: number;
+  /** sales tax included in today's sales (owed to the tax office, not your income) */
+  taxPaisa: number;
   profitPaisa: number;
   /** money received at the counter for today's bills, by method (khata part excluded) */
   receivedByMethod: Record<string, number>;
@@ -32,7 +34,7 @@ const bump = (m: Record<string, number>, k: string, v: number) => {
 /** End-of-day summary for one shop and one YYYY-MM-DD date. Pure; counts only live bills. */
 export function computeDayClose(ledger: Ledger, shopId: string, date: string): DayClose {
   const r: DayClose = {
-    date, bills: 0, salesPaisa: 0, discountsPaisa: 0, profitPaisa: 0,
+    date, bills: 0, salesPaisa: 0, discountsPaisa: 0, taxPaisa: 0, profitPaisa: 0,
     receivedByMethod: {}, receivedPaisa: 0, khataPaisa: 0,
     collectionsByMethod: {}, collectionsPaisa: 0,
     refundsPaisa: 0, returnsCount: 0, returnsPaisa: 0, voidsCount: 0, voidsPaisa: 0, inHandPaisa: 0,
@@ -61,6 +63,7 @@ export function computeDayClose(ledger: Ledger, shopId: string, date: string): D
     r.bills++;
     r.salesPaisa += saleNetTotalPaisa(s);
     r.discountsPaisa += s.discountPaisa + s.lines.reduce((a, l) => a + l.discountPaisa, 0);
+    r.taxPaisa += saleNetTaxPaisa(s);
     r.profitPaisa += computeSaleGrossProfit(s);
     r.khataPaisa += Math.max(0, s.khataPaisa - (s.returns ?? []).reduce((a, x) => a + x.khataCancelledPaisa, 0));
     if (s.paidPaisa > 0) {

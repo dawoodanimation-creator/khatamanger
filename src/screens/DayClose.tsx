@@ -35,6 +35,9 @@ export function DayClose() {
     [isUr ? 'کل بلز' : 'Bills', String(d.bills)],
     [isUr ? 'کل فروخت' : 'Total sales', money(d.salesPaisa), true],
     [isUr ? 'ڈسکاؤنٹ' : 'Discounts', money(d.discountsPaisa)],
+    ...(d.taxPaisa > 0
+      ? ([[isUr ? 'اس میں سیلز ٹیکس' : 'Sales tax included in sales', money(d.taxPaisa)]] as Array<[string, string, boolean?]>)
+      : []),
     [isUr ? 'مجموعی منافع' : 'Gross profit', money(d.profitPaisa)],
     [isUr ? 'آج ادھار پر بیچا' : 'Sold on khata today', money(d.khataPaisa)],
     [isUr ? 'واپسی (ریٹرن)' : 'Returns', `${d.returnsCount} · ${money(d.returnsPaisa)}`],
