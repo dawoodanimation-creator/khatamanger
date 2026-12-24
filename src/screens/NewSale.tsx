@@ -36,7 +36,7 @@ import { getAvatarPalette, getInitials } from '../utils/avatar';
 import { formatStockQty } from '../utils/stock';
 import { useMediaQuery } from '../utils/useMediaQuery';
 import { useBarcodeScannerHardware } from '../utils/useBarcodeScannerHardware';
-import { computeSaleLineTotal, type SalePaymentMethod } from '../models/sale';
+import { computeSaleLineTotal, computeTax, type SalePaymentMethod } from '../models/sale';
 import { enqueueRows, saleRows } from '../services/sheetSync';
 import { findOversold, getBlockOversell } from '../utils/oversell';
 import type { Product } from '../models/product';
@@ -275,7 +275,12 @@ export function NewSale() {
     0,
     Math.round((parseFloat(overallDiscountRs) || 0) * 100)
   );
-  const totalPaisa = Math.max(0, subtotalPaisa - overallDiscountPaisa);
+  const netPaisa = Math.max(0, subtotalPaisa - overallDiscountPaisa);
+  const taxCfg = ledger.settings.tax;
+  const taxActive = !!taxCfg?.enabled && taxCfg.ratePct > 0;
+  const { totalPaisa, taxPaisa: billTaxPaisa } = taxActive
+    ? computeTax(netPaisa, taxCfg.ratePct, taxCfg.mode)
+    : { totalPaisa: netPaisa, taxPaisa: 0 };
   const paidNowPaisa =
     paymentMethod === 'partial'
       ? Math.max(0, Math.min(totalPaisa, Math.round((parseFloat(paidNowRs) || 0) * 100)))
@@ -679,6 +684,18 @@ export function NewSale() {
                 />
               </div>
             </div>
+
+            {billTaxPaisa > 0 && (
+              <div className="tw-flex tw-items-center tw-justify-between tw-rounded-lg tw-bg-muted/50 tw-px-3 tw-py-2 tw-text-sm">
+                <span>
+                  {language === 'ur' ? 'سیلز ٹیکس' : 'Sales tax'} {taxCfg?.ratePct}%
+                  {taxCfg?.mode === 'inclusive' ? (language === 'ur' ? ' (قیمت میں شامل)' : ' (included in price)') : ''}
+                </span>
+                <span className="tw-font-semibold tw-tabular-nums" dir="ltr">
+                  {formatMoney(billTaxPaisa, 'Rs', prefs.numberFormat)}
+                </span>
+              </div>
+            )}
 
             <div>
               <span className="tw-text-xs tw-font-semibold tw-text-muted-foreground tw-block tw-mb-2">

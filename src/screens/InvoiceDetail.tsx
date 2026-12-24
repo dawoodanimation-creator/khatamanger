@@ -198,6 +198,11 @@ export function InvoiceDetail() {
                       </div>
                     )}
                     {profile?.ownerName && <div className="tw-text-slate-600">{profile.ownerName}</div>}
+                    {ledger.settings.tax?.registrationNo && (
+                      <div className="tw-text-slate-600" dir="ltr">
+                        {isUr ? 'این ٹی این' : 'NTN/STRN'}: {ledger.settings.tax.registrationNo}
+                      </div>
+                    )}
                   </div>
                   <div className="tw-text-end">
                     <div className="tw-text-xl tw-font-bold tw-tracking-wide tw-text-slate-900">
@@ -292,6 +297,18 @@ export function InvoiceDetail() {
                         </span>
                       </div>
                     )}
+                    {(sale.taxPaisa ?? 0) > 0 && (
+                      <div className="tw-flex tw-justify-between">
+                        <span className="tw-text-slate-600">
+                          {isUr ? 'سیلز ٹیکس' : 'Sales tax'}
+                          {sale.taxRatePct ? ` ${sale.taxRatePct}%` : ''}
+                          {sale.taxMode === 'inclusive' ? (isUr ? ' (قیمت میں شامل)' : ' (included)') : ''}
+                        </span>
+                        <span className="tw-tabular-nums" dir="ltr">
+                          {formatMoney(sale.taxPaisa as number, 'Rs', prefs.numberFormat)}
+                        </span>
+                      </div>
+                    )}
                     <div className="tw-flex tw-justify-between tw-rounded-md tw-bg-slate-900 tw-px-3 tw-py-2 tw-text-base tw-font-extrabold tw-text-white">
                       <span>{t('totalLabel')}</span>
                       <span className="tw-tabular-nums" dir="ltr">
@@ -328,6 +345,9 @@ export function InvoiceDetail() {
             <div className="tw-border-b tw-border-dashed tw-border-slate-300 tw-pb-2 tw-text-center">
               <strong className="tw-block tw-text-base">{shopName}</strong>
               {profile?.phone && <div dir="ltr">{profile.phone}</div>}
+              {ledger.settings.tax?.registrationNo && (
+                <div dir="ltr">{isUr ? 'این ٹی این' : 'NTN/STRN'}: {ledger.settings.tax.registrationNo}</div>
+              )}
               <div className="tw-mt-1 tw-text-[11px] tw-text-slate-600" dir="ltr">
                 {invNumber} · {localDate(sale.date, language)}
               </div>
@@ -365,6 +385,18 @@ export function InvoiceDetail() {
                   <span>{t('overallDiscount')}</span>
                   <span className="tw-tabular-nums tw-whitespace-nowrap" dir="ltr">
                     - {formatMoney(sale.discountPaisa, 'Rs', prefs.numberFormat)}
+                  </span>
+                </div>
+              )}
+              {(sale.taxPaisa ?? 0) > 0 && (
+                <div className="tw-flex tw-justify-between">
+                  <span>
+                    {isUr ? 'سیلز ٹیکس' : 'Sales tax'}
+                    {sale.taxRatePct ? ` ${sale.taxRatePct}%` : ''}
+                    {sale.taxMode === 'inclusive' ? (isUr ? ' (شامل)' : ' (incl.)') : ''}
+                  </span>
+                  <span className="tw-tabular-nums tw-whitespace-nowrap" dir="ltr">
+                    {formatMoney(sale.taxPaisa as number, 'Rs', prefs.numberFormat)}
                   </span>
                 </div>
               )}

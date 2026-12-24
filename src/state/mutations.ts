@@ -7,7 +7,7 @@ import type { PurchaseReturn } from '../models/purchaseReturn';
 import { supplierPayable } from '../utils/supplierPayable';
 import type { StockMovement } from '../models/stockMovement';
 import { nextInvoiceNumber } from '../utils/invoiceNumber';
-import { computeSaleLineTotal, returnableQty, saleReturnedPaisa, type Sale, type SaleLine, type SalePaymentMethod, type SaleReturnRecord } from '../models/sale';
+import { computeSaleLineTotal, computeTax, returnableQty, saleReturnedPaisa, saleReturnedTaxPaisa, taxShareOf, type Sale, type SaleLine, type SalePaymentMethod, type SaleReturnRecord } from '../models/sale';
 import type { Purchase, PurchaseLine, PurchasePaymentMethod, SupplierPayment } from '../models/purchase';
 import {
   DEFAULT_SHOP_ID,
@@ -443,7 +443,12 @@ export function completeSale(ledger: Ledger, input: CompleteSaleInput): Ledger {
 
   const subtotalPaisa = normalizedLines.reduce((acc, l) => acc + l.lineTotalPaisa, 0);
   const overallDiscount = Math.max(0, Math.round(input.discountPaisa ?? 0));
-  const totalPaisa = Math.max(0, subtotalPaisa - overallDiscount);
+  const netPaisa = Math.max(0, subtotalPaisa - overallDiscount);
+  const taxCfg = ledger.settings.tax;
+  const taxOn = !!taxCfg?.enabled && taxCfg.ratePct > 0;
+  const { totalPaisa, taxPaisa } = taxOn
+    ? computeTax(netPaisa, taxCfg.ratePct, taxCfg.mode)
+    : { totalPaisa: netPaisa, taxPaisa: 0 };
   if (totalPaisa > maxAmountPaisa) throw new Error('Invalid amount');
 
   let paidPaisa = totalPaisa;
@@ -514,6 +519,7 @@ export function completeSale(ledger: Ledger, input: CompleteSaleInput): Ledger {
     subtotalPaisa,
     discountPaisa: overallDiscount,
     totalPaisa,
+    ...(taxPaisa > 0 ? { taxPaisa, taxRatePct: taxCfg!.ratePct, taxMode: taxCfg!.mode } : {}),
     paidPaisa,
     khataPaisa,
     paymentMethod: input.paymentMethod,
@@ -631,6 +637,10 @@ export function returnSaleItems(ledger: Ledger, input: ReturnSaleItemsInput): Le
   });
   if (fullyReturned) amountPaisa = target.totalPaisa - alreadyPaisa; // settle rounding exactly
 
+  // tax inside the returned amount; the last return takes whatever tax is left so the bill's tax adds up exactly
+  const returnTaxPaisa = fullyReturned
+    ? Math.max(0, (target.taxPaisa ?? 0) - saleReturnedTaxPaisa(target))
+    : Math.min(taxShareOf(target, amountPaisa), Math.max(0, (target.taxPaisa ?? 0) - saleReturnedTaxPaisa(target)));
   const cnNumber = `CN-${target.invoiceNumber || target.id.slice(-6)}-${(target.returns?.length ?? 0) + 1}`;
   const khataLeft = Math.max(0, target.khataPaisa - (target.returns ?? []).reduce((s, r) => s + r.khataCancelledPaisa, 0));
   const hasCustomer = !!target.customerId && ledger.customers.some(c => c.id === target.customerId);
@@ -646,6 +656,7 @@ export function returnSaleItems(ledger: Ledger, input: ReturnSaleItemsInput): Le
     restock: input.restock,
     refundMethod: input.refundMethod,
     amountPaisa,
+    ...(returnTaxPaisa > 0 ? { taxPaisa: returnTaxPaisa } : {}),
     khataCancelledPaisa,
     lines: retLines,
   };

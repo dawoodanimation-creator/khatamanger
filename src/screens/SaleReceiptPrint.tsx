@@ -102,6 +102,9 @@ export function SaleReceiptPrint() {
               {profile?.shopName?.trim() || shop.name?.trim() || 'My Shop'}
             </strong>
             {profile?.phone && <span dir="ltr">{profile.phone}</span>}
+            {ledger.settings.tax?.registrationNo && (
+              <span dir="ltr">{language === 'ur' ? 'این ٹی این' : 'NTN/STRN'}: {ledger.settings.tax.registrationNo}</span>
+            )}
             <div style={{ fontSize: '11px', color: '#475569', marginTop: '4px' }}>
               {localDate(sale.date, language)} · #{sale.id.slice(-6)}
             </div>
@@ -134,6 +137,16 @@ export function SaleReceiptPrint() {
               <div className="flex justify-between">
                 <span>{t('overallDiscount')}</span>
                 <span dir="ltr">- {formatMoney(sale.discountPaisa, 'Rs', prefs.numberFormat)}</span>
+              </div>
+            )}
+            {(sale.taxPaisa ?? 0) > 0 && (
+              <div className="flex justify-between">
+                <span>
+                  {language === 'ur' ? 'سیلز ٹیکس' : 'Sales tax'}
+                  {sale.taxRatePct ? ` ${sale.taxRatePct}%` : ''}
+                  {sale.taxMode === 'inclusive' ? (language === 'ur' ? ' (شامل)' : ' (incl.)') : ''}
+                </span>
+                <span dir="ltr">{formatMoney(sale.taxPaisa as number, 'Rs', prefs.numberFormat)}</span>
               </div>
             )}
             <div className="flex justify-between" style={{ fontWeight: 800, fontSize: paperSize === '58mm' ? '14px' : '18px' }}>

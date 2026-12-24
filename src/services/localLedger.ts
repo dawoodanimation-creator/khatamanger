@@ -8,6 +8,7 @@ import type {
   PaymentChannel,
 } from '../models/journal';
 import { isBalanced } from '../models/journal';
+import { taxShareOf } from '../models/sale';
 
 const DEFAULT_ACCOUNT_DEFS: Array<{
   code: string;
@@ -22,6 +23,7 @@ const DEFAULT_ACCOUNT_DEFS: Array<{
   { code: '1100', nameEn: 'Accounts Receivable (Udhaar)', nameUr: 'وصول طلب کھاتہ', type: 'asset' },
   { code: '1200', nameEn: 'Inventory', nameUr: 'اسٹاک', type: 'asset' },
   { code: '2000', nameEn: 'Accounts Payable', nameUr: 'واجب الادا', type: 'liability' },
+  { code: '2100', nameEn: 'Sales Tax Payable', nameUr: 'سیلز ٹیکس واجب الادا', type: 'liability' },
   { code: '3000', nameEn: "Owner's Equity", nameUr: 'سرمایہ', type: 'equity' },
   { code: '4000', nameEn: 'Sales & Revenue', nameUr: 'فروخت اور آمدن', type: 'income' },
   { code: '5000', nameEn: 'Cost of Goods Sold', nameUr: 'لاگتِ فروخت', type: 'expense' },
@@ -80,10 +82,14 @@ export function convertLedgerToJournal(ledger: Ledger): {
   journalLines: JournalLine[];
 } {
   const shopId = ledger.activeShopId || DEFAULT_SHOP_ID;
-  const accounts =
+  const baseAccounts =
     ledger.accounts && ledger.accounts.length > 0
       ? ledger.accounts
       : seedDefaultAccounts(shopId);
+  // ledgers saved before sales tax existed have no tax account yet
+  const accounts = baseAccounts.some(a => a.code === '2100')
+    ? baseAccounts
+    : [...baseAccounts, ...seedDefaultAccounts(shopId).filter(a => a.code === '2100')];
 
   const accByCode = new Map(accounts.map(a => [a.code, a.id]));
   const getAcc = (code: string) => accByCode.get(code) ?? `${shopId}_acc_${code}`;
@@ -164,8 +170,17 @@ export function convertLedgerToJournal(ledger: Ledger): {
       entryId,
       accountId: getAcc('4000'),
       debitPaisa: 0,
-      creditPaisa: sale.totalPaisa,
+      creditPaisa: sale.totalPaisa - (sale.taxPaisa ?? 0),
     });
+    if ((sale.taxPaisa ?? 0) > 0) {
+      saleLines.push({
+        id: `${entryId}_${idx++}`,
+        entryId,
+        accountId: getAcc('2100'),
+        debitPaisa: 0,
+        creditPaisa: sale.taxPaisa as number,
+      });
+    }
 
     const cogsPaisa = sale.lines.reduce(
       (sum, l) => sum + (l.unitCostPaisa > 0 ? Math.round(l.qty * l.unitCostPaisa) : 0),
@@ -379,8 +394,10 @@ export function convertLedgerToJournal(ledger: Ledger): {
     const refundAcc = sale.returnRefundMethod === 'khata' ? getAcc('1100') : getAcc('1001');
     // the unpaid (khata) part of the bill is cancelled against the customer's receivable; only the paid part is refunded
     const owedBack = sale.customerId ? Math.min(retAmount, sale.khataPaisa ?? 0) : 0;
+    const retTax = taxShareOf(sale, retAmount);
     const retLines: JournalLine[] = [
-      { id: `${entryId}_1`, entryId, accountId: getAcc('4000'), debitPaisa: retAmount, creditPaisa: 0 },
+      { id: `${entryId}_1`, entryId, accountId: getAcc('4000'), debitPaisa: retAmount - retTax, creditPaisa: 0 },
+      ...(retTax > 0 ? [{ id: `${entryId}_1t`, entryId, accountId: getAcc('2100'), debitPaisa: retTax, creditPaisa: 0 }] : []),
       ...(owedBack > 0
         ? [{ id: `${entryId}_2a`, entryId, accountId: getAcc('1100'), debitPaisa: 0, creditPaisa: owedBack }]
         : []),
@@ -425,8 +442,10 @@ export function convertLedgerToJournal(ledger: Ledger): {
       const entryId = `je_sret_${sale.id}_${rec.id}`;
       const refundAcc = rec.refundMethod === 'khata' ? getAcc('1100') : getAcc('1001');
       const paid = rec.amountPaisa - rec.khataCancelledPaisa;
+      const recTax = Math.min(rec.taxPaisa ?? 0, rec.amountPaisa);
       const rLines: JournalLine[] = [
-        { id: `${entryId}_1`, entryId, accountId: getAcc('4000'), debitPaisa: rec.amountPaisa, creditPaisa: 0 },
+        { id: `${entryId}_1`, entryId, accountId: getAcc('4000'), debitPaisa: rec.amountPaisa - recTax, creditPaisa: 0 },
+        ...(recTax > 0 ? [{ id: `${entryId}_1t`, entryId, accountId: getAcc('2100'), debitPaisa: recTax, creditPaisa: 0 }] : []),
         ...(rec.khataCancelledPaisa > 0 ? [{ id: `${entryId}_2a`, entryId, accountId: getAcc('1100'), debitPaisa: 0, creditPaisa: rec.khataCancelledPaisa }] : []),
         ...(paid > 0 ? [{ id: `${entryId}_2`, entryId, accountId: refundAcc, debitPaisa: 0, creditPaisa: paid }] : []),
       ];
